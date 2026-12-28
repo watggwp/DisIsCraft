@@ -1,8 +1,12 @@
 # DisIsCraft
 
-## เปิดไฟล์โปรแกรมบน Windows
+## Windows native (egui)
 
-ดับเบิลคลิก `DisIsCraft.exe` ในโฟลเดอร์โปรเจกต์เพื่อเปิดหน้าโปรแกรม เครื่องที่เปิดต้องมี Microsoft Edge WebView2 Runtime
+เปิด `DisIsCraft.exe` เพื่อเช็กสถานะเซิร์ฟเวอร์โดยตรง หรือใช้ `DisIsCraft.cmd` เพื่อรันจากซอร์สด้วย Cargo ตัว native ใช้ OpenGL และไม่ต้องมี WebView2 บิลด์ด้วย `cargo build --locked --release --manifest-path desktop/Cargo.toml` ไฟล์ผลลัพธ์อยู่ที่ `desktop/target/release/disiscraft-native.exe` ใน Actions ให้เลือก artifact `DisIsCraft-native-windows-x64` สำหรับเซิร์ฟเวอร์ Java 26.4.1 ที่เปิด offline-mode ให้กรอกที่อยู่ พอร์ต และชื่อ แล้วกด **เริ่มบอท** เพิ่มบอทได้ด้วยชื่ออื่นในหน้าต่างเดียว กด **หยุด** ที่แถวของบอทเพื่อปิดเซสชัน การลงชื่อเข้าใช้ Microsoft ยังไม่พร้อม
+
+## รุ่นเดิม Tauri (WebView2)
+
+เปิด `src-tauri/target/release/disiscraft-desktop.exe` หลังบิลด์ เครื่องที่เปิดต้องมี Microsoft Edge WebView2 Runtime
 
 หากต้องการสร้างไฟล์นี้ใหม่หลังแก้ซอร์ส ให้รันจากรากโปรเจกต์ใน PowerShell
 
@@ -12,7 +16,7 @@ npm.cmd run build
 if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
 cargo build --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
 if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
-Copy-Item src-tauri/target/release/disiscraft-desktop.exe ./DisIsCraft.exe -Force
+
 ```
 
 โครงการระหว่างพัฒนา รุ่นแอป 0.1.0 สำหรับ Windows x64 ตรวจสถานะ Minecraft Java ได้จาก CLI ส่วนการเข้าเกมยังอยู่ระหว่างพัฒนา ดูผลทดสอบใน PROGRESS.md
@@ -57,11 +61,11 @@ git push origin v0.1.0
 ใช้ repository ทดสอบและกุญแจทดสอบของตัวเองตั้งแต่บิลด์แรก ติดตั้ง NSIS รุ่น 0.1.0 จากนั้นออก v0.1.1 ที่ repo เดิมโดยใช้กุญแจเดิม เปิดแอป ตรวจเลขรุ่นและข้อความจาก commit กดไว้ภายหลัง ตรวจว่ารุ่นยังเป็น 0.1.0 แล้วกดตรวจสอบอีกครั้ง กดอัปเดตตอนนี้และตรวจว่าโปรแกรมเปิดกลับมาเป็น 0.1.1
 
 ติดตั้ง 0.1.0 ใหม่ ตัดอินเทอร์เน็ตขณะดาวน์โหลด ตรวจว่ามีข้อความผิดพลาดและยังเปิดหน้าควบคุมได้ ต่อเน็ตแล้วลองใหม่ สำหรับกรณีลายเซ็นผิด ให้แทนค่า signature ของ windows-x86_64 ใน latest.json บน Release ทดสอบด้วยลายเซ็นจากอีก build ตรวจว่าปลั๊กอินปฏิเสธไฟล์และยังใช้ 0.1.0 อยู่ แล้วคืน manifest เดิม
-เปิด UI สำหรับพัฒนาบน Windows ได้โดยดับเบิลคลิก DisIsCraft.cmd ที่รากโปรเจกต์ ตัวเปิดจะติดตั้งแพ็กเกจ npm ที่จำเป็นในครั้งแรก แล้วเริ่ม Tauri dev
+เปิด UI รุ่น Tauri สำหรับพัฒนาด้วย `npm.cmd run tauri dev`
 
 ## แจกโปรแกรมไฟล์เดียวสำหรับ Windows 10/11 x64
 
-ผู้สร้างดาวน์โหลด WebView2 Fixed Version รุ่น x64 จาก Microsoft (https://developer.microsoft.com/microsoft-edge/webview2/#download) เก็บไฟล์ CAB และบิลด์ DisIsCraft.exe ก่อน จากนั้นรัน
+ผู้สร้างดาวน์โหลด WebView2 Fixed Version รุ่น x64 จาก Microsoft (https://developer.microsoft.com/microsoft-edge/webview2/#download) เก็บไฟล์ CAB และบิลด์รุ่น Tauri ก่อน จากนั้นรัน
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File portable/Build.ps1 -RuntimeCab "C:\Downloads\Microsoft.WebView2.FixedVersionRuntime.x64.cab"

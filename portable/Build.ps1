@@ -4,7 +4,7 @@ param(
     [string] $OutputFile
 )
 $ErrorActionPreference = 'Stop'
-if (!$App) { $App = "$PSScriptRoot/../DisIsCraft.exe" }
+if (!$App) { $App = "$PSScriptRoot/../src-tauri/target/release/disiscraft-desktop.exe" }
 if (!$OutputFile) { $OutputFile = "$PSScriptRoot/../DisIsCraft-Portable.exe" }
 $cab = (Resolve-Path -LiteralPath $RuntimeCab).Path
 $appFile = (Resolve-Path -LiteralPath $App).Path
