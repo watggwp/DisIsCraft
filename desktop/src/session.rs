@@ -99,7 +99,14 @@ impl Session {
         ui.horizontal_wrapped(|ui| {
             ui.strong(&self.player);
             ui.label(&self.address);
-            ui.label(&self.status);
+            let status_color = if finished {
+                egui::Color32::from_rgb(202, 211, 223)
+            } else if self.status == "เข้าเกมแล้ว" {
+                egui::Color32::from_rgb(114, 221, 204)
+            } else {
+                egui::Color32::from_rgb(255, 209, 133)
+            };
+            ui.colored_label(status_color, &self.status);
             if finished {
                 return ui.button("นำออก").clicked();
             }

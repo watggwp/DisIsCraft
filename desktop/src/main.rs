@@ -47,7 +47,7 @@ impl eframe::App for Dashboard {
         egui::TopBottomPanel::top("masthead")
             .frame(
                 egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(32, 62, 91))
+                    .fill(egui::Color32::from_rgb(30, 55, 83))
                     .inner_margin(18),
             )
             .show(ctx, |ui| {
@@ -69,7 +69,7 @@ impl eframe::App for Dashboard {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(egui::Color32::from_rgb(245, 249, 249))
+                    .fill(egui::Color32::from_rgb(24, 34, 49))
                     .inner_margin(20),
             )
             .show(ctx, |ui| {
@@ -79,7 +79,7 @@ impl eframe::App for Dashboard {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.host)
                             .hint_text("เช่น play.example.org")
-                            .desired_width(340.0),
+                            .desired_width(ui.available_width().min(340.0)),
                     );
                     ui.label("พอร์ต");
                     ui.add(egui::TextEdit::singleline(&mut self.port).desired_width(80.0));
@@ -128,10 +128,11 @@ impl eframe::App for Dashboard {
                     ui.heading("เพิ่มบอท");
                     ui.label("สำหรับเซิร์ฟเวอร์ที่เปิด Offline-mode");
                     ui.label("ชื่อผู้เล่น");
+                    ui.small("ใช้ตัวอักษรอังกฤษ ตัวเลข หรือ _ ได้ 1–16 ตัว");
                     ui.add(
                         egui::TextEdit::singleline(&mut self.player)
                             .hint_text("เช่น CraftBot_01")
-                            .desired_width(340.0),
+                            .desired_width(ui.available_width().min(340.0)),
                     );
                     if ui
                         .add(
@@ -141,7 +142,7 @@ impl eframe::App for Dashboard {
                                     .strong(),
                             )
                             .fill(egui::Color32::from_rgb(16, 108, 96))
-                            .min_size(egui::vec2(128.0, 36.0)),
+                            .min_size(egui::vec2(144.0, 42.0)),
                         )
                         .clicked()
                     {
@@ -176,10 +177,10 @@ impl eframe::App for Dashboard {
                         }
                     }
                     if !self.login_error.is_empty() {
-                        ui.colored_label(egui::Color32::from_rgb(158, 49, 47), &self.login_error);
+                        ui.colored_label(egui::Color32::from_rgb(255, 172, 151), &self.login_error);
                     }
                     ui.separator();
-                    ui.heading("บอทของคุณ");
+                    ui.heading(format!("บอทของคุณ ({})", self.sessions.len()));
                     if self.sessions.is_empty() {
                         ui.label("เมื่อเริ่มบอทแล้ว ดูสถานะและหยุดบอทได้ที่นี่");
                     }
@@ -199,11 +200,17 @@ fn main() -> eframe::Result<()> {
             ..Default::default()
         },
         Box::new(|cc| {
-            cc.egui_ctx.set_visuals(egui::Visuals::light());
+            cc.egui_ctx.set_visuals(egui::Visuals::dark());
             cc.egui_ctx.style_mut(|s| {
                 s.spacing.item_spacing = egui::vec2(10.0, 8.0);
                 s.spacing.button_padding = egui::vec2(12.0, 6.0);
-                s.spacing.interact_size.y = 29.0;
+                s.spacing.interact_size.y = 38.0;
+                s.visuals.selection.stroke =
+                    egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(114, 221, 204));
+                s.visuals.widgets.active.bg_stroke = s.visuals.selection.stroke;
+                s.visuals.extreme_bg_color = egui::Color32::from_rgb(13, 23, 36);
+                s.visuals.override_text_color = Some(egui::Color32::from_rgb(229, 236, 244));
+                s.visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
             });
             #[cfg(windows)]
             if let Some(bytes) = std::env::var_os("WINDIR").and_then(|dir| {
