@@ -28,6 +28,7 @@ pub struct Session {
     stop: Option<oneshot::Sender<()>>,
     events: mpsc::Receiver<String>,
     status: String,
+    ended: bool,
 }
 
 impl Session {
@@ -82,10 +83,11 @@ impl Session {
             stop: Some(stop),
             events,
             status: "กำลังเข้าสู่ระบบ…".into(),
+            ended: false,
         })
     }
 
-    pub fn row(&mut self, ui: &mut egui::Ui) -> bool {
+    pub fn refresh(&mut self) {
         let finished = loop {
             match self.events.try_recv() {
                 Ok(message) => self.status = message,
@@ -93,9 +95,24 @@ impl Session {
                 Err(mpsc::TryRecvError::Disconnected) => break true,
             }
         };
+        self.ended = finished;
         if finished {
             self.stop.take();
         }
+    }
+
+    pub fn metric(&self) -> usize {
+        if self.ended {
+            3
+        } else if self.status == "เข้าเกมแล้ว" || self.stop.is_none() {
+            1
+        } else {
+            2
+        }
+    }
+
+    pub fn row(&mut self, ui: &mut egui::Ui) -> bool {
+        let finished = self.ended;
         ui.horizontal_wrapped(|ui| {
             ui.strong(&self.player);
             ui.label(&self.address);
