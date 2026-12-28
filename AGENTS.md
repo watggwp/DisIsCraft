@@ -1,0 +1,1 @@
+อ่าน PROGRESS.md ก่อนเริ่ม รัน cargo test --manifest-path core/Cargo.toml และ npm.cmd run build หลังแก้ส่วนที่เกี่ยวข้อง แยกเลขโปรโตคอลจากเลขรุ่นแอป ยืนยัน schema ของแต่ละสถานะจาก minecraft-data ก่อนเพิ่ม packet ID บันทึกผลจริงแยกจาก mock ผู้ใช้เป็นคนสั่ง push tag และเผยแพร่
