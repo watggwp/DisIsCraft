@@ -1,22 +1,70 @@
-﻿<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DisIsCraft</title>
-<style>html{color-scheme:dark}body{max-width:42rem;margin:2rem auto;padding:0 1rem;background:#111e29;color:#e6f1ef;font:1rem system-ui}article{border-bottom:1px solid #57727a;padding:1rem 0}button,input{padding:.7rem;margin:.2rem;border-radius:.45rem}button{cursor:pointer}strong{color:#90e8ba}</style>
-<h1>DisIsCraft</h1><form id="pair"><label>รหัสจากแอป <input id="key" type="password" required autocomplete="off"></label><button>เชื่อมต่อ</button></form><p id="status" role="status"></p><main></main>
+﻿<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DisIsCraft Remote</title>
+<style>
+:root{--bg:#090c16;--card:rgba(20,26,46,.88);--soft:#1a2138;--line:#2a3558;--text:#f0f5fd;--muted:#94a4c4;--mint:#18f2b2;--violet:#9f7aff;--gold:#ffb84d;--coral:#ff6b7d}
+*{box-sizing:border-box}
+@keyframes floatBg{0%,100%{background-position:0% 0%,100% 0%}50%{background-position:15% 8%,85% 12%}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(24,242,178,.65)}70%{box-shadow:0 0 0 8px rgba(24,242,178,0)}100%{box-shadow:0 0 0 0 rgba(24,242,178,0)}}
+body{margin:0;min-height:100vh;padding:1.25rem 1rem 3rem;background:radial-gradient(680px 320px at 0% 0%,rgba(159,122,255,.20),transparent 62%),radial-gradient(560px 280px at 100% 0%,rgba(24,242,178,.16),transparent 60%),var(--bg);background-size:120% 120%;animation:floatBg 10s ease-in-out infinite;color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif}
+.wrap{max-width:42rem;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:1rem;animation:fadeUp .35s ease-out}
+.brand{display:flex;align-items:center;gap:.7rem}
+.badge{width:2.3rem;height:2.3rem;border-radius:.7rem;background:linear-gradient(135deg,var(--mint),var(--violet));display:grid;place-items:center;font-weight:800;color:#061414;font-size:1rem;box-shadow:0 6px 18px rgba(24,242,178,.28)}
+h1{margin:0;font-size:1.35rem;letter-spacing:-.02em}
+.sub{font-size:.8rem;color:var(--muted)}
+.card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:1.05rem;padding:1rem;margin-bottom:1rem;animation:fadeUp .4s ease-out}
+form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}
+label{flex:1 1 13rem;display:grid;gap:.35rem;font-size:.85rem;color:var(--muted)}
+input{width:100%;padding:.72rem .85rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;transition:border-color .18s ease}
+input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(24,242,178,.2)}
+button{padding:.72rem 1rem;border-radius:.7rem;border:1px solid transparent;font:inherit;font-weight:600;cursor:pointer;transition:transform .14s ease,box-shadow .18s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--mint),#12c794);color:#062119}
+.btn-primary:hover{box-shadow:0 6px 16px rgba(24,242,178,.28)}
+.btn-stop{background:rgba(255,107,125,.14);color:var(--coral);border-color:rgba(255,107,125,.42)}
+#status{margin:.25rem 0 .85rem;font-size:.9rem;color:var(--muted)}
+article{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:1rem;padding:.95rem 1rem;margin-bottom:.75rem;display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;animation:fadeUp .3s ease-out;transition:border-color .2s ease}
+article:hover{border-color:var(--mint)}
+.info{min-width:11rem}
+.name-row{display:flex;align-items:center;gap:.55rem}
+.dot{width:.58rem;height:.58rem;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--mint);animation:pulseRing 2s infinite}
+.dot.wait{background:var(--gold)}
+strong{font-size:1.05rem;color:var(--text)}
+.meta{margin:.25rem 0 0;font-size:.85rem;color:var(--muted)}
+.actions{display:flex;gap:.5rem}
+</style>
+<div class="wrap">
+<header><div class="brand"><div class="badge">D</div><div><h1>DisIsCraft</h1><div class="sub">ควบคุมบอทผ่าน LAN · Live Remote</div></div></div></header>
+<div class="card"><form id="pair"><label>รหัสเชื่อมต่อจากแอป<input id="key" type="password" required autocomplete="off" placeholder="วางรหัสจากหน้า ควบคุมผ่านเว็บ"></label><button class="btn-primary">เชื่อมต่อ</button></form></div>
+<p id="status" role="status">กรอกรหัสจากโปรแกรมบนคอมพิวเตอร์เพื่อเริ่มควบคุม</p>
+<main></main>
+</div>
 <script>
 const key=document.querySelector('#key'),statusLine=document.querySelector('#status'),main=document.querySelector('main');
 let token='',timer;
 async function refresh(){
  clearTimeout(timer);
  try{
- const response=await fetch('/bots',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
- if(!response.ok)throw Error('ตรวจรหัสและสถานะสวิตช์บนคอมพิวเตอร์');
- const bots=await response.json();main.replaceChildren();
- for(const [host,name,state] of bots){
- const row=document.createElement('article'),title=document.createElement('strong'),desc=document.createElement('p');
- title.textContent=name;desc.textContent=host+' · '+state;row.append(title,desc);
- for(const [label,start] of [['เริ่ม',true],['หยุด',false]]){
- const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{const r=await fetch('/bots',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify([host,name,start])});if(!r.ok)throw Error();await refresh()}catch{statusLine.textContent='ส่งคำสั่งไม่ได้ ลองเชื่อมต่อใหม่'}};row.append(b);
- }main.append(row)}
- statusLine.textContent=bots.length?'บอททั้งหมด '+bots.length:'ยังไม่มีโปรไฟล์บอทในแอป';timer=setTimeout(refresh,2500)
+  const response=await fetch('/bots',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  if(!response.ok)throw Error('ตรวจรหัสและสถานะสวิตช์บนคอมพิวเตอร์');
+  const bots=await response.json();main.replaceChildren();
+  for(const [host,name,state] of bots){
+   const row=document.createElement('article'),info=document.createElement('div'),nameRow=document.createElement('div'),dot=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('p'),actions=document.createElement('div');
+   info.className='info';nameRow.className='name-row';actions.className='actions';
+   dot.className='dot'+(state==='เข้าเกมแล้ว'?' on':state.includes('กำลัง')?' wait':'');
+   title.textContent=name;desc.className='meta';desc.textContent=host+' · '+state;
+   nameRow.append(dot,title);info.append(nameRow,desc);
+   for(const [label,start,cls] of [['เริ่ม',true,'btn-primary'],['หยุด',false,'btn-stop']]){
+    const b=document.createElement('button');b.className=cls;b.textContent=label;
+    b.onclick=async()=>{try{const r=await fetch('/bots',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify([host,name,start])});if(!r.ok)throw Error();await refresh()}catch{statusLine.textContent='ส่งคำสั่งไม่ได้ ลองเชื่อมต่อใหม่'}};
+    actions.append(b);
+   }
+   row.append(info,actions);main.append(row);
+  }
+  statusLine.textContent=bots.length?'เชื่อมต่อแล้ว · บอททั้งหมด '+bots.length+' รายการ':'เชื่อมต่อแล้ว · ยังไม่มีโปรไฟล์บอทในแอป';
+  timer=setTimeout(refresh,2500);
  }catch(e){main.replaceChildren();statusLine.textContent=e.message}
 }
 document.querySelector('#pair').onsubmit=e=>{e.preventDefault();token=key.value.trim();key.value='';refresh()};

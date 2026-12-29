@@ -1,3 +1,4 @@
+use crate::inventory_ui::{BagSnapshot, SlotItem};
 use eframe::egui;
 use ghast_client::{Account, Behavior, Client, GameVersion, SessionEnd, TickContext};
 use std::sync::mpsc;
@@ -8,10 +9,60 @@ struct Reporter {
     driver: crate::control::Driver,
     combat: tokio::sync::watch::Receiver<(bool, bool)>,
     command: tokio::sync::watch::Receiver<Option<(String, u64)>>,
-    bag: tokio::sync::watch::Sender<Vec<(usize, i32, i32)>>,
+    chat_in: tokio::sync::mpsc::UnboundedReceiver<String>,
+    chat_out: mpsc::Sender<String>,
+    bag: tokio::sync::watch::Sender<BagSnapshot>,
     readings: tokio::sync::watch::Sender<Option<Reading>>,
     events: mpsc::Sender<String>,
     ui: egui::Context,
+}
+
+fn build_slot_item(inv: &ghast_inventory::Inventory, stack: &ghast_inventory::Stack) -> SlotItem {
+    let v = inv.version();
+    let name = stack
+        .item_name(v)
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("item_{}", stack.id()));
+    let custom_name = stack
+        .custom_name(v)
+        .map(|t| t.to_plain())
+        .unwrap_or_default();
+    let max_damage = stack.max_damage(v).unwrap_or(0);
+    let damage = if max_damage > 0 {
+        stack.damage_value(v)
+    } else {
+        0
+    };
+    SlotItem {
+        id: stack.id(),
+        count: stack.count(),
+        name,
+        custom_name,
+        damage,
+        max_damage,
+    }
+}
+
+fn snapshot_inventory(inv: &ghast_inventory::Inventory) -> BagSnapshot {
+    let slot_count = inv.slot_count();
+    let slots = (0..slot_count)
+        .map(|i| inv.slot(i).map(|s| build_slot_item(inv, s)))
+        .collect();
+    let (window_title, window_kind) = match inv.window() {
+        Some(w) => (Some(w.title().to_string()), Some(w.kind())),
+        None => (None, None),
+    };
+    BagSnapshot {
+        slot_count,
+        container_len: inv.container_len(),
+        window_title,
+        window_kind,
+        slots,
+        cursor: inv.cursor().map(|s| build_slot_item(inv, s)),
+        selected_hotbar: inv.selected(),
+        pending: inv.pending(),
+        resyncing: inv.resyncing(),
+    }
 }
 
 impl Reporter {
@@ -24,16 +75,59 @@ impl Reporter {
 impl Behavior for Reporter {
     fn interests(&self) -> ghast_client::Interests {
         if self.combat.borrow().0 {
-            ghast_client::Interests::ENTITIES
+            ghast_client::Interests::CHAT | ghast_client::Interests::ENTITIES
         } else {
-            ghast_client::Interests::NONE
+            ghast_client::Interests::CHAT
         }
     }
-    fn start(&mut self, _: &mut TickContext<'_>) {
+    fn start(&mut self, ctx: &mut TickContext<'_>) {
+        let snap = snapshot_inventory(ctx.inventory());
+        self.bag.send_replace(snap);
         self.report("เข้าเกมแล้ว".into());
     }
     fn tick(&mut self, ctx: &mut TickContext<'_>) {
+        while let Ok(line) = self.chat_in.try_recv() {
+            let clean: String = line.trim().chars().take(256).collect();
+            if !clean.is_empty() {
+                ctx.chat(clean);
+            }
+        }
+        if !ctx.events().chat.is_empty() {
+            let mut got = false;
+            for msg in &ctx.events().chat {
+                let plain = msg.plain();
+                let trimmed = plain.trim();
+                if !trimmed.is_empty() {
+                    let _ = self.chat_out.send(trimmed.to_string());
+                    got = true;
+                }
+            }
+            if got {
+                self.ui.request_repaint();
+            }
+        }
         self.driver.tick(ctx);
+        let ev = &ctx.events().inventory;
+        if ctx.tick() % 5 == 0
+            || ev.player_changed
+            || ev.window_changed
+            || ev.cursor_changed
+            || ev.opened.is_some()
+            || ev.closed
+            || !ev.clicks.is_empty()
+        {
+            let bag = snapshot_inventory(ctx.inventory());
+            if self.bag.send_if_modified(|old| {
+                if *old == bag {
+                    false
+                } else {
+                    *old = bag;
+                    true
+                }
+            }) {
+                self.ui.request_repaint();
+            }
+        }
         if ctx.tick() % 20 != 0 {
             return;
         }
@@ -41,23 +135,6 @@ impl Behavior for Reporter {
             if ctx.tick() > 0 && ctx.tick() % (20 * seconds.max(&1)) == 0 {
                 ctx.chat(cmd.clone());
             }
-        }
-        let bag: Vec<_> = (0..ctx.inventory().slot_count())
-            .filter_map(|slot| {
-                ctx.inventory()
-                    .slot(slot)
-                    .map(|stack| (slot, stack.id(), stack.count()))
-            })
-            .collect();
-        if self.bag.send_if_modified(|old| {
-            if *old == bag {
-                false
-            } else {
-                *old = bag;
-                true
-            }
-        }) {
-            self.ui.request_repaint();
         }
         let (attack, protect) = *self.combat.borrow();
         if attack {
@@ -108,12 +185,20 @@ pub struct Session {
     attempts: u8,
     retry_at: Option<std::time::Instant>,
     input: mpsc::SyncSender<crate::control::Input>,
+    chat_tx: tokio::sync::mpsc::UnboundedSender<String>,
+    chat_rx: mpsc::Receiver<String>,
+    chat_log: std::collections::VecDeque<String>,
+    chat_draft: String,
+    login_pass: String,
+    auto_login: bool,
+    sent_auto_login: bool,
     script: String,
     feedback: String,
     combat: tokio::sync::watch::Sender<(bool, bool)>,
-    bag: tokio::sync::watch::Receiver<Vec<(usize, i32, i32)>>,
+    bag: tokio::sync::watch::Receiver<BagSnapshot>,
     command: tokio::sync::watch::Sender<Option<(String, u64)>>,
-    click_slot: i16,
+    drag_origin: Option<(i16, bool)>,
+    inv_feedback: String,
     draft: String,
     seconds: u64,
     pub player: String,
@@ -126,149 +211,454 @@ pub struct Session {
     ended: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RowAction {
+    Stay,
+    Remove,
+    Control,
+    Inventory,
+}
+
 impl Session {
-    pub fn manual(&mut self, ui: &mut egui::Ui) {
-        if *self.selected.borrow() == 774 {
-            ui.label(format!(
-                "{} · 1.21.11 รองรับการเข้าเกมและคงการเชื่อมต่อ",
-                self.player
-            ));
-            return;
-        }
-        use crate::control::{Action, Input};
-        ui.heading(&self.player);
-        ui.label(&self.address);
+    pub fn send_chat(&mut self, text: &str) -> Result<(), String> {
         if self.metric() != 1 {
-            ui.label("รอบอทเข้าเกมเพื่อใช้งาน");
-            return;
+            return Err("รอบอทเข้าเกมก่อนส่งข้อความ".into());
         }
-        let mut input = None;
-        ui.horizontal_wrapped(|ui| {
-            for (label, dir) in [
-                ("เดินหน้า", "forward"),
-                ("ถอย", "back"),
-                ("ซ้าย", "left"),
-                ("ขวา", "right"),
-                ("กระโดด", "jump"),
-            ] {
-                if ui.button(label).clicked() {
-                    input =
-                        crate::control::movement(dir).map(|c| Input::Run(vec![Action::Move(c)]));
-                }
-            }
-        });
-        ui.label("ช่องลัด");
-        ui.horizontal_wrapped(|ui| {
-            for n in 0..9 {
-                if ui.button((n + 1).to_string()).clicked() {
-                    input = Some(Input::Run(vec![Action::Slot(n)]));
-                }
-            }
-            if ui.button("ใช้ของในมือ").clicked() {
-                input = Some(Input::Run(vec![Action::Use]));
-            }
-        });
-        ui.collapsing("ชุดคำสั่ง", |ui| {
-            ui.label(
-                "หนึ่งขั้นตอนต่อบรรทัด เช่น slot 1, move forward, wait 2, use, close หรือ say ตามด้วยข้อความ",
-            );
-            ui.text_edit_multiline(&mut self.script);
-            if ui.button("เรียกใช้").clicked() {
-                match crate::control::parse(&self.script) {
-                    Ok(actions) => input = Some(Input::Run(actions)),
-                    Err(e) => self.feedback = e,
-                }
-            }
-        });
-        if ui.button("หยุดการเคลื่อนไหวและชุดคำสั่ง").clicked()
-        {
-            input = Some(Input::Stop);
+        let clean: String = text.trim().chars().take(256).collect();
+        if clean.is_empty() {
+            return Err("กรอกข้อความหรือคำสั่งก่อนส่ง".into());
         }
-        if let Some(msg) = input {
-            self.feedback = if self.input.try_send(msg).is_ok() {
-                "ส่งคำสั่งแล้ว"
-            } else {
-                "ยังส่งไม่ได้ ลองอีกครั้ง"
-            }
-            .into();
-        }
-        ui.label(&self.feedback);
+        self.chat_tx
+            .send(clean.clone())
+            .map_err(|_| "ส่งคำสั่งแชตไม่สำเร็จ (เซสชันปิดแล้ว)".to_string())?;
+        self.push_chat_line(format!("[คุณ] {clean}"));
+        Ok(())
     }
-    pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool) {
-        if *self.selected.borrow() == 774 {
-            ui.label(format!(
-                "{} · เครื่องมือในเกมรองรับ 26.4 และ 26.4.1",
-                self.player
-            ));
-            return;
+
+    fn push_chat_line(&mut self, line: String) {
+        self.chat_log.push_back(line);
+        while self.chat_log.len() > 120 {
+            self.chat_log.pop_front();
         }
-        ui.heading(format!("{} · {}", self.player, self.address));
-        if self.metric() != 1 {
-            ui.label("รอบอทเข้าเกม");
-            return;
-        }
-        if inventory {
+    }
+
+    fn chat_panel(&mut self, ui: &mut egui::Ui, p: &crate::theme::Palette) {
+        use crate::theme;
+        let online = self.metric() == 1;
+        theme::inner_card(p).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.add(
-                    egui::DragValue::new(&mut self.click_slot)
-                        .range(0..=255)
-                        .prefix("ช่อง "),
+                ui.label(
+                    egui::RichText::new("แชต & ล็อกอินเซิร์ฟเวอร์ (/login)")
+                        .strong()
+                        .size(14.5),
                 );
-                for (label, right) in [("คลิกซ้าย", false), ("คลิกขวา", true)]
-                {
-                    if ui.button(label).clicked() {
-                        let _ = self.input.try_send(crate::control::Input::Run(vec![
-                            crate::control::Action::Click(self.click_slot, right),
-                        ]));
+                if !self.chat_log.is_empty() {
+                    theme::pill(
+                        ui,
+                        format!("{} ข้อความ", self.chat_log.len()),
+                        p.sky,
+                        p.surface,
+                        Some(p.border_soft),
+                    );
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if !self.chat_log.is_empty() && ui.small_button("ล้างแชต").clicked() {
+                        self.chat_log.clear();
+                    }
+                });
+            });
+
+            // Live Server Chat Feed
+            egui::Frame::new()
+                .fill(p.input_bg)
+                .stroke(egui::Stroke::new(1.0_f32, p.border_soft))
+                .corner_radius(8)
+                .inner_margin(8)
+                .show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    egui::ScrollArea::vertical()
+                        .id_salt(("chat-feed", &self.address, &self.player))
+                        .max_height(110.0)
+                        .stick_to_bottom(true)
+                        .show(ui, |ui| {
+                            if self.chat_log.is_empty() {
+                                ui.label(
+                                    egui::RichText::new(
+                                        "ข้อความจากเซิร์ฟเวอร์ (เช่น ให้พิมพ์ /login) จะแสดงที่นี่",
+                                    )
+                                    .size(12.0)
+                                    .color(p.muted),
+                                );
+                            }
+                            for line in &self.chat_log {
+                                let color = if line.starts_with("[คุณ]") {
+                                    p.mint
+                                } else {
+                                    p.text
+                                };
+                                ui.label(egui::RichText::new(line).size(12.5).color(color));
+                            }
+                        });
+                });
+
+            ui.add_space(4.0);
+            // Instant Chat / Command Input
+            ui.horizontal_wrapped(|ui| {
+                let edit = ui.add_enabled(
+                    online,
+                    egui::TextEdit::singleline(&mut self.chat_draft)
+                        .hint_text("พิมพ์แชต หรือ /login รหัสผ่าน (กด Enter เพื่อส่ง)")
+                        .desired_width((ui.available_width() - 120.0).max(160.0)),
+                );
+                let enter_pressed =
+                    edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let send_clicked = ui
+                    .add_enabled(
+                        online && !self.chat_draft.trim().is_empty(),
+                        egui::Button::new(
+                            egui::RichText::new("ส่งแชต").color(p.accent_ink).strong(),
+                        )
+                        .fill(p.accent),
+                    )
+                    .clicked();
+                if (enter_pressed || send_clicked) && !self.chat_draft.trim().is_empty() {
+                    let msg = std::mem::take(&mut self.chat_draft);
+                    match self.send_chat(&msg) {
+                        Ok(()) => self.feedback = "ส่งข้อความ/คำสั่งแล้ว".into(),
+                        Err(e) => self.feedback = e,
                     }
                 }
-                if ui.button("ปิดหน้าต่างในเกม").clicked() {
-                    let _ = self.input.try_send(crate::control::Input::Run(vec![
-                        crate::control::Action::Close,
-                    ]));
+            });
+
+            ui.add_space(4.0);
+            // Quick /login & /register bar
+            ui.horizontal_wrapped(|ui| {
+                ui.label(egui::RichText::new("รหัสล็อกอิน:").size(12.5).color(p.muted));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.login_pass)
+                        .password(true)
+                        .hint_text("รหัสผ่านหรือ /login ...")
+                        .desired_width(150.0),
+                );
+                let has_pass = !self.login_pass.trim().is_empty();
+                if ui
+                    .add_enabled(online && has_pass, egui::Button::new("ส่ง /login"))
+                    .clicked()
+                {
+                    let raw = self.login_pass.trim().to_string();
+                    let cmd = if raw.starts_with('/') {
+                        raw
+                    } else {
+                        format!("/login {raw}")
+                    };
+                    match self.send_chat(&cmd) {
+                        Ok(()) => self.feedback = "ส่งคำสั่ง /login แล้ว".into(),
+                        Err(e) => self.feedback = e,
+                    }
+                }
+                if ui
+                    .add_enabled(online && has_pass && !self.login_pass.trim().starts_with('/'), egui::Button::new("ส่ง /register"))
+                    .clicked()
+                {
+                    let pass = self.login_pass.trim().to_string();
+                    let cmd = format!("/register {pass} {pass}");
+                    match self.send_chat(&cmd) {
+                        Ok(()) => self.feedback = "ส่งคำสั่ง /register แล้ว".into(),
+                        Err(e) => self.feedback = e,
+                    }
+                }
+                ui.checkbox(&mut self.auto_login, "ส่ง /login อัตโนมัติเมื่อเข้าเกม");
+            });
+        });
+    }
+
+    pub fn manual(&mut self, ui: &mut egui::Ui, p: &crate::theme::Palette) {
+        use crate::theme;
+        use crate::control::{Action, Input};
+        ui.horizontal_wrapped(|ui| {
+            let online = self.metric() == 1;
+            theme::status_dot(ui, if online { p.mint } else { p.gold }, online);
+            ui.label(egui::RichText::new(&self.player).strong().size(17.0));
+            theme::pill(
+                ui,
+                crate::legacy::label(*self.selected.borrow()),
+                p.violet,
+                p.surface_alt,
+                Some(p.border),
+            );
+            theme::pill(ui, &self.address, p.muted, p.surface_alt, Some(p.border));
+            if !online {
+                theme::pill(ui, "รอบอทเข้าเกม", p.gold, p.surface_alt, Some(p.border));
+            }
+        });
+        ui.add_space(6.0);
+        self.chat_panel(ui, p);
+
+        if *self.selected.borrow() == 774 {
+            ui.add_space(6.0);
+            ui.label(
+                egui::RichText::new("รุ่น 1.21.11 รองรับการเข้าเกม ส่งแชต และ /login ส่วน D-Pad และกระเป๋าใช้กับ 26.2–26.4.1")
+                    .size(12.0)
+                    .color(p.muted),
+            );
+            if !self.feedback.is_empty() {
+                ui.colored_label(p.mint, &self.feedback);
+            }
+            return;
+        }
+        if self.metric() != 1 {
+            ui.add_space(4.0);
+            ui.label(
+                egui::RichText::new("บอทยังไม่ได้เข้าสู่โลกในเกม รอสถานะ “เข้าเกมแล้ว” เพื่อใช้งานปุ่มควบคุม")
+                    .color(p.muted),
+            );
+            return;
+        }
+        ui.add_space(8.0);
+        let mut input = None;
+        let wide = ui.available_width() >= 560.0;
+        let controls_panel = |ui: &mut egui::Ui, input: &mut Option<Input>| {
+            theme::inner_card(p).show(ui, |ui| {
+                ui.label(egui::RichText::new("การเคลื่อนไหว (D-Pad)").strong().size(14.0));
+                ui.add_space(4.0);
+                let btn_size = egui::vec2(74.0, 34.0);
+                ui.horizontal(|ui| {
+                    ui.add_space(84.0);
+                    if ui.add_sized(btn_size, egui::Button::new("▲ เดินหน้า")).clicked() {
+                        *input = crate::control::movement("forward")
+                            .map(|c| Input::Run(vec![Action::Move(c)]));
+                    }
+                });
+                ui.horizontal(|ui| {
+                    if ui.add_sized(btn_size, egui::Button::new("◄ ซ้าย")).clicked() {
+                        *input = crate::control::movement("left")
+                            .map(|c| Input::Run(vec![Action::Move(c)]));
+                    }
+                    if ui
+                        .add_sized(
+                            btn_size,
+                            egui::Button::new(egui::RichText::new("● กระโดด").color(p.accent_ink).strong())
+                                .fill(p.accent),
+                        )
+                        .clicked()
+                    {
+                        *input = crate::control::movement("jump")
+                            .map(|c| Input::Run(vec![Action::Move(c)]));
+                    }
+                    if ui.add_sized(btn_size, egui::Button::new("ขวา ►")).clicked() {
+                        *input = crate::control::movement("right")
+                            .map(|c| Input::Run(vec![Action::Move(c)]));
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.add_space(84.0);
+                    if ui.add_sized(btn_size, egui::Button::new("▼ ถอย")).clicked() {
+                        *input = crate::control::movement("back")
+                            .map(|c| Input::Run(vec![Action::Move(c)]));
+                    }
+                });
+            });
+        };
+        let hotbar_panel = |ui: &mut egui::Ui, input: &mut Option<Input>| {
+            theme::inner_card(p).show(ui, |ui| {
+                ui.label(egui::RichText::new("ช่องลัด (Hotbar 1–9)").strong().size(14.0));
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    for n in 0..9 {
+                        if ui
+                            .add_sized(egui::vec2(34.0, 34.0), egui::Button::new((n + 1).to_string()))
+                            .clicked()
+                        {
+                            *input = Some(Input::Run(vec![Action::Slot(n)]));
+                        }
+                    }
+                });
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    if theme::primary_button(ui, "ใช้ของในมือ", p).clicked() {
+                        *input = Some(Input::Run(vec![Action::Use]));
+                    }
+                    if theme::danger_button(ui, "หยุดเคลื่อนไหว / ชุดคำสั่ง", p).clicked() {
+                        *input = Some(Input::Stop);
+                    }
+                });
+            });
+        };
+        if wide {
+            ui.columns(2, |cols| {
+                controls_panel(&mut cols[0], &mut input);
+                hotbar_panel(&mut cols[1], &mut input);
+            });
+        } else {
+            controls_panel(ui, &mut input);
+            ui.add_space(6.0);
+            hotbar_panel(ui, &mut input);
+        }
+
+        ui.add_space(8.0);
+        ui.collapsing("ชุดคำสั่งอัตโนมัติ (Script Sequence)", |ui| {
+            ui.label(
+                egui::RichText::new(
+                    "ใส่ 1 คำสั่งต่อบรรทัด (สูงสุด 32 ขั้นตอน) หรือกดแทรกตัวอย่างด้านล่าง:",
+                )
+                .color(p.muted)
+                .size(12.5),
+            );
+            ui.horizontal_wrapped(|ui| {
+                for (chip, snippet) in [
+                    ("+ slot 1", "slot 1"),
+                    ("+ move forward", "move forward"),
+                    ("+ wait 2", "wait 2"),
+                    ("+ use", "use"),
+                    ("+ say /home", "say /home"),
+                    ("+ close", "close"),
+                ] {
+                    if ui.small_button(chip).clicked() {
+                        if !self.script.is_empty() && !self.script.ends_with('\n') {
+                            self.script.push('\n');
+                        }
+                        self.script.push_str(snippet);
+                    }
                 }
             });
-            let bag = self.bag.borrow();
-            if bag.is_empty() {
-                ui.label("ไม่มีสิ่งของในช่องที่ได้รับ");
-            }
-            for (slot, id, count) in bag.iter() {
-                ui.label(format!("ช่อง {slot}   ·   ไอเทม #{id}   × {count}"));
-            }
-        } else {
-            let (mut attack, mut protect) = *self.combat.borrow();
-            let changed = ui.checkbox(&mut attack, "โจมตีม็อบที่อยู่ตรงเป้า").changed();
-            if ui
-                .checkbox(&mut protect, "พักการโจมตีเมื่อของในมือเหลือความทนทาน 5 หรือน้อยกว่า")
-                .changed()
-                || changed
-            {
-                self.combat.send_replace((attack, protect));
-            }
-            ui.label("ข้อความหรือคำสั่ง");
-            ui.text_edit_singleline(&mut self.draft);
             ui.add(
-                egui::DragValue::new(&mut self.seconds)
-                    .range(1..=86400)
-                    .suffix(" วินาที"),
+                egui::TextEdit::multiline(&mut self.script)
+                    .desired_rows(4)
+                    .desired_width(ui.available_width())
+                    .hint_text("slot 1\nwait 2\nmove forward\nuse"),
             );
-            if ui
-                .add_enabled(
-                    !self.draft.trim().is_empty() && self.draft.chars().count() <= 256,
-                    egui::Button::new("ใช้คำสั่งตามรอบ"),
-                )
-                .clicked()
-            {
-                self.command
-                    .send_replace(Some((self.draft.trim().into(), self.seconds)));
-            }
-            let active = self.command.borrow().clone();
-            if let Some((cmd, sec)) = active {
-                ui.label(format!("{cmd} · ทุก {sec} วินาที"));
-                if ui.button("ปิดคำสั่ง").clicked() {
-                    self.command.send_replace(None);
+            ui.horizontal_wrapped(|ui| {
+                if theme::primary_button(ui, "เรียกใช้ชุดคำสั่ง", p).clicked() {
+                    match crate::control::parse(&self.script) {
+                        Ok(actions) => input = Some(Input::Run(actions)),
+                        Err(e) => self.feedback = e,
+                    }
                 }
-            }
+                if ui.button("ล้างข้อความ").clicked() {
+                    self.script.clear();
+                }
+            });
+        });
+        if let Some(msg) = input {
+            self.feedback = if self.input.try_send(msg).is_ok() {
+                "ส่งคำสั่งแล้ว".into()
+            } else {
+                "ยังส่งไม่ได้ ลองอีกครั้ง".into()
+            };
+        }
+        if !self.feedback.is_empty() {
+            let color = if self.feedback == "ส่งคำสั่งแล้ว" {
+                p.mint
+            } else {
+                p.gold
+            };
+            ui.add_space(4.0);
+            ui.colored_label(color, &self.feedback);
+        }
+    }
+
+    pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool, p: &crate::theme::Palette) {
+        use crate::theme;
+        if *self.selected.borrow() == 774 {
+            ui.horizontal_wrapped(|ui| {
+                theme::status_dot(ui, if self.metric() == 1 { p.mint } else { p.muted }, false);
+                ui.label(egui::RichText::new(&self.player).strong().size(16.0));
+                theme::pill(ui, "1.21.11", p.violet, p.surface_alt, Some(p.border));
+                ui.label(
+                    egui::RichText::new("เครื่องมือในเกมรองรับ 26.2, 26.4 และ 26.4.1").color(p.muted),
+                );
+            });
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            let online = self.metric() == 1;
+            theme::status_dot(ui, if online { p.mint } else { p.gold }, online);
+            ui.label(egui::RichText::new(&self.player).strong().size(17.0));
+            theme::pill(ui, &self.address, p.muted, p.surface_alt, Some(p.border));
+        });
+        if self.metric() != 1 {
+            ui.label(egui::RichText::new("รอบอทเข้าเกมก่อนใช้งาน").color(p.muted));
+            return;
+        }
+        ui.add_space(6.0);
+        if inventory {
+            let snap = self.bag.borrow().clone();
+            let readings = *self.readings.borrow();
+            crate::inventory_ui::render_minecraft_inventory(
+                ui,
+                p,
+                &self.player,
+                &snap,
+                readings,
+                &mut self.drag_origin,
+                &self.input,
+                &mut self.inv_feedback,
+            );
+        } else {
+            theme::inner_card(p).show(ui, |ui| {
+                ui.label(egui::RichText::new("ระบบต่อสู้อัตโนมัติ").strong().size(14.0));
+                let (mut attack, mut protect) = *self.combat.borrow();
+                let changed = ui.checkbox(&mut attack, "โจมตีม็อบที่อยู่ตรงเป้า").changed();
+                if ui
+                    .checkbox(
+                        &mut protect,
+                        "พักการโจมตีเมื่ออุปกรณ์ในมือเหลือความทนทาน <= 5",
+                    )
+                    .changed()
+                    || changed
+                {
+                    self.combat.send_replace((attack, protect));
+                }
+            });
+            ui.add_space(6.0);
+            theme::inner_card(p).show(ui, |ui| {
+                ui.label(egui::RichText::new("ส่งข้อความหรือคำสั่งตามรอบ").strong().size(14.0));
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.draft)
+                            .hint_text("เช่น /sell all หรือข้อความแชต")
+                            .desired_width(240.0),
+                    );
+                    ui.add(
+                        egui::DragValue::new(&mut self.seconds)
+                            .range(1..=86400)
+                            .suffix(" วินาที"),
+                    );
+                    if ui
+                        .add_enabled(
+                            !self.draft.trim().is_empty() && self.draft.chars().count() <= 256,
+                            egui::Button::new(
+                                egui::RichText::new("เริ่มส่งตามรอบ")
+                                    .color(p.accent_ink)
+                                    .strong(),
+                            )
+                            .fill(p.accent),
+                        )
+                        .clicked()
+                    {
+                        self.command
+                            .send_replace(Some((self.draft.trim().into(), self.seconds)));
+                    }
+                });
+                let active = self.command.borrow().clone();
+                if let Some((cmd, sec)) = active {
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| {
+                        theme::status_dot(ui, p.mint, true);
+                        theme::pill(
+                            ui,
+                            format!("กำลังทำงาน: {cmd} · ทุก {sec} วินาที"),
+                            p.mint,
+                            p.surface,
+                            Some(p.border),
+                        );
+                        if theme::danger_button(ui, "ปิดคำสั่ง", p).clicked() {
+                            self.command.send_replace(None);
+                        }
+                    });
+                }
+            });
         }
     }
     pub fn status(&self) -> &str {
@@ -277,8 +667,10 @@ impl Session {
     pub fn saved(address: String, player: String, version: u16) -> Self {
         let (_, selected) = tokio::sync::watch::channel(version);
         let (input, _) = mpsc::sync_channel(8);
+        let (chat_tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let (_, chat_rx) = mpsc::channel();
         let (combat, _) = tokio::sync::watch::channel((false, true));
-        let (_, bag) = tokio::sync::watch::channel(Vec::new());
+        let (_, bag) = tokio::sync::watch::channel(BagSnapshot::default());
         let (command, _) = tokio::sync::watch::channel(None);
         let (_, events) = mpsc::channel();
         let (_, readings) = tokio::sync::watch::channel(None);
@@ -291,10 +683,18 @@ impl Session {
             bag,
             combat,
             input,
+            chat_tx,
+            chat_rx,
+            chat_log: Default::default(),
+            chat_draft: String::new(),
+            login_pass: String::new(),
+            auto_login: false,
+            sent_auto_login: false,
             script: String::new(),
             feedback: String::new(),
             command,
-            click_slot: 0,
+            drag_origin: None,
+            inv_feedback: String::new(),
             draft: String::new(),
             seconds: 60,
             readings,
@@ -333,18 +733,31 @@ impl Session {
         let (active, selected) = tokio::sync::watch::channel(version);
         let endpoint = address.clone();
         let name = player.clone();
-        let (input, manual) = mpsc::sync_channel(8);
+        let (input, manual) = mpsc::sync_channel(32);
+        let (chat_tx, chat_in) = tokio::sync::mpsc::unbounded_channel();
+        let (chat_out, chat_rx) = mpsc::channel();
         let (combat, rules) = tokio::sync::watch::channel((false, true));
-        let (inventory, bag) = tokio::sync::watch::channel(Vec::new());
+        let (inventory, bag) = tokio::sync::watch::channel(BagSnapshot::default());
         let (command, automation) = tokio::sync::watch::channel(None);
         let (metrics, readings) = tokio::sync::watch::channel(None);
         let (stop, cancel) = oneshot::channel();
         let (tx, events) = mpsc::channel();
+        let mut legacy_chat_in = Some(chat_in);
+        let legacy_chat_out = chat_out.clone();
         runtime.spawn(async move {
+            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::unbounded_channel();
+            let reporter_chat_in = if version == 774 {
+                dummy_rx
+            } else {
+                legacy_chat_in.take().unwrap_or(dummy_rx)
+            };
+            drop(dummy_tx);
             let mut reporter = Reporter {
                 events: tx,
                 readings: metrics,
                 command: automation,
+                chat_in: reporter_chat_in,
+                chat_out,
                 bag: inventory,
                 combat: rules,
                 driver: crate::control::Driver::new(manual),
@@ -367,7 +780,7 @@ impl Session {
                     .await
                     {
                         Ok(s) => match s.protocol {
-                            Some(p @ (774 | 778 | 779)) => p as u16,
+                            Some(p @ (774 | 776 | 778 | 779)) => p as u16,
                             Some(p) => {
                                 return format!("Auto พบโปรโตคอล {p} ที่ยังไม่รองรับ กรุณาเลือกรุ่นด้วยตัวเอง")
                             }
@@ -376,45 +789,65 @@ impl Session {
                         Err(_) => 779,
                     };
                 }
-                active.send_replace(chosen);
-                if chosen != 774 {
-                    let client = Client::new(
-                        target,
-                        if chosen == 778 {
-                            GameVersion::V26_4
-                        } else {
-                            GameVersion::V26_4_1
-                        },
-                        account,
-                    );
-                    let reason = match client.run(&mut reporter).await {
-                        Ok(SessionEnd::Shutdown) => "หยุดแล้ว".into(),
-                        Ok(SessionEnd::Kicked { reason, .. }) => reason,
-                        Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
-                        Err(error) => error.to_string(),
+                let mut retried = false;
+                loop {
+                    active.send_replace(chosen);
+                    let reason = if chosen == 774 {
+                        let events = reporter.events.clone();
+                        let repaint = ui.clone();
+                        let chat_out = legacy_chat_out.clone();
+                        let rx = legacy_chat_in
+                            .take()
+                            .unwrap_or_else(|| std::mem::replace(&mut reporter.chat_in, tokio::sync::mpsc::unbounded_channel().1));
+                        match crate::legacy::run(
+                            &endpoint,
+                            &name,
+                            rx,
+                            move || {
+                                let _ = events.send("เข้าเกมแล้ว".into());
+                                repaint.request_repaint();
+                            },
+                            move |line| {
+                                let _ = chat_out.send(line);
+                            },
+                        )
+                        .await
+                        {
+                            Err(e) => e.to_string(),
+                            Ok(()) => "สิ้นสุดการเชื่อมต่อ".into(),
+                        }
+                    } else {
+                        let protocol = match chosen {
+                            776 => GameVersion::V26_2,
+                            778 => GameVersion::V26_4,
+                            779 => GameVersion::V26_4_1,
+                            _ => return "รุ่นที่เลือกยังไม่รองรับ".into(),
+                        };
+                        let client = Client::new(target.clone(), protocol, account.clone());
+                        match client.run(&mut reporter).await {
+                            Ok(SessionEnd::Shutdown) => "หยุดแล้ว".into(),
+                            Ok(SessionEnd::Kicked { reason, .. }) => reason,
+                            Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
+                            Err(e) => e.to_string(),
+                        }
                     };
-                    if crate::pacing::refused(&reason)
-                        || version != 0
-                        || !crate::legacy::requires_774(&reason)
-                    {
+                    if version != 0 || retried || crate::pacing::refused(&reason) {
                         return reason;
                     }
-                    reporter.report("เซิร์ฟเวอร์ระบุ 1.21.11 กำลังเชื่อมต่อใหม่…".into());
+                    let Some(next) =
+                        crate::legacy::requested_protocol(&reason).filter(|p| *p != chosen)
+                    else {
+                        return reason;
+                    };
+                    reporter.report(format!(
+                        "เซิร์ฟเวอร์ขอ {} กำลังรอเชื่อมต่อใหม่…",
+                        crate::legacy::label(next)
+                    ));
                     if let Err(message) = crate::pacing::admit(&endpoint).await {
                         return message.into();
                     }
-                    active.send_replace(774);
-                }
-                let events = reporter.events.clone();
-                let repaint = ui.clone();
-                match crate::legacy::run(&endpoint, &name, move || {
-                    let _ = events.send("เข้าเกมแล้ว".into());
-                    repaint.request_repaint();
-                })
-                .await
-                {
-                    Err(e) => e.to_string(),
-                    Ok(()) => "สิ้นสุดการเชื่อมต่อ".into(),
+                    chosen = next;
+                    retried = true;
                 }
             };
             let reason = tokio::select! { _=cancel=>"หยุดแล้ว".into(), reason=work=>reason };
@@ -440,10 +873,18 @@ impl Session {
             bag,
             combat,
             input,
+            chat_tx,
+            chat_rx,
+            chat_log: Default::default(),
+            chat_draft: String::new(),
+            login_pass: String::new(),
+            auto_login: false,
+            sent_auto_login: false,
             script: String::new(),
             feedback: String::new(),
             command,
-            click_slot: 0,
+            drag_origin: None,
+            inv_feedback: String::new(),
             draft: String::new(),
             seconds: 60,
             stop: Some(stop),
@@ -453,7 +894,19 @@ impl Session {
         })
     }
 
+    pub fn set_auto_login(&mut self, pass_or_cmd: String) {
+        let trimmed = pass_or_cmd.trim().to_string();
+        if !trimmed.is_empty() {
+            self.login_pass = trimmed;
+            self.auto_login = true;
+            self.sent_auto_login = false;
+        }
+    }
+
     pub fn refresh(&mut self, runtime: &Runtime, ctx: &egui::Context) {
+        while let Ok(line) = self.chat_rx.try_recv() {
+            self.push_chat_line(line);
+        }
         let finished = loop {
             match self.events.try_recv() {
                 Ok(message) => {
@@ -470,6 +923,18 @@ impl Session {
         };
         if !finished && self.status == "เข้าเกมแล้ว" {
             self.attempts = 0;
+            if self.auto_login && !self.sent_auto_login {
+                let raw = self.login_pass.trim().to_string();
+                if !raw.is_empty() {
+                    let cmd = if raw.starts_with('/') {
+                        raw
+                    } else {
+                        format!("/login {raw}")
+                    };
+                    let _ = self.send_chat(&cmd);
+                    self.sent_auto_login = true;
+                }
+            }
         }
         if finished && !self.ended && !self.restart && self.reconnect && self.attempts < 3 {
             let delay = std::time::Duration::from_secs(5u64 << self.attempts);
@@ -509,6 +974,9 @@ impl Session {
             Ok(mut session) => {
                 session.reconnect = self.reconnect;
                 session.attempts = self.attempts;
+                session.login_pass = std::mem::take(&mut self.login_pass);
+                session.auto_login = self.auto_login;
+                session.chat_log = std::mem::take(&mut self.chat_log);
                 *self = session;
             }
             Err(reason) => self.status = reason,
@@ -540,56 +1008,157 @@ impl Session {
         }
     }
 
-    pub fn row(&mut self, ui: &mut egui::Ui, runtime: &Runtime) -> bool {
+    pub fn row(
+        &mut self,
+        ui: &mut egui::Ui,
+        runtime: &Runtime,
+        p: &crate::theme::Palette,
+        scene: usize,
+    ) -> RowAction {
+        use crate::theme;
         let finished = self.ended;
-        ui.horizontal_wrapped(|ui| {
-            ui.strong(&self.player);
-            ui.label(crate::legacy::label(*self.selected.borrow()));
-            if ui.checkbox(&mut self.reconnect, "ต่อใหม่เมื่อหลุด").changed()
-            {
-                self.attempts = 0;
-                if !self.reconnect {
-                    self.retry_at = None;
-                }
-            }
-            if self.retry_at.is_some() {
-                ui.label("รอเชื่อมต่อใหม่");
-            }
+        let metric = self.metric();
+        let dot_color = match metric {
+            1 => p.mint,
+            2 => p.gold,
+            _ => p.muted,
+        };
+        let mut action = RowAction::Stay;
+        let row_id = ui.make_persistent_id(("bot-row", &self.address, &self.player));
+        let hover_anim = ui
+            .ctx()
+            .animate_bool_with_time(row_id, metric == 1, 0.25);
+        let row_border = theme::mix(p.border_soft, p.accent, hover_anim * 0.4);
+        egui::Frame::new()
+            .fill(theme::alpha(p.surface_alt, 220))
+            .stroke(egui::Stroke::new(1.0_f32, row_border))
+            .corner_radius(11)
+            .inner_margin(egui::Margin::symmetric(12, 9))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    // Bot avatar + Name + Version
+                    theme::bot_avatar(ui, &self.player, scene, metric == 1);
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new(&self.player).strong().size(14.5));
+                        ui.label(
+                            egui::RichText::new(crate::legacy::label(*self.selected.borrow()))
+                                .size(11.0)
+                                .color(p.muted),
+                        );
+                    });
 
-            let status_color = if finished {
-                egui::Color32::from_rgb(202, 211, 223)
-            } else if self.status == "เข้าเกมแล้ว" {
-                egui::Color32::from_rgb(114, 221, 204)
-            } else {
-                egui::Color32::from_rgb(255, 209, 133)
-            };
-            ui.colored_label(status_color, &self.status);
-            if let Some((hp, food, x, y, z)) = *self.readings.borrow() {
-                if !finished {
-                    ui.label(format!("เลือด {hp}   อาหาร {food}   XYZ {x} {y} {z}"));
-                }
-            }
-            if finished {
-                if ui.button("เริ่ม").clicked() {
-                    self.start(runtime, ui.ctx());
-                }
-                return ui.button("นำออก").clicked();
-            }
-            if ui
-                .add_enabled(self.stop.is_some(), egui::Button::new("หยุด"))
-                .clicked()
-            {
-                self.stop();
-            }
-            if ui
-                .add_enabled(self.stop.is_some(), egui::Button::new("เริ่มใหม่"))
-                .clicked()
-            {
-                self.restart();
-            }
-            false
-        })
-        .inner
+                    ui.add_space(6.0);
+                    // Status pill
+                    let status_label = if self.status == "เข้าเกมแล้ว" {
+                        "ออนไลน์"
+                    } else {
+                        self.status.as_str()
+                    };
+                    egui::Frame::new()
+                        .fill(theme::mix(p.surface, dot_color, 0.14))
+                        .stroke(egui::Stroke::new(1.0_f32, theme::mix(p.border, dot_color, 0.45)))
+                        .corner_radius(16)
+                        .inner_margin(egui::Margin::symmetric(9, 4))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                theme::status_dot(ui, dot_color, metric == 1);
+                                ui.label(
+                                    egui::RichText::new(status_label)
+                                        .size(12.0)
+                                        .strong()
+                                        .color(dot_color),
+                                );
+                            });
+                        });
+                    if self.retry_at.is_some() {
+                        theme::pill(ui, "รอต่อใหม่", p.gold, p.surface, Some(p.border));
+                    }
+
+                    // Health / Food bars + XYZ
+                    let (hp, food, xyz) = match (*self.readings.borrow(), finished) {
+                        (Some((hp, food, x, y, z)), false) => {
+                            (Some(hp), Some(food), format!("{x} {y} {z}"))
+                        }
+                        _ => (None, None, "—".into()),
+                    };
+
+                    ui.add_space(8.0);
+                    let gauge = |ui: &mut egui::Ui, label: &str, val: Option<i32>, color: egui::Color32| {
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new(match val {
+                                    Some(v) => format!("{label} {v}"),
+                                    None => format!("{label} -"),
+                                })
+                                .size(11.5)
+                                .color(color),
+                            );
+                            let (bar_r, _) = ui.allocate_exact_size(
+                                egui::vec2(68.0, 4.5),
+                                egui::Sense::hover(),
+                            );
+                            ui.painter().rect_filled(bar_r, 2.5, p.surface);
+                            if let Some(v) = val {
+                                let ratio = (v as f32 / 20.0).clamp(0.0, 1.0);
+                                let fill_r = egui::Rect::from_min_max(
+                                    bar_r.min,
+                                    egui::pos2(bar_r.left() + bar_r.width() * ratio, bar_r.bottom()),
+                                );
+                                ui.painter().rect_filled(fill_r, 2.5, color);
+                            }
+                        });
+                    };
+                    gauge(ui, "เลือด", hp, p.coral);
+                    gauge(ui, "อาหาร", food, p.gold);
+                    ui.label(
+                        egui::RichText::new(format!("พิกัด {xyz}"))
+                            .size(12.0)
+                            .color(p.muted),
+                    );
+
+                    // Action controls on the right
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if finished {
+                            if theme::danger_button(ui, "นำออก", p).clicked() {
+                                action = RowAction::Remove;
+                            }
+                            if theme::primary_button(ui, "เริ่ม", p).clicked() {
+                                self.start(runtime, ui.ctx());
+                            }
+                        } else {
+                            if ui
+                                .add_enabled(self.stop.is_some(), egui::Button::new("เริ่มใหม่"))
+                                .clicked()
+                            {
+                                self.restart();
+                            }
+                            if ui
+                                .add_enabled(
+                                    self.stop.is_some(),
+                                    egui::Button::new(egui::RichText::new("หยุด").color(p.coral)),
+                                )
+                                .clicked()
+                            {
+                                self.stop();
+                            }
+                            if metric == 1 && ui.button("ควบคุม").clicked() {
+                                action = RowAction::Control;
+                            }
+                            if metric == 1 && ui.button("กระเป๋า").clicked() {
+                                action = RowAction::Inventory;
+                            }
+                        }
+                        if ui.checkbox(&mut self.reconnect, "ต่อใหม่").changed() {
+                            self.attempts = 0;
+                            if !self.reconnect {
+                                self.retry_at = None;
+                            }
+                        }
+                    });
+                });
+            });
+        action
     }
 }
 
@@ -603,48 +1172,50 @@ mod tests {
     };
 
     #[test]
-    fn offline_hello_uses_779_and_reports_server_refusal() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap().to_string();
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            stream
-                .set_read_timeout(Some(Duration::from_secs(5)))
+    fn offline_hello_uses_selected_version_and_reports_server_refusal() {
+        for (version, encoded) in [(779, 0x8b), (776, 0x88)] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap().to_string();
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                // Both expected frames fit in one length byte.
+                let mut frame = || {
+                    let mut length = [0];
+                    stream.read_exact(&mut length).unwrap();
+                    let mut data = vec![0; usize::from(length[0])];
+                    stream.read_exact(&mut data).unwrap();
+                    data
+                };
+                let handshake = frame();
+                assert_eq!(&handshake[..3], &[0, encoded, 6]);
+                assert_eq!(handshake.last(), Some(&2));
+                let hello = frame();
+                assert_eq!(&hello[..5], &[0, 3, b'B', b'o', b't']);
+                assert_eq!(hello.len(), 5 + 16);
+                let reason = br#"{"text":"mock refusal"}"#;
+                let mut packet = vec![2 + reason.len() as u8, 0, reason.len() as u8];
+                packet.extend(reason);
+                stream.write_all(&packet).unwrap();
+            });
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(1)
+                .enable_all()
+                .build()
                 .unwrap();
-            // Both expected frames fit in one length byte.
-            let mut frame = || {
-                let mut length = [0];
-                stream.read_exact(&mut length).unwrap();
-                let mut data = vec![0; usize::from(length[0])];
-                stream.read_exact(&mut data).unwrap();
-                data
-            };
-            let handshake = frame();
-            assert_eq!(&handshake[..3], &[0, 0x8b, 6]);
-            assert_eq!(handshake.last(), Some(&2));
-            let hello = frame();
-            assert_eq!(&hello[..5], &[0, 3, b'B', b'o', b't']);
-            assert_eq!(hello.len(), 5 + 16);
-            let reason = br#"{"text":"mock refusal"}"#;
-            let mut packet = vec![2 + reason.len() as u8, 0, reason.len() as u8];
-            packet.extend(reason);
-            stream.write_all(&packet).unwrap();
-        });
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .enable_all()
-            .build()
+            let session = Session::connect(
+                &runtime,
+                egui::Context::default(),
+                address,
+                "Bot".into(),
+                version,
+            )
             .unwrap();
-        let session = Session::connect(
-            &runtime,
-            egui::Context::default(),
-            address,
-            "Bot".into(),
-            779,
-        )
-        .unwrap();
-        let result = session.events.recv_timeout(Duration::from_secs(8)).unwrap();
-        assert!(result.contains("mock refusal"), "{result}");
-        server.join().unwrap();
+            let result = session.events.recv_timeout(Duration::from_secs(8)).unwrap();
+            assert!(result.contains("mock refusal"), "{result}");
+            server.join().unwrap();
+        }
     }
 }

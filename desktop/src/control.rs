@@ -1,4 +1,5 @@
-use ghast_client::{Buttons, Controls, TickContext};
+use ghast_client::{Buttons, ClickRefused, Controls, TickContext};
+use ghast_inventory::{Click, ClickError};
 use std::{collections::VecDeque, sync::mpsc};
 
 pub enum Action {
@@ -6,12 +7,15 @@ pub enum Action {
     Use,
     Slot(u8),
     Click(i16, bool),
+    InvClick(Click),
     Chat(String),
     Wait(u16),
     Close,
 }
+
 pub enum Input {
     Run(Vec<Action>),
+    Queue(Vec<Action>),
     Stop,
 }
 
@@ -19,6 +23,7 @@ pub struct Driver {
     pub rx: mpsc::Receiver<Input>,
     queue: VecDeque<Action>,
     remaining: u16,
+    retry_wait: u8,
 }
 
 impl Driver {
@@ -27,19 +32,37 @@ impl Driver {
             rx,
             queue: VecDeque::new(),
             remaining: 0,
+            retry_wait: 0,
         }
     }
+
     pub fn tick(&mut self, ctx: &mut TickContext<'_>) {
-        if let Ok(input) = self.rx.try_recv() {
-            self.queue.clear();
-            self.remaining = 0;
-            ctx.set_controls(Controls::NONE);
-            ctx.set_buttons(Buttons {
-                left: false,
-                right: false,
-            });
-            if let Input::Run(actions) = input {
-                self.queue.extend(actions);
+        while let Ok(input) = self.rx.try_recv() {
+            match input {
+                Input::Stop => {
+                    self.queue.clear();
+                    self.remaining = 0;
+                    self.retry_wait = 0;
+                    ctx.set_controls(Controls::NONE);
+                    ctx.set_buttons(Buttons {
+                        left: false,
+                        right: false,
+                    });
+                }
+                Input::Run(actions) => {
+                    self.queue.clear();
+                    self.remaining = 0;
+                    self.retry_wait = 0;
+                    ctx.set_controls(Controls::NONE);
+                    ctx.set_buttons(Buttons {
+                        left: false,
+                        right: false,
+                    });
+                    self.queue.extend(actions);
+                }
+                Input::Queue(actions) => {
+                    self.queue.extend(actions);
+                }
             }
         }
         if self.remaining > 0 {
@@ -66,9 +89,10 @@ impl Driver {
                 self.remaining = 1;
             }
             Some(Action::Click(slot, right)) => {
-                if (slot as usize) < ctx.inventory().slot_count() {
-                    let _ = ctx.click(ghast_inventory::Click::Pickup { slot, right });
-                }
+                self.execute_click(ctx, Click::Pickup { slot, right });
+            }
+            Some(Action::InvClick(click)) => {
+                self.execute_click(ctx, click);
             }
             Some(Action::Slot(n)) => ctx.select_slot(n),
             Some(Action::Chat(text)) => ctx.chat(text),
@@ -77,6 +101,38 @@ impl Driver {
                 let _ = ctx.close_window();
             }
             None => {}
+        }
+    }
+
+    fn execute_click(&mut self, ctx: &mut TickContext<'_>, click: Click) {
+        let (slot, _, _) = click.wire();
+        if slot >= 0 && (slot as usize) >= ctx.inventory().slot_count() {
+            self.retry_wait = 0;
+            return;
+        }
+        if !ctx.inventory().gui_open() {
+            if self.retry_wait < 40 && ctx.open_inventory().is_ok() {
+                self.retry_wait += 1;
+                self.queue.push_front(Action::InvClick(click));
+                return;
+            }
+            self.retry_wait = 0;
+            return;
+        }
+        match ctx.can_click() {
+            Ok(()) => {
+                self.retry_wait = 0;
+                let _ = ctx.click(click);
+            }
+            Err(ClickRefused::Inventory(
+                ClickError::Pending | ClickError::Resyncing | ClickError::SameTick,
+            )) if self.retry_wait < 40 => {
+                self.retry_wait += 1;
+                self.queue.push_front(Action::InvClick(click));
+            }
+            Err(_) => {
+                self.retry_wait = 0;
+            }
         }
     }
 }
