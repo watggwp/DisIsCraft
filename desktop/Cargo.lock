@@ -645,11 +645,11 @@ dependencies = [
 
 [[package]]
 name = "disiscraft"
-version = "1.0.2"
+version = "1.1.0"
 
 [[package]]
 name = "disiscraft-native"
-version = "1.0.2"
+version = "1.1.0"
 dependencies = [
  "axum",
  "disiscraft",

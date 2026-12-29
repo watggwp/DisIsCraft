@@ -164,3 +164,12 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - ถอดระบบ signing/อัปเดต Tauri ที่เลิกใช้งาน: ลบปลั๊กอิน updater/process และ UI อัปเดตเก่า ล้าง capabilities/schema และ lockfiles ลบสคริปต์เผยแพร่ latest.json ของ workflow เดิม ตัวอัปเดต Windows native และ SHA256 ใช้ได้ตามเดิม งานเผยแพร่ใช้ token อัตโนมัติของ GitHub Actions
 - ผลจริง: core 3/3 (mock TCP), npm.cmd run build, native release build และสคริปต์ updater แบบ mock ผ่าน
 - cargo check --offline --manifest-path src-tauri/Cargo.toml ผ่านและสร้าง schemas ใหม่ ตรวจแล้วไม่มี updater/process permissions เก่า ไม่มี push/tag
+
+## เปิดทางเผยแพร่ Release จากหน้า Actions
+- เพิ่ม checkbox Publish a Windows Release from main ใน Run workflow ค่าเริ่มต้นปิดและได้ artifact เท่านั้น เมื่อเปิดใช้ต้องเลือก main และใช้เลขรุ่นจาก desktop/Cargo.toml หาก tag มีอยู่แล้วให้หยุดก่อนบิลด์
+- งาน publish ตรวจ SHA256 ก่อนสร้าง tag ที่ commit ของ run ผ่าน GitHub API แบบสร้างใหม่เท่านั้น จากนั้นเผยแพร่ Windows EXE และ checksum ผ่าน token อัตโนมัติ เส้นทาง push tag เดิมยังใช้ได้
+- ผล mock PowerShell ผ่านสำหรับ build-only, tag ซ้ำ, สาขาผิด, เลข tag ไม่ตรง, checksum เสีย, สร้าง tag ชน, publish จาก commit ที่บิลด์ และ publish จาก push tag; core 3/3 (mock loopback) และ npm.cmd run build ผ่าน ยังไม่ได้ push workflow หรือสั่งเผยแพร่จริง
+
+## Release 1.1.0 สำหรับลองอัปเดตจาก 1.0.2
+- ผู้ใช้สั่งออก 1.1.0 เพื่อทดสอบอัปเดตในแอป เพิ่มเลขเวอร์ชันใน manifest/lockfiles รวมตัวเลือก Run workflow สำหรับเผยแพร่ Windows Release ไม่เปลี่ยนเลขโปรโตคอล Minecraft
+- ยืนยัน GitHub Release v1.0.2 มี Windows EXE และ SHA256 ทั้งชื่อปัจจุบันและชื่อเดิม ผลทดสอบ 1.1.0 ก่อน push: core 3/3, desktop 22/22, npm.cmd run build และ PowerShell updater mock ผ่าน

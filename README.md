@@ -1,4 +1,4 @@
-# DisIsCraft 1.0.2
+# DisIsCraft 1.1.0
 
 ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
@@ -6,7 +6,7 @@
 
 ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
 
-ดาวน์โหลด **DisIsCraft-1.0.2-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
+ดาวน์โหลด **DisIsCraft-1.1.0-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
 2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
@@ -16,7 +16,7 @@
 
 ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
-## มีอะไรใหม่ใน 1.0.2
+## มีอะไรใหม่ใน 1.1.0
 
 - แสดงเหตุผลหลุดและรายละเอียดที่เซิร์ฟเวอร์แจ้ง แยกข้อผิดพลาดชั่วคราวจากเหตุผลที่ควรหยุดลอง
 - เปิดต่อใหม่รายบอท รอเพิ่ม 5–160 วินาที บวก 0–3 วินาที สูงสุด 6 ครั้ง รีเซ็ตเมื่อออนไลน์ต่อเนื่อง 60 วินาที
@@ -38,7 +38,7 @@
 
 ## รุ่น Minecraft กับรุ่นแอป
 
-เลขแอป **1.0.2** แยกจากเลขโปรโตคอล Minecraft เสมอ
+เลขแอป **1.1.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
 
 | Minecraft Java | โปรโตคอล | ความสามารถใน native |
 | --- | --- | --- |
@@ -71,13 +71,15 @@ Copy-Item desktop/target/release/disiscraft-native.exe DisIsCraft.exe -Force
 
 ## ออก Release เวอร์ชันใหม่
 
-Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) การ push main อย่างเดียวไม่สร้าง Release; **push tag v* จะเริ่มบิลด์และเผยแพร่อัตโนมัติเมื่อทุก job ผ่าน** เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่ง push/tag/เผยแพร่
+Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) ออก Release ได้จากหน้า GitHub Actions หรือด้วยการ push tag `v*` เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่งเผยแพร่
 
 1. เลือกเลขใหม่ที่ยังไม่มี tag เช่น 0.2.1
 2. แก้ version ให้ตรงกันใน package.json, core/Cargo.toml, desktop/Cargo.toml, src-tauri/Cargo.toml และ src-tauri/tauri.conf.json ห้ามแก้เลขโปรโตคอลตามเลขแอป
 3. อัปเดต lockfile โดยรัน `npm.cmd install --package-lock-only`, `cargo check --manifest-path core/Cargo.toml`, `cargo check --manifest-path desktop/Cargo.toml` และ `cargo check --manifest-path src-tauri/Cargo.toml` (Tauri ต้องมี dependency ของแพลตฟอร์มด้วย)
 4. รันทดสอบและบิลด์ข้างต้น แก้ README/บันทึกการเปลี่ยนแปลง ตรวจ staged files ว่าไม่มีข้อมูลส่วนตัวหรือกุญแจ
-5. Commit และ push จาก PowerShell ตัวอย่างเมื่อเตรียม 0.2.1 แล้ว:
+5. Commit และ push เวอร์ชันใหม่เข้า `main` แล้วเปิด [Actions → DisIsCraft](https://github.com/watggwp/DisIsCraft/actions/workflows/release.yml) กด **Run workflow** เลือก `main` และเปิด **Publish a Windows Release from main** เมื่อบิลด์และตรวจ SHA256 ผ่าน ระบบจะสร้าง tag ตามเลขเวอร์ชันแอปและเผยแพร่ Release ให้ หากต้องการแค่ EXE สำหรับทดลอง ให้ปล่อยตัวเลือกนี้ปิดไว้แล้วดาวน์โหลดจาก **Artifacts**
+
+ถ้าใช้ Git ส่ง tag แทน ตัวอย่างเมื่อเตรียม 0.2.1 แล้ว:
 
 ```powershell
 git status --short
@@ -92,7 +94,7 @@ git push origin v0.2.1
 
 เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน native-windows สร้าง Windows EXE และ checksum จากซอร์สล่าสุด งาน publish ตรวจ checksum แล้วแนบไฟล์และเผยแพร่ Release
 
-หาก job ล้มเหลว ให้เปิด log แก้ปัญหาและรันงานที่ล้มเหลวใหม่เมื่อเหมาะสม ถ้าต้องแก้โค้ดที่เผยแพร่แล้ว ให้ออกเลขเวอร์ชันใหม่แทนการย้าย tag เดิม **Run workflow** ใช้ทดลองบิลด์และรับ artifact; ไม่ทำขั้น publish ของ tag
+หากเลขรุ่นมี tag แล้ว การสั่งเผยแพร่จากหน้าเว็บจะหยุดโดยไม่ย้าย tag เดิม ให้เพิ่มเลขเวอร์ชันก่อนออก Release ใหม่
 
 ### ตั้งค่า GitHub ครั้งแรก
 
@@ -104,7 +106,7 @@ Release ปัจจุบันเป็น Windows native portable พร้�
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 1.0.2: core 3 เทสต์, desktop 22 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+ผลก่อนเผยแพร่ 1.1.0: core 3 เทสต์, desktop 22 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
 
 ตัวอัปเดต native ดาวน์โหลดผ่าน HTTPS และตรวจไฟล์ EXE กับ SHA256 ที่แนบใน Release เดียวกัน ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
 
