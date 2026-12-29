@@ -1,20 +1,13 @@
 use eframe::egui::{self, Color32 as C, Pos2, Rect, RichText, Stroke, Ui, Vec2};
 
-pub const DEFAULT_BG: [u8; 3] = [10, 22, 27];
-pub const DEFAULT_ACCENT: [u8; 3] = [44, 224, 158];
+pub const DEFAULT_BG: [u8; 3] = [23, 18, 56];
+pub const DEFAULT_ACCENT: [u8; 3] = [255, 209, 102];
 
 pub const LEGACY_BG: [u8; 3] = [15, 22, 32];
 pub const LEGACY_ACCENT: [u8; 3] = [135, 234, 186];
 
 pub const SCENES: [&str; 5] = ["ไม่ใช้", "คริสต์มาส", "ปีใหม่", "Sunset City", "Walking Street"];
-pub const WEATHER: [&str; 6] = [
-    "ท้องฟ้าโปร่ง",
-    "หิมะ",
-    "ฝน",
-    "ร้อน / แดด",
-    "ใบไม้ร่วง",
-    "ซากุระ",
-];
+pub const WEATHER: [&str; 6] = ["ท้องฟ้าโปร่ง", "หิมะ", "ฝน", "ร้อน / แดด", "ใบไม้ร่วง", "ซากุระ"];
 
 pub struct SceneInfo {
     pub name: &'static str,
@@ -216,14 +209,14 @@ impl Palette {
                 )
             } else {
                 (
-                    mix(canvas, C::from_rgb(16, 32, 38), 0.45),
-                    mix(canvas, C::from_rgb(22, 42, 48), 0.55),
-                    mix(canvas, C::from_rgb(28, 52, 58), 0.52),
+                    mix(canvas, C::BLACK, 0.35),
+                    mix(canvas, C::WHITE, 0.05),
+                    mix(canvas, C::WHITE, 0.09),
                     mix(canvas, C::BLACK, 0.28),
-                    mix(canvas, C::from_rgb(66, 112, 116), 0.45),
-                    mix(canvas, C::from_rgb(48, 84, 88), 0.36),
+                    mix(canvas, C::WHITE, 0.19),
+                    mix(canvas, C::WHITE, 0.12),
                     C::from_rgb(238, 246, 246),
-                    C::from_rgb(142, 168, 172),
+                    C::from_rgb(195, 200, 218),
                 )
             };
         let accent_soft = mix(surface, accent, 0.18);
@@ -258,7 +251,7 @@ pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
     ctx.style_mut(|s| {
         s.spacing.item_spacing = egui::vec2(10.0, 9.0);
         s.spacing.button_padding = egui::vec2(13.0, 7.0);
-        s.spacing.interact_size.y = 34.0;
+        s.spacing.interact_size.y = 44.0;
         s.visuals.dark_mode = luma(p.canvas) <= 135.0;
         s.visuals.panel_fill = p.canvas;
         s.visuals.window_fill = p.surface;
@@ -298,7 +291,7 @@ pub fn card(p: &Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(alpha(p.surface, 238))
         .stroke(Stroke::new(1.0_f32, p.border))
-        .corner_radius(14)
+        .corner_radius(18)
         .inner_margin(18)
 }
 
@@ -426,7 +419,11 @@ pub fn brand_mascot(ui: &mut Ui, scene: usize, p: &Palette, t: f32, motion: bool
             egui::pos2(face.right() - 6.0, face.top() - 6.0),
             egui::pos2(face.right() - 3.0, face.top()),
         ];
-        pt.add(egui::Shape::convex_polygon(crown.to_vec(), p.gold, Stroke::NONE));
+        pt.add(egui::Shape::convex_polygon(
+            crown.to_vec(),
+            p.gold,
+            Stroke::NONE,
+        ));
     } else {
         // Emerald prism gem above head
         let gem = [
@@ -435,7 +432,11 @@ pub fn brand_mascot(ui: &mut Ui, scene: usize, p: &Palette, t: f32, motion: bool
             egui::pos2(c.x, face.top() + 1.0),
             egui::pos2(c.x - 5.0, face.top() - 3.0),
         ];
-        pt.add(egui::Shape::convex_polygon(gem.to_vec(), p.accent, Stroke::NONE));
+        pt.add(egui::Shape::convex_polygon(
+            gem.to_vec(),
+            p.accent,
+            Stroke::NONE,
+        ));
     }
 }
 
@@ -505,7 +506,11 @@ pub fn bot_avatar(ui: &mut Ui, player: &str, scene: usize, online: bool) {
             1.5,
             C::WHITE,
         );
-        pt.circle_filled(egui::pos2(head.center().x + 3.0, head.top() - 6.0), 2.3, C::WHITE);
+        pt.circle_filled(
+            egui::pos2(head.center().x + 3.0, head.top() - 6.0),
+            2.3,
+            C::WHITE,
+        );
     }
 }
 
@@ -513,7 +518,6 @@ pub fn bot_avatar(ui: &mut Ui, player: &str, scene: usize, online: bool) {
 pub enum NavIcon {
     Dashboard,
     Plus,
-    Income,
     Log,
     Manual,
     Bag,
@@ -548,12 +552,14 @@ pub fn draw_icon(ui: &mut Ui, icon: NavIcon, color: C, size: f32) {
         }
         NavIcon::Plus => {
             pt.circle_stroke(c, r, st);
-            pt.line_segment([c - egui::vec2(r * 0.5, 0.0), c + egui::vec2(r * 0.5, 0.0)], st);
-            pt.line_segment([c - egui::vec2(0.0, r * 0.5), c + egui::vec2(0.0, r * 0.5)], st);
-        }
-        NavIcon::Income => {
-            pt.circle_stroke(c, r, st);
-            pt.circle_filled(c, 2.0, color);
+            pt.line_segment(
+                [c - egui::vec2(r * 0.5, 0.0), c + egui::vec2(r * 0.5, 0.0)],
+                st,
+            );
+            pt.line_segment(
+                [c - egui::vec2(0.0, r * 0.5), c + egui::vec2(0.0, r * 0.5)],
+                st,
+            );
         }
         NavIcon::Log => {
             pt.rect_stroke(
@@ -576,7 +582,10 @@ pub fn draw_icon(ui: &mut Ui, icon: NavIcon, color: C, size: f32) {
                 st,
                 egui::StrokeKind::Inside,
             );
-            pt.line_segment([c + egui::vec2(-r * 0.5, 0.0), c + egui::vec2(-r * 0.2, 0.0)], st);
+            pt.line_segment(
+                [c + egui::vec2(-r * 0.5, 0.0), c + egui::vec2(-r * 0.2, 0.0)],
+                st,
+            );
             pt.circle_filled(c + egui::vec2(r * 0.45, 0.0), 1.6, color);
         }
         NavIcon::Bag => {
@@ -589,8 +598,20 @@ pub fn draw_icon(ui: &mut Ui, icon: NavIcon, color: C, size: f32) {
             pt.circle_stroke(c - egui::vec2(0.0, r * 0.55), r * 0.45, st);
         }
         NavIcon::Auto => {
-            pt.line_segment([c + egui::vec2(-r * 0.6, r * 0.6), c + egui::vec2(r * 0.6, -r * 0.6)], st);
-            pt.line_segment([c + egui::vec2(-r * 0.6, -r * 0.6), c + egui::vec2(r * 0.6, r * 0.6)], st);
+            pt.line_segment(
+                [
+                    c + egui::vec2(-r * 0.6, r * 0.6),
+                    c + egui::vec2(r * 0.6, -r * 0.6),
+                ],
+                st,
+            );
+            pt.line_segment(
+                [
+                    c + egui::vec2(-r * 0.6, -r * 0.6),
+                    c + egui::vec2(r * 0.6, r * 0.6),
+                ],
+                st,
+            );
         }
         NavIcon::Schedule => {
             pt.circle_stroke(c, r, st);
@@ -618,7 +639,10 @@ pub fn draw_icon(ui: &mut Ui, icon: NavIcon, color: C, size: f32) {
         }
         NavIcon::Info => {
             pt.circle_stroke(c, r, st);
-            pt.line_segment([c - egui::vec2(0.0, r * 0.1), c + egui::vec2(0.0, r * 0.5)], st);
+            pt.line_segment(
+                [c - egui::vec2(0.0, r * 0.1), c + egui::vec2(0.0, r * 0.5)],
+                st,
+            );
             pt.circle_filled(c - egui::vec2(0.0, r * 0.45), 1.2, color);
         }
     }
@@ -668,7 +692,15 @@ pub fn paint_card_snow_cap(painter: &egui::Painter, rect: Rect, t: f32, motion: 
     }
 }
 
-pub fn metrics(ui: &mut Ui, counts: [usize; 4], scene: usize, weather: usize, p: &Palette, t: f32, motion: bool) {
+pub fn metrics(
+    ui: &mut Ui,
+    counts: [usize; 4],
+    scene: usize,
+    weather: usize,
+    p: &Palette,
+    t: f32,
+    motion: bool,
+) {
     let snowy = scene == 1 || weather == 1;
     let items = [
         ("บอททั้งหมด", p.text, NavIcon::Dashboard, p.muted),
@@ -691,22 +723,25 @@ pub fn metrics(ui: &mut Ui, counts: [usize; 4], scene: usize, weather: usize, p:
                         ui.set_min_width(ui.available_width());
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(title).color(p.muted).size(12.5));
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let (badge, _) = ui.allocate_exact_size(
-                                    egui::vec2(26.0, 26.0),
-                                    egui::Sense::hover(),
-                                );
-                                ui.painter().circle_filled(
-                                    badge.center(),
-                                    13.0,
-                                    alpha(icon_color, 26),
-                                );
-                                let mut child =
-                                    ui.new_child(egui::UiBuilder::new().max_rect(badge));
-                                child.centered_and_justified(|ui| {
-                                    draw_icon(ui, icon, icon_color, 15.0)
-                                });
-                            });
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    let (badge, _) = ui.allocate_exact_size(
+                                        egui::vec2(26.0, 26.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().circle_filled(
+                                        badge.center(),
+                                        13.0,
+                                        alpha(icon_color, 26),
+                                    );
+                                    let mut child =
+                                        ui.new_child(egui::UiBuilder::new().max_rect(badge));
+                                    child.centered_and_justified(|ui| {
+                                        draw_icon(ui, icon, icon_color, 15.0)
+                                    });
+                                },
+                            );
                         });
                         ui.add_space(4.0);
                         ui.label(
@@ -727,6 +762,7 @@ pub fn metrics(ui: &mut Ui, counts: [usize; 4], scene: usize, weather: usize, p:
 }
 
 /// Surrounding program-wide decorations (top fairy lights, Santa sleigh, bottom village + moving train, weather particles)
+#[allow(dead_code)]
 pub fn paint_surrounding_decor(
     ui: &Ui,
     panel_rect: Rect,
@@ -820,7 +856,11 @@ pub fn paint_surrounding_decor(
                 Stroke::new(2.0_f32, p.gold),
             );
             // Santa
-            pt.circle_filled(Pos2::new(sleigh_x - 22.0, sleigh_y - 4.0), 5.0, C::from_rgb(226, 54, 62));
+            pt.circle_filled(
+                Pos2::new(sleigh_x - 22.0, sleigh_y - 4.0),
+                5.0,
+                C::from_rgb(226, 54, 62),
+            );
             pt.circle_filled(Pos2::new(sleigh_x - 22.0, sleigh_y - 8.0), 3.0, C::WHITE);
             // Two reindeer
             for r_off in [16.0, 40.0] {
@@ -835,10 +875,18 @@ pub fn paint_surrounding_decor(
                     2.0,
                     C::from_rgb(168, 108, 62),
                 );
-                pt.circle_filled(Pos2::new(rx + 12.0, ry - 5.0), 3.5, C::from_rgb(168, 108, 62));
+                pt.circle_filled(
+                    Pos2::new(rx + 12.0, ry - 5.0),
+                    3.5,
+                    C::from_rgb(168, 108, 62),
+                );
             }
             // Rudolph red nose
-            pt.circle_filled(Pos2::new(sleigh_x + 55.0, sleigh_y - 2.0), 2.0, C::from_rgb(255, 68, 78));
+            pt.circle_filled(
+                Pos2::new(sleigh_x + 55.0, sleigh_y - 2.0),
+                2.0,
+                C::from_rgb(255, 68, 78),
+            );
         }
         2 => {
             // New Year Fireworks in top-right sky
@@ -861,7 +909,10 @@ pub fn paint_surrounding_decor(
                     let a = n as f32 * std::f32::consts::TAU / 12.0;
                     let d = egui::vec2(a.cos(), a.sin());
                     pt.line_segment(
-                        [center + d * (3.0 + burst * 6.0), center + d * (7.0 + burst * 16.0)],
+                        [
+                            center + d * (3.0 + burst * 6.0),
+                            center + d * (7.0 + burst * 16.0),
+                        ],
                         Stroke::new(1.7_f32, alpha(*fc, fade)),
                     );
                 }
@@ -918,12 +969,18 @@ pub fn paint_surrounding_decor(
         }
         // Snow ground
         pt.rect_filled(
-            Rect::from_min_max(Pos2::new(left, bottom - 22.0), Pos2::new(panel_rect.right(), bottom)),
+            Rect::from_min_max(
+                Pos2::new(left, bottom - 22.0),
+                Pos2::new(panel_rect.right(), bottom),
+            ),
             0.0,
             C::from_rgb(218, 236, 246),
         );
         pt.rect_filled(
-            Rect::from_min_max(Pos2::new(left, bottom - 24.0), Pos2::new(panel_rect.right(), bottom - 19.0)),
+            Rect::from_min_max(
+                Pos2::new(left, bottom - 24.0),
+                Pos2::new(panel_rect.right(), bottom - 19.0),
+            ),
             0.0,
             C::WHITE,
         );
@@ -986,8 +1043,16 @@ pub fn paint_surrounding_decor(
                 2.0,
                 gift_c,
             );
-            pt.circle_filled(Pos2::new(wx + 9.0, bottom - 24.0), 4.0, C::from_rgb(38, 46, 56));
-            pt.circle_filled(Pos2::new(wx + 27.0, bottom - 24.0), 4.0, C::from_rgb(38, 46, 56));
+            pt.circle_filled(
+                Pos2::new(wx + 9.0, bottom - 24.0),
+                4.0,
+                C::from_rgb(38, 46, 56),
+            );
+            pt.circle_filled(
+                Pos2::new(wx + 27.0, bottom - 24.0),
+                4.0,
+                C::from_rgb(38, 46, 56),
+            );
         }
         // Locomotive
         pt.rect_filled(
@@ -996,17 +1061,31 @@ pub fn paint_surrounding_decor(
             C::from_rgb(210, 52, 62),
         );
         pt.rect_filled(
-            Rect::from_min_size(Pos2::new(train_x + 28.0, bottom - 58.0), Vec2::new(8.0, 12.0)),
+            Rect::from_min_size(
+                Pos2::new(train_x + 28.0, bottom - 58.0),
+                Vec2::new(8.0, 12.0),
+            ),
             1.0,
             C::from_rgb(36, 44, 54),
         );
-        pt.circle_filled(Pos2::new(train_x + 10.0, bottom - 24.0), 4.5, C::from_rgb(246, 194, 74));
-        pt.circle_filled(Pos2::new(train_x + 32.0, bottom - 24.0), 4.5, C::from_rgb(246, 194, 74));
+        pt.circle_filled(
+            Pos2::new(train_x + 10.0, bottom - 24.0),
+            4.5,
+            C::from_rgb(246, 194, 74),
+        );
+        pt.circle_filled(
+            Pos2::new(train_x + 32.0, bottom - 24.0),
+            4.5,
+            C::from_rgb(246, 194, 74),
+        );
 
         // Decorated Christmas Tree (bottom-right)
         let tree_x = panel_rect.right() - 78.0;
         pt.rect_filled(
-            Rect::from_min_size(Pos2::new(tree_x - 6.0, bottom - 34.0), Vec2::new(12.0, 14.0)),
+            Rect::from_min_size(
+                Pos2::new(tree_x - 6.0, bottom - 34.0),
+                Vec2::new(12.0, 14.0),
+            ),
             1.0,
             C::from_rgb(108, 68, 42),
         );
@@ -1057,7 +1136,10 @@ pub fn paint_surrounding_decor(
     } else if scene == 3 {
         // Sunset Ocean waves
         pt.rect_filled(
-            Rect::from_min_max(Pos2::new(left, bottom - 28.0), Pos2::new(panel_rect.right(), bottom)),
+            Rect::from_min_max(
+                Pos2::new(left, bottom - 28.0),
+                Pos2::new(panel_rect.right(), bottom),
+            ),
             0.0,
             alpha(C::from_rgb(38, 92, 132), 160),
         );
@@ -1099,7 +1181,12 @@ pub fn paint_surrounding_decor(
             let sx = ((n * 73) % 101) as f32 / 101.0;
             let sy = ((n * 41) % 103) as f32 / 103.0;
             let speed = 0.04 + ((n * 19) % 17) as f32 * 0.004;
-            let x = left + ((sx + (phase * 0.03 * if n % 2 == 0 { 1.0 } else { -0.4 }) + (phase + n as f32).sin() * 0.01).rem_euclid(1.0)) * width;
+            let x = left
+                + ((sx
+                    + (phase * 0.03 * if n % 2 == 0 { 1.0 } else { -0.4 })
+                    + (phase + n as f32).sin() * 0.01)
+                    .rem_euclid(1.0))
+                    * width;
             let y = panel_rect.top() + ((sy + phase * speed).rem_euclid(1.0)) * panel_rect.height();
             let pos = Pos2::new(x, y);
             match weather {
@@ -1107,7 +1194,8 @@ pub fn paint_surrounding_decor(
                     pt.circle_filled(pos, 2.0 + (n % 2) as f32, alpha(C::WHITE, 140));
                 }
                 2 => {
-                    let ry = panel_rect.top() + ((sy + phase * 0.36).rem_euclid(1.0)) * panel_rect.height();
+                    let ry = panel_rect.top()
+                        + ((sy + phase * 0.36).rem_euclid(1.0)) * panel_rect.height();
                     let rx = left + ((sx - phase * 0.08).rem_euclid(1.0)) * width;
                     pt.line_segment(
                         [Pos2::new(rx, ry), Pos2::new(rx - 3.5, ry + 10.0)],
@@ -1137,12 +1225,7 @@ pub fn paint_surrounding_decor(
 }
 
 /// Illustrated preview card for Theme Scene selection (matching reference screenshot)
-pub fn scene_preview_card(
-    ui: &mut Ui,
-    idx: usize,
-    selected: bool,
-    p: &Palette,
-) -> bool {
+pub fn scene_preview_card(ui: &mut Ui, idx: usize, selected: bool, p: &Palette) -> bool {
     let info = &SCENE_CARDS[idx];
     let border = if selected { p.gold } else { p.border };
     let fill = if selected {
@@ -1152,7 +1235,10 @@ pub fn scene_preview_card(
     };
     let resp = egui::Frame::new()
         .fill(fill)
-        .stroke(Stroke::new(if selected { 1.6_f32 } else { 1.0_f32 }, border))
+        .stroke(Stroke::new(
+            if selected { 1.6_f32 } else { 1.0_f32 },
+            border,
+        ))
         .corner_radius(14)
         .inner_margin(10)
         .show(ui, |ui| {
@@ -1170,10 +1256,7 @@ pub fn scene_preview_card(
             if idx == 1 {
                 // Snow ridge at bottom of thumbnail
                 pt.rect_filled(
-                    Rect::from_min_max(
-                        Pos2::new(thumb.left(), thumb.bottom() - 12.0),
-                        thumb.max,
-                    ),
+                    Rect::from_min_max(Pos2::new(thumb.left(), thumb.bottom() - 12.0), thumb.max),
                     4.0,
                     C::from_rgb(236, 246, 255),
                 );
@@ -1217,12 +1300,7 @@ pub fn scene_preview_card(
 }
 
 /// Illustrated preview card for Weather selection
-pub fn weather_preview_card(
-    ui: &mut Ui,
-    idx: usize,
-    selected: bool,
-    p: &Palette,
-) -> bool {
+pub fn weather_preview_card(ui: &mut Ui, idx: usize, selected: bool, p: &Palette) -> bool {
     let info = &WEATHER_CARDS[idx];
     let border = if selected { p.gold } else { p.border };
     let fill = if selected {
@@ -1232,7 +1310,10 @@ pub fn weather_preview_card(
     };
     let resp = egui::Frame::new()
         .fill(fill)
-        .stroke(Stroke::new(if selected { 1.6_f32 } else { 1.0_f32 }, border))
+        .stroke(Stroke::new(
+            if selected { 1.6_f32 } else { 1.0_f32 },
+            border,
+        ))
         .corner_radius(14)
         .inner_margin(10)
         .show(ui, |ui| {
@@ -1268,4 +1349,103 @@ pub fn weather_preview_card(
         .response
         .interact(egui::Sense::click());
     resp.clicked()
+}
+pub fn paint_festive_dashboard(
+    ui: &Ui,
+    rect: Rect,
+    scene: usize,
+    weather: usize,
+    p: &Palette,
+    t: f32,
+    motion: bool,
+) {
+    if scene == 0 || scene == 4 {
+        paint_surrounding_decor(ui, rect, scene, weather, p, t, motion);
+        return;
+    }
+    let pt = ui.painter_at(rect);
+    let end = match scene {
+        1 => C::from_rgb(20, 69, 59),
+        3 => C::from_rgb(138, 58, 63),
+        _ => C::from_rgb(74, 29, 79),
+    };
+    for i in 0..100 {
+        let y = rect.top() + rect.height() * i as f32 / 100.0;
+        pt.rect_filled(
+            Rect::from_min_size(
+                Pos2::new(rect.left(), y),
+                egui::vec2(rect.width(), rect.height() / 100.0 + 1.0),
+            ),
+            0.0,
+            mix(p.canvas, end, i as f32 / 99.0),
+        );
+    }
+    let phase = if motion { t } else { 0.0 };
+    let colors = [
+        C::from_rgb(255, 107, 129),
+        C::from_rgb(255, 209, 102),
+        C::from_rgb(94, 231, 223),
+    ];
+    pt.line_segment(
+        [rect.left_top(), rect.right_top()],
+        Stroke::new(2.0_f32, alpha(C::WHITE, 56)),
+    );
+    for i in 0..(rect.width() / 32.0) as usize {
+        let c = colors[i % 3];
+        let center = Pos2::new(
+            rect.left() + 16.0 + i as f32 * 32.0,
+            rect.top() + 8.0 + (i % 2) as f32 * 3.0,
+        );
+        pt.circle_filled(
+            center,
+            9.0,
+            alpha(c, (24.0 + 16.0 * (phase * 2.0 + i as f32).sin()) as u8),
+        );
+        pt.circle_filled(center, 4.5, c);
+    }
+    for i in 0..14 {
+        let x = rect.left() + rect.width() * ((i * 37 + 5) % 100) as f32 / 100.0;
+        let y = rect.top() + ((phase * 25.0 + i as f32 * 67.0) % rect.height());
+        let c = if scene == 1 {
+            alpha(C::WHITE, 120)
+        } else {
+            alpha(colors[i % 3], 100)
+        };
+        pt.rect_filled(
+            Rect::from_min_size(Pos2::new(x, y), egui::vec2(4.0, 6.0)),
+            if scene == 1 { 3.0 } else { 0.0 },
+            c,
+        );
+    }
+    let base = rect.bottom();
+    for i in 0..25 {
+        let x = rect.left() + i as f32 * rect.width() / 25.0;
+        let h = 30.0 + ((i * 37) % 55) as f32;
+        pt.rect_filled(
+            Rect::from_min_size(
+                Pos2::new(x, base - h),
+                egui::vec2(rect.width() / 25.0 + 1.0, h),
+            ),
+            0.0,
+            alpha(C::BLACK, 85),
+        );
+    }
+    for (f, w, h, c) in [
+        (0.33, 28.0, 32.0, colors[2]),
+        (0.38, 30.0, 22.0, colors[0]),
+        (0.75, 40.0, 30.0, colors[0]),
+        (0.81, 26.0, 18.0, colors[2]),
+    ] {
+        let x = rect.left() + rect.width() * f;
+        pt.rect_filled(
+            Rect::from_min_size(Pos2::new(x, base - h), egui::vec2(w, h)),
+            0.0,
+            c,
+        );
+        pt.rect_filled(
+            Rect::from_min_size(Pos2::new(x + w * 0.4, base - h), egui::vec2(6.0, h)),
+            0.0,
+            colors[1],
+        );
+    }
 }

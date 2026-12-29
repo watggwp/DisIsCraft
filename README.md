@@ -1,84 +1,118 @@
-# DisIsCraft
+﻿# DisIsCraft 0.2.0
 
-## Windows native (egui)
+ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
-เปิด `DisIsCraft.exe` เพื่อเช็กสถานะเซิร์ฟเวอร์โดยตรง หรือใช้ `DisIsCraft.cmd` เพื่อรันจากซอร์สด้วย Cargo ตัว native ใช้ OpenGL และไม่ต้องมี WebView2 บิลด์ด้วย `cargo build --locked --release --manifest-path desktop/Cargo.toml` ไฟล์ผลลัพธ์อยู่ที่ `desktop/target/release/disiscraft-native.exe` ใน Actions ให้เลือก artifact `DisIsCraft-native-windows-x64` สำหรับเซิร์ฟเวอร์ Java ที่เปิด offline-mode ให้กรอกที่อยู่ พอร์ต และชื่อ แล้วกด **เริ่มบอท** เพิ่มบอทได้ด้วยชื่ออื่นในหน้าต่างเดียว กด **หยุด** ที่แถวของบอทเพื่อปิดเซสชัน การลงชื่อเข้าใช้ Microsoft ยังไม่พร้อม
+## ดาวน์โหลดและเริ่มใช้งาน
 
-ในหน้า **เพิ่มบอท → รุ่น Minecraft** เลือก Auto, 1.21.11, 26.2, 26.4 หรือ 26.4.1 ได้ Auto อ่านเลขโปรโตคอลจาก Status และถ้าล็อบบี้ปฏิเสธพร้อมระบุรุ่นอื่นที่รองรับ จะเว้นช่วงแล้วลองรุ่นนั้นอีกหนึ่งครั้ง หากรู้ว่าล็อบบี้ใช้ 26.2 ให้เลือกรุ่นนี้โดยตรงเพื่อเริ่มด้วยโปรโตคอล 776 โหมด 1.21.11 รองรับการล็อกอินและคงเซสชัน ส่วนเครื่องมือควบคุมในเกม กระเป๋า และคำสั่งอัตโนมัติใช้กับ 26.2 และ 26.4.x
+ดาวน์โหลด **DisIsCraft.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
-## รุ่นเดิม Tauri (WebView2)
+1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
+2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
+3. หน้า **ควบคุมบอท** เลือกเซิร์ฟเวอร์และบอทด้วย dropdown เลือกทั้งหมดเพื่อเริ่ม/หยุด ส่งแชต และสั่งเคลื่อนไหวเป็นกลุ่มได้
+4. เลือกบอทหนึ่งตัวเพื่อดูแชตและเครื่องมือรายตัว กด **เปิดกระเป๋า** แล้วเลือกบอทใน dropdown คลิกซ้ายเพื่อหยิบ/วางทั้งกอง คลิกขวาเพื่อแบ่งครึ่ง/วางหนึ่งชิ้น และ Shift+คลิกเพื่อย้ายด่วน
+5. ใน **การเก็บข้อความเซิร์ฟเวอร์** เลือกบอทที่ต้องการเก็บข้อความได้หลายตัว จำกัด 1–500 ข้อความต่อตัว ค่าเริ่มต้นไม่เก็บ ปิดแล้วล้างประวัติในหน่วยความจำทันที ค่าที่เลือกบันทึกข้ามการเปิดแอป แต่ตัวข้อความไม่ได้บันทึกลงดิสก์
 
-เปิด `src-tauri/target/release/disiscraft-desktop.exe` หลังบิลด์ เครื่องที่เปิดต้องมี Microsoft Edge WebView2 Runtime
+ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native ให้ปิดแอปแล้วแทนที่ EXE ด้วยไฟล์จาก Release ใหม่ การปิดแอปจะตัดการเชื่อมต่อบอท
 
-หากต้องการสร้างไฟล์นี้ใหม่หลังแก้ซอร์ส ให้รันจากรากโปรเจกต์ใน PowerShell
+## มีอะไรใหม่ใน 0.2.0
+
+- โลโก้ D แบบ voxel และไอคอน EXE/หน้าต่างใหม่
+- แดชบอร์ดแบบ 3 ธีมเทศกาล พร้อมปีใหม่ คริสต์มาส และซันเซ็ต
+- Dropdown เลือกเซิร์ฟเวอร์/บอท ลดแผงควบคุมซ้ำเมื่อมีบอทหลายตัว
+- เปิดกระเป๋าจากหน้าควบคุมและเลือกดูทีละบอท
+- เลือกเก็บแชตรายบอท จำกัดคิวรับ 64 ข้อความและความยาว 2048 ตัวอักษรต่อข้อความ คิวเต็มอาจทิ้งข้อความเพื่อไม่บล็อกการเชื่อมต่อ
+- เอาหน้ารายได้ออก ข้อมูลรายได้เก่าที่บันทึกไว้ยังคงอยู่
+
+## รุ่น Minecraft กับรุ่นแอป
+
+เลขแอป **0.2.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
+
+| Minecraft Java | โปรโตคอล | ความสามารถใน native |
+| --- | --- | --- |
+| 1.21.11 | 774 | เข้าเกม คงเซสชัน ส่งแชตและ /login |
+| 26.2 | 776 | เข้าเกม แชต ควบคุม กระเป๋าและคำสั่งอัตโนมัติ |
+| 26.4 | 778 | เข้าเกม แชต ควบคุม กระเป๋าและคำสั่งอัตโนมัติ |
+| 26.4.1 | 779 | เข้าเกม แชต ควบคุม กระเป๋าและคำสั่งอัตโนมัติ |
+
+Auto อ่านโปรโตคอลจาก Status และอาจลองรุ่นที่รองรับอีกครั้งหากเซิร์ฟเวอร์ปฏิเสธพร้อมระบุรุ่นอื่น ความสามารถอาจขึ้นกับเซิร์ฟเวอร์/ปลั๊กอิน ดูผลจริงแยกจาก mock ใน [PROGRESS.md](PROGRESS.md) การปิดเก็บแชตไม่ได้หยุดการรับแพ็กเก็ตเครือข่ายที่จำเป็น
+
+## บิลด์และทดสอบบน Windows
+
+ต้องมี Rust stable MSVC, Visual Studio Build Tools (Desktop development with C++ และ Windows SDK), Node.js 22 และ Git
 
 ```powershell
-npm.cmd install
+npm.cmd ci
+cargo test --locked --manifest-path core/Cargo.toml
+cargo test --locked --manifest-path desktop/Cargo.toml
 npm.cmd run build
-if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
-cargo build --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
-if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
-
+cargo build --locked --release --manifest-path desktop/Cargo.toml
 ```
 
-โครงการระหว่างพัฒนา รุ่นแอป 0.1.0 สำหรับ Windows x64 ตรวจสถานะ Minecraft Java ได้จาก CLI ส่วนการเข้าเกมยังอยู่ระหว่างพัฒนา ดูผลทดสอบใน PROGRESS.md
-
-## เปิดบน Windows
-
-ติดตั้ง Rust stable แบบ MSVC, Visual Studio Build Tools พร้อม Desktop development with C++, WebView2 และ Node.js 22 แล้วเปิด PowerShell ในโฟลเดอร์นี้
+ตรวจว่าทุกคำสั่งสำเร็จ ก่อนปิดแอปและคัดลอกไฟล์ใหม่:
 
 ```powershell
-cargo test --manifest-path core/Cargo.toml
-cargo install --path core
-disiscraft status play.amorycraft.com 25565
-npm.cmd install
-npm.cmd run tauri dev
+Copy-Item desktop/target/release/disiscraft-native.exe DisIsCraft.exe -Force
 ```
 
-## ตั้งค่า GitHub และกุญแจ
+โลโก้ต้นฉบับอยู่ที่ assets/logo.png สร้างชุดไอคอนใหม่ด้วย `powershell -File assets/Generate-Icons.ps1`
 
-สร้าง public repository สำหรับแจกโปรแกรม กรอก OWNER/REPO ของคุณในคำสั่งด้านล่าง Workflow อ่านชื่อ repository จาก GitHub โดยตรง เก็บไฟล์กุญแจและรหัสผ่านสำรองนอก repository ใช้กุญแจเดิมทุกเวอร์ชัน
+## ออก Release เวอร์ชันใหม่
+
+Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) การ push main อย่างเดียวไม่สร้าง Release; **push tag v* จะเริ่มบิลด์และเผยแพร่อัตโนมัติเมื่อทุก job ผ่าน** เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่ง push/tag/เผยแพร่
+
+1. เลือกเลขใหม่ที่ยังไม่มี tag เช่น 0.2.1
+2. แก้ version ให้ตรงกันใน package.json, core/Cargo.toml, desktop/Cargo.toml, src-tauri/Cargo.toml และ src-tauri/tauri.conf.json ห้ามแก้เลขโปรโตคอลตามเลขแอป
+3. อัปเดต lockfile โดยรัน `npm.cmd install --package-lock-only`, `cargo check --manifest-path core/Cargo.toml`, `cargo check --manifest-path desktop/Cargo.toml` และ `cargo check --manifest-path src-tauri/Cargo.toml` (Tauri ต้องมี dependency ของแพลตฟอร์มด้วย)
+4. รันทดสอบและบิลด์ข้างต้น แก้ README/บันทึกการเปลี่ยนแปลง ตรวจ staged files ว่าไม่มีข้อมูลส่วนตัวหรือกุญแจ
+5. Commit และ push จาก PowerShell ตัวอย่างเมื่อเตรียม 0.2.1 แล้ว:
 
 ```powershell
-$repo = 'OWNER/REPO'
-git init -b main
-git remote add origin "https://github.com/$repo.git"
+git status --short
+git add README.md PROGRESS.md package.json package-lock.json core desktop src src-tauri .github assets .gitignore
+git diff --cached --stat
+git commit -m "Release 0.2.1: describe changes here"
+git push origin main
+# รันต่อเมื่อ push main สำเร็จ และตรวจว่าเลขรุ่นในไฟล์ตรงกับ tag
+git tag -a v0.2.1 -m "DisIsCraft 0.2.1"
+git push origin v0.2.1
+```
+
+เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน build สร้าง draft และแพ็กเกจ Tauri สามระบบ งาน native-windows สร้าง DisIsCraft.exe จากซอร์สล่าสุด งาน publish ตรวจ updater manifest/ไฟล์แนบ แล้วแนบ native EXE และเผยแพร่ Release
+
+หาก job ล้มเหลว ให้เปิด log แก้ปัญหาและรันงานที่ล้มเหลวใหม่เมื่อเหมาะสม ถ้าต้องแก้โค้ดที่เผยแพร่แล้ว ให้ออกเลขเวอร์ชันใหม่แทนการย้าย tag เดิม **Run workflow** ใช้ทดลองบิลด์และรับ artifact; ไม่ทำขั้น publish ของ tag
+
+### ตั้งค่า GitHub ครั้งแรก
+
+Repository ต้องเปิด Actions และมี repository variable `TAURI_PUBLIC_KEY` พร้อม secrets `TAURI_SIGNING_PRIVATE_KEY` และ `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (หากกุญแจมีรหัสผ่าน) Workflow ใช้ GITHUB_TOKEN ที่ GitHub ให้โดยอัตโนมัติ โดยมีสิทธิ์ contents: write
+
+สำหรับ repository ใหม่เท่านั้น ติดตั้ง GitHub CLI แล้วสร้างกุญแจ updater เก็บสำรองไว้นอก repository และใช้กุญแจเดิมทุก Release:
+
+```powershell
 gh auth login
-$key = "$env:USERPROFILE/disiscraft-release.key"
-npm.cmd run tauri signer generate -- -w $key
-Get-Content -Raw $key | gh secret set TAURI_SIGNING_PRIVATE_KEY -R $repo
+$repo = 'watggwp/DisIsCraft'
+$signingKeyPath = "$env:USERPROFILE/disiscraft-release.key"
+npm.cmd run tauri signer generate -- -w $signingKeyPath
+Get-Content -Raw $signingKeyPath | gh secret set TAURI_SIGNING_PRIVATE_KEY -R $repo
 gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R $repo
-Get-Content -Raw "$key.pub" | gh variable set TAURI_PUBLIC_KEY -R $repo
+Get-Content -Raw "$signingKeyPath.pub" | gh variable set TAURI_PUBLIC_KEY -R $repo
 ```
 
-กรอกรหัสผ่านกุญแจที่ prompt ของ gh จากนั้น commit และ push โค้ดไปยัง main เลือก Actions → DisIsCraft → Run workflow เพื่อดาวน์โหลด artifact จากหน้าผลรัน เมื่อต้องการเผยแพร่จริง ตั้ง version ใน package.json, Cargo.toml ทั้งสองไฟล์ และ src-tauri/tauri.conf.json ให้ตรงกัน ใส่รายละเอียดการเปลี่ยนแปลงในข้อความ commit สุดท้าย แล้วเจ้าของโครงการรัน
+ไม่สร้างกุญแจทับของเดิมเมื่อออกเวอร์ชันใหม่ และไม่ commit private key หรือรหัสผ่าน
+
+## รุ่นเดิม Tauri และไฟล์อื่นใน Release
+
+ไฟล์ setup.exe (NSIS), DMG และ AppImage มาจาก **แอป Tauri เดิม** ไม่ใช่ UI native ใหม่ด้านบน Windows ต้องมี WebView2 ส่วน native DisIsCraft.exe ไม่ต้องใช้ ฟีเจอร์ของสองแอปไม่เท่ากัน
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+npm.cmd ci
+npm.cmd run build
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
 ```
 
-## ทดสอบอัปเดตก่อนแจกจริง
+Tauri มี updater ที่ใช้กุญแจและ latest.json บน Release; native อัปเดตด้วยการดาวน์โหลด EXE ใหม่ การเซ็น Developer ID/notarization ของ macOS ยังไม่ได้ตั้งค่า
 
-ใช้ repository ทดสอบและกุญแจทดสอบของตัวเองตั้งแต่บิลด์แรก ติดตั้ง NSIS รุ่น 0.1.0 จากนั้นออก v0.1.1 ที่ repo เดิมโดยใช้กุญแจเดิม เปิดแอป ตรวจเลขรุ่นและข้อความจาก commit กดไว้ภายหลัง ตรวจว่ารุ่นยังเป็น 0.1.0 แล้วกดตรวจสอบอีกครั้ง กดอัปเดตตอนนี้และตรวจว่าโปรแกรมเปิดกลับมาเป็น 0.1.1
+หากต้องการ Tauri แบบรวม WebView2 Runtime ใช้ `portable/Build.ps1 -RuntimeCab "C:\Downloads\runtime-x64.cab"` หลังบิลด์ Tauri โดยดาวน์โหลด CAB จาก Microsoft ก่อน ใน Actions ต้องตั้ง variables `WEBVIEW2_FIXED_X64_URL` และ `WEBVIEW2_FIXED_X64_SHA256` ให้ตรงกับ CAB ที่ตรวจสอบแล้ว จึงจะสร้าง DisIsCraft-Portable.exe เพิ่ม
 
-ติดตั้ง 0.1.0 ใหม่ ตัดอินเทอร์เน็ตขณะดาวน์โหลด ตรวจว่ามีข้อความผิดพลาดและยังเปิดหน้าควบคุมได้ ต่อเน็ตแล้วลองใหม่ สำหรับกรณีลายเซ็นผิด ให้แทนค่า signature ของ windows-x86_64 ใน latest.json บน Release ทดสอบด้วยลายเซ็นจากอีก build ตรวจว่าปลั๊กอินปฏิเสธไฟล์และยังใช้ 0.1.0 อยู่ แล้วคืน manifest เดิม
-เปิด UI รุ่น Tauri สำหรับพัฒนาด้วย `npm.cmd run tauri dev`
+## ขอบเขตผลทดสอบ
 
-## แจกโปรแกรมไฟล์เดียวสำหรับ Windows 10/11 x64
-
-ผู้สร้างดาวน์โหลด WebView2 Fixed Version รุ่น x64 จาก Microsoft (https://developer.microsoft.com/microsoft-edge/webview2/#download) เก็บไฟล์ CAB และบิลด์รุ่น Tauri ก่อน จากนั้นรัน
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File portable/Build.ps1 -RuntimeCab "C:\Downloads\Microsoft.WebView2.FixedVersionRuntime.x64.cab"
-```
-
-ส่งเฉพาะ DisIsCraft-Portable.exe ให้ผู้ใช้ เปิดครั้งแรกจะแตกแอปและ runtime ลง LocalAppData ของผู้ใช้ การเปิดครั้งต่อไปใช้ไฟล์เดิม เครื่องปลายทางต้องมีพื้นที่สำหรับไฟล์ที่แตก และอนุญาตให้รันโปรแกรมจาก LocalAppData
-
-สำหรับ Actions ให้ตั้ง repository variables WEBVIEW2_FIXED_X64_URL เป็นลิงก์ดาวน์โหลด CAB รุ่นที่เลือกผ่าน HTTPS และ WEBVIEW2_FIXED_X64_SHA256 เป็นผล Get-FileHash ของ CAB ที่ตรวจแหล่งที่มาแล้ว เปลี่ยนทั้งสองค่าเมื่ออัปเดตรุ่น runtime ตัว portable รุ่นใหม่แจกโดยเปลี่ยนไฟล์ EXE ทั้งไฟล์ ส่วน updater ในแอปใช้งานกับช่องทางตัวติดตั้ง NSIS
-
-## ดาวน์โหลดและอัปเดตบนเดสก์ท็อป
-
-ใน GitHub Releases เลือก setup.exe สำหรับ Windows x64, DMG สำหรับ Mac Intel หรือ Apple Silicon (ลากแอปไปที่ Applications) หรือ AppImage สำหรับ Linux x64 (ให้สิทธิ์รันด้วย chmod +x) หน้า ตั้งค่า → อัปเดตโปรแกรม ใช้ manifest เดียวกันและเลือกรุ่นตามระบบ สำหรับ Windows Portable ให้ดาวน์โหลด EXE ใหม่ทั้งไฟล์
-
-Run workflow ใช้ทดลองบิลด์ทั้งสามระบบในหน้า Actions เมื่อเจ้าของ push tag งานจะสร้าง draft แล้วตรวจรายการแพ็กเกจและลายเซ็นก่อนเผยแพร่ ใช้ public repository, TAURI_PUBLIC_KEY และ signing secrets ตามคู่มือด้านบน ไฟล์ที่บิลด์ก่อนตั้ง endpoint กับ public key ต้องเปลี่ยนมาใช้รุ่นจาก Release ครั้งแรกด้วยตนเอง ตัวเลือก WEBVIEW2_FIXED_X64_URL และ SHA256 ใช้เฉพาะเมื่อจะสร้างไฟล์ Portable เพิ่ม กุญแจ updater ใช้ตรวจไฟล์อัปเดต การเซ็น Developer ID และ notarization สำหรับ macOS ยังไม่ได้ตั้งค่า
+ผลก่อนเผยแพร่ 0.2.0: core 3 เทสต์, desktop 10 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)

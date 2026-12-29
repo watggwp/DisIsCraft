@@ -1,6 +1,6 @@
 [package]
 name = "disiscraft-native"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
@@ -14,3 +14,6 @@ uuid = { version = "1", features = ["v4"] }
 ghast-inventory = { version = "=0.9.4", default-features = false, features = ["v26_2", "v26_4"] }
 flate2 = "1"
 md-5 = "0.10"
+
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3.7"

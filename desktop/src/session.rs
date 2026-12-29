@@ -10,7 +10,8 @@ struct Reporter {
     combat: tokio::sync::watch::Receiver<(bool, bool)>,
     command: tokio::sync::watch::Receiver<Option<(String, u64)>>,
     chat_in: tokio::sync::mpsc::UnboundedReceiver<String>,
-    chat_out: mpsc::Sender<String>,
+    chat_out: mpsc::SyncSender<String>,
+    capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
     bag: tokio::sync::watch::Sender<BagSnapshot>,
     readings: tokio::sync::watch::Sender<Option<Reading>>,
     events: mpsc::Sender<String>,
@@ -92,13 +93,13 @@ impl Behavior for Reporter {
                 ctx.chat(clean);
             }
         }
-        if !ctx.events().chat.is_empty() {
+        if self.capture_chat.load(std::sync::atomic::Ordering::Relaxed) && !ctx.events().chat.is_empty() {
             let mut got = false;
             for msg in &ctx.events().chat {
                 let plain = msg.plain();
                 let trimmed = plain.trim();
                 if !trimmed.is_empty() {
-                    let _ = self.chat_out.send(trimmed.to_string());
+                    let _ = self.chat_out.try_send(trimmed.chars().take(2048).collect());
                     got = true;
                 }
             }
@@ -188,6 +189,9 @@ pub struct Session {
     chat_tx: tokio::sync::mpsc::UnboundedSender<String>,
     chat_rx: mpsc::Receiver<String>,
     chat_log: std::collections::VecDeque<String>,
+    pub keep_chat: bool,
+    capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub chat_limit: usize,
     chat_draft: String,
     login_pass: String,
     auto_login: bool,
@@ -220,6 +224,26 @@ pub enum RowAction {
 }
 
 impl Session {
+    pub fn control_action(&self, command: &str) -> bool {
+        use crate::control::{Action, Input};
+        if self.metric() != 1 || *self.selected.borrow() == 774 { return false; }
+        let input = match command {
+            "stop" => Input::Stop,
+            "use" => Input::Run(vec![Action::Use]),
+            other => match crate::control::movement(other) {
+                Some(c) => Input::Run(vec![Action::Move(c)]),
+                None => return false,
+            },
+        };
+        self.input.try_send(input).is_ok()
+    }
+
+    pub fn trim_chat(&mut self) {
+        self.capture_chat.store(self.keep_chat, std::sync::atomic::Ordering::Relaxed);
+        self.chat_limit = self.chat_limit.clamp(1, 500);
+        if !self.keep_chat { self.chat_log.clear(); }
+        while self.chat_log.len() > self.chat_limit { self.chat_log.pop_front(); }
+    }
     pub fn send_chat(&mut self, text: &str) -> Result<(), String> {
         if self.metric() != 1 {
             return Err("รอบอทเข้าเกมก่อนส่งข้อความ".into());
@@ -236,13 +260,17 @@ impl Session {
     }
 
     fn push_chat_line(&mut self, line: String) {
-        self.chat_log.push_back(line);
-        while self.chat_log.len() > 120 {
+        if !self.keep_chat { return; }
+        self.chat_log.push_back(line.chars().take(2048).collect());
+        while self.chat_log.len() > self.chat_limit.clamp(1, 500) {
             self.chat_log.pop_front();
         }
     }
 
     fn chat_panel(&mut self, ui: &mut egui::Ui, p: &crate::theme::Palette) {
+        if !self.keep_chat {
+            ui.label("ไม่ได้เก็บข้อความเซิร์ฟเวอร์ เปิดได้ใน ‘การเก็บข้อความเซิร์ฟเวอร์’");
+        }
         use crate::theme;
         let online = self.metric() == 1;
         theme::inner_card(p).show(ui, |ui| {
@@ -686,6 +714,9 @@ impl Session {
             chat_tx,
             chat_rx,
             chat_log: Default::default(),
+            capture_chat: Default::default(),
+            keep_chat: false,
+            chat_limit: 120,
             chat_draft: String::new(),
             login_pass: String::new(),
             auto_login: false,
@@ -735,7 +766,7 @@ impl Session {
         let name = player.clone();
         let (input, manual) = mpsc::sync_channel(32);
         let (chat_tx, chat_in) = tokio::sync::mpsc::unbounded_channel();
-        let (chat_out, chat_rx) = mpsc::channel();
+        let (chat_out, chat_rx) = mpsc::sync_channel(64);
         let (combat, rules) = tokio::sync::watch::channel((false, true));
         let (inventory, bag) = tokio::sync::watch::channel(BagSnapshot::default());
         let (command, automation) = tokio::sync::watch::channel(None);
@@ -744,6 +775,8 @@ impl Session {
         let (tx, events) = mpsc::channel();
         let mut legacy_chat_in = Some(chat_in);
         let legacy_chat_out = chat_out.clone();
+        let capture_chat = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let capture_worker = capture_chat.clone();
         runtime.spawn(async move {
             let (dummy_tx, dummy_rx) = tokio::sync::mpsc::unbounded_channel();
             let reporter_chat_in = if version == 774 {
@@ -758,6 +791,7 @@ impl Session {
                 command: automation,
                 chat_in: reporter_chat_in,
                 chat_out,
+                capture_chat: capture_worker.clone(),
                 bag: inventory,
                 combat: rules,
                 driver: crate::control::Driver::new(manual),
@@ -796,6 +830,7 @@ impl Session {
                         let events = reporter.events.clone();
                         let repaint = ui.clone();
                         let chat_out = legacy_chat_out.clone();
+                        let capture = capture_worker.clone();
                         let rx = legacy_chat_in
                             .take()
                             .unwrap_or_else(|| std::mem::replace(&mut reporter.chat_in, tokio::sync::mpsc::unbounded_channel().1));
@@ -808,7 +843,7 @@ impl Session {
                                 repaint.request_repaint();
                             },
                             move |line| {
-                                let _ = chat_out.send(line);
+                                if capture.load(std::sync::atomic::Ordering::Relaxed) { let _ = chat_out.try_send(line.chars().take(2048).collect()); }
                             },
                         )
                         .await
@@ -876,6 +911,9 @@ impl Session {
             chat_tx,
             chat_rx,
             chat_log: Default::default(),
+            capture_chat,
+            keep_chat: false,
+            chat_limit: 120,
             chat_draft: String::new(),
             login_pass: String::new(),
             auto_login: false,
@@ -904,6 +942,7 @@ impl Session {
     }
 
     pub fn refresh(&mut self, runtime: &Runtime, ctx: &egui::Context) {
+        self.trim_chat();
         while let Ok(line) = self.chat_rx.try_recv() {
             self.push_chat_line(line);
         }
@@ -977,6 +1016,9 @@ impl Session {
                 session.login_pass = std::mem::take(&mut self.login_pass);
                 session.auto_login = self.auto_login;
                 session.chat_log = std::mem::take(&mut self.chat_log);
+                session.keep_chat = self.keep_chat;
+                session.chat_limit = self.chat_limit;
+                session.trim_chat();
                 *self = session;
             }
             Err(reason) => self.status = reason,
@@ -1170,6 +1212,23 @@ mod tests {
         net::TcpListener,
         time::Duration,
     };
+
+    #[test]
+    fn chat_retention_is_opt_in_bounded_and_cleared() {
+        let mut s=Session::saved("test:25565".into(),"Bot".into(),779);
+        s.push_chat_line("discard".into());
+        assert!(s.chat_log.is_empty());
+        s.keep_chat=true;
+        s.chat_limit=2;
+        for n in 0..3 { s.push_chat_line(n.to_string()); }
+        assert_eq!(s.chat_log.iter().cloned().collect::<Vec<_>>(), vec!["1","2"]);
+        s.push_chat_line("ก".repeat(3000));
+        assert_eq!(s.chat_log.back().unwrap().chars().count(),2048);
+        s.keep_chat=false;
+        s.trim_chat();
+        assert!(s.chat_log.is_empty());
+        assert!(!s.capture_chat.load(std::sync::atomic::Ordering::Relaxed));
+    }
 
     #[test]
     fn offline_hello_uses_selected_version_and_reports_server_refusal() {

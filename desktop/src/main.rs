@@ -1,4 +1,5 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod selection_ui;
 mod control;
 mod inventory_ui;
 mod legacy;
@@ -15,7 +16,6 @@ use theme::NavIcon;
 enum Page {
     Fleet,
     Connect,
-    Income,
     Log,
     Manual,
     Inventory,
@@ -33,7 +33,6 @@ const SIDEBAR_SECTIONS: &[(&str, &[(Page, NavIcon, &str)])] = &[
         &[
             (Page::Fleet, NavIcon::Dashboard, "แดชบอร์ด"),
             (Page::Connect, NavIcon::Plus, "เพิ่มบอท"),
-            (Page::Income, NavIcon::Income, "รายได้"),
             (Page::Log, NavIcon::Log, "บันทึกระบบ"),
         ],
     ),
@@ -73,9 +72,9 @@ fn sidebar_nav(
         }
         for (id, icon, name) in *items {
             let active = *page == *id;
-            let anim = ui
-                .ctx()
-                .animate_bool_with_time(egui::Id::new(("sb-item", *name)), active, 0.16);
+            let anim =
+                ui.ctx()
+                    .animate_bool_with_time(egui::Id::new(("sb-item", *name)), active, 0.16);
             let fill = if active {
                 theme::mix(pal.surface_alt, pal.gold, 0.14)
             } else {
@@ -86,7 +85,7 @@ fn sidebar_nav(
             } else {
                 egui::Stroke::NONE
             };
-            let fg = if active { pal.gold } else { pal.text };
+            let fg = if active { pal.accent } else { pal.text };
             let resp = egui::Frame::new()
                 .fill(fill)
                 .stroke(stroke)
@@ -156,6 +155,7 @@ struct Dashboard {
     broadcast_chat: String,
     sessions: Vec<session::Session>,
     selected_bot: Option<(String, String)>,
+    control_server: Option<String>,
     host: String,
     port: String,
     result: String,
@@ -180,8 +180,8 @@ impl Dashboard {
             page: Page::Fleet,
             background: theme::DEFAULT_BG,
             accent: theme::DEFAULT_ACCENT,
-            scene: 1,
-            weather: 1,
+            scene: 2,
+            weather: 0,
             auto: false,
             history: Default::default(),
             player: String::new(),
@@ -189,6 +189,7 @@ impl Dashboard {
             broadcast_chat: String::new(),
             sessions: Vec::new(),
             selected_bot: None,
+            control_server: None,
             host: String::new(),
             port: "25565".into(),
             result: String::new(),
@@ -261,11 +262,7 @@ impl Dashboard {
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(
-                            RichText::new("ที่อยู่เซิร์ฟเวอร์")
-                                .size(12.5)
-                                .color(pal.muted),
-                        );
+                        ui.label(RichText::new("ที่อยู่เซิร์ฟเวอร์").size(12.5).color(pal.muted));
                         ui.add(
                             egui::TextEdit::singleline(&mut this.host)
                                 .hint_text("เช่น play.example.org")
@@ -348,7 +345,11 @@ impl Dashboard {
                 ui.set_min_width(ui.available_width());
                 ui.horizontal(|ui| {
                     theme::pill(ui, "ขั้นตอน 2", pal.accent, pal.surface_alt, Some(pal.border));
-                    ui.label(RichText::new("โปรไฟล์บอท (Offline-mode)").strong().size(16.0));
+                    ui.label(
+                        RichText::new("โปรไฟล์บอท (Offline-mode)")
+                            .strong()
+                            .size(16.0),
+                    );
                 });
                 ui.add_space(6.0);
 
@@ -360,10 +361,8 @@ impl Dashboard {
                             .desired_width(ui.available_width().min(220.0)),
                     );
                     if ui.button("สุ่มชื่อ").clicked() {
-                        this.player = format!(
-                            "Craft_{}",
-                            &uuid::Uuid::new_v4().simple().to_string()[..8]
-                        );
+                        this.player =
+                            format!("Craft_{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
                     }
                 });
                 ui.label(
@@ -472,6 +471,9 @@ impl Dashboard {
 
 impl eframe::App for Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string("festive_design_v3", "1".into());
+        let chat: Vec<_> = self.sessions.iter().map(|s| (&s.address,&s.player,s.keep_chat,s.chat_limit)).collect();
+        storage.set_string("chat_retention",serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
         storage.set_string(
             "colors",
@@ -596,12 +598,14 @@ impl eframe::App for Dashboard {
                 .show(ctx, |ui| {
                     // Brand header + Collapse toggle
                     ui.horizontal(|ui| {
-                        theme::brand_mascot(ui, self.scene, &pal, t, self.motion);
+                        if self.sidebar_collapsed {
+                            theme::brand_mascot(ui, self.scene, &pal, t, self.motion);
+                        }
                         if !self.sidebar_collapsed {
                             ui.vertical(|ui| {
                                 ui.label(
                                     RichText::new("DisIsCraft")
-                                        .size(17.5)
+                                        .size(24.0)
                                         .strong()
                                         .color(pal.text),
                                 );
@@ -671,9 +675,7 @@ impl eframe::App for Dashboard {
                                     ui.set_min_width(ui.available_width());
                                     ui.horizontal(|ui| {
                                         ui.label(
-                                            RichText::new("บอทออนไลน์")
-                                                .size(11.5)
-                                                .color(pal.muted),
+                                            RichText::new("บอทออนไลน์").size(11.5).color(pal.muted),
                                         );
                                         theme::status_dot(
                                             ui,
@@ -744,9 +746,7 @@ impl eframe::App for Dashboard {
                                     let s = secs % 60;
                                     ui.horizontal(|ui| {
                                         ui.label(
-                                            RichText::new("เปิดมาแล้ว")
-                                                .size(11.0)
-                                                .color(pal.muted),
+                                            RichText::new("เปิดมาแล้ว").size(11.0).color(pal.muted),
                                         );
                                         ui.with_layout(
                                             egui::Layout::right_to_left(egui::Align::Center),
@@ -761,9 +761,7 @@ impl eframe::App for Dashboard {
                                     });
                                     ui.horizontal(|ui| {
                                         ui.label(
-                                            RichText::new("เวอร์ชัน")
-                                                .size(11.0)
-                                                .color(pal.muted),
+                                            RichText::new("เวอร์ชัน").size(11.0).color(pal.muted),
                                         );
                                         ui.with_layout(
                                             egui::Layout::right_to_left(egui::Align::Center),
@@ -786,10 +784,10 @@ impl eframe::App for Dashboard {
         }
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(pal.canvas).inner_margin(18))
+            .frame(egui::Frame::new().fill(pal.canvas).inner_margin(24))
             .show(ctx, |ui| {
                 let panel_rect = ui.max_rect();
-                theme::paint_surrounding_decor(
+                theme::paint_festive_dashboard(
                     ui,
                     panel_rect,
                     self.scene,
@@ -855,80 +853,8 @@ impl eframe::App for Dashboard {
 
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     match self.page {
-                        Page::Manual => {
-                            theme::page_header(
-                                ui,
-                                NavIcon::Manual,
-                                "ควบคุมบอท & ส่งแชต",
-                                "ส่งแชตและคำสั่ง /login ดูข้อความจากเซิร์ฟเวอร์ สั่งเดิน และรันชุดคำสั่ง",
-                                &pal,
-                            );
-                            if self.sessions.is_empty() {
-                                theme::card(&pal).show(ui, |ui| {
-                                    ui.set_min_width(ui.available_width());
-                                    ui.label("ยังไม่มีบอทในรายการ เพิ่มบอทก่อนเพื่อเริ่มควบคุม");
-                                    if theme::primary_button(ui, "+ เพิ่มบอท", &pal).clicked() {
-                                        self.page = Page::Connect;
-                                    }
-                                });
-                            } else {
-                                let online_count =
-                                    self.sessions.iter().filter(|s| s.metric() == 1).count();
-                                theme::card(&pal).show(ui, |ui| {
-                                    ui.set_min_width(ui.available_width());
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.label(
-                                            RichText::new("ส่งแชต / คำสั่งถึงทุกบอทที่ออนไลน์:")
-                                                .strong()
-                                                .size(13.5),
-                                        );
-                                        let edit = ui.add_enabled(
-                                            online_count > 0,
-                                            egui::TextEdit::singleline(&mut self.broadcast_chat)
-                                                .hint_text("เช่น /login 123456 หรือ สวัสดี")
-                                                .desired_width(260.0),
-                                        );
-                                        let enter = edit.lost_focus()
-                                            && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                                        let clicked = ui
-                                            .add_enabled(
-                                                online_count > 0
-                                                    && !self.broadcast_chat.trim().is_empty(),
-                                                egui::Button::new(
-                                                    RichText::new("ส่งทุกตัว")
-                                                        .color(pal.accent_ink)
-                                                        .strong(),
-                                                )
-                                                .fill(pal.accent),
-                                            )
-                                            .clicked();
-                                        if (enter || clicked)
-                                            && !self.broadcast_chat.trim().is_empty()
-                                        {
-                                            let msg = std::mem::take(&mut self.broadcast_chat);
-                                            let mut sent = 0usize;
-                                            for s in &mut self.sessions {
-                                                if s.metric() == 1 && s.send_chat(&msg).is_ok() {
-                                                    sent += 1;
-                                                }
-                                            }
-                                            self.notify(format!(
-                                                "ส่งข้อความไปยังบอทที่ออนไลน์ {sent} ตัวแล้ว"
-                                            ));
-                                        }
-                                    });
-                                });
-                                ui.add_space(8.0);
-                            }
-                            for s in &mut self.sessions {
-                                ui.push_id((s.address.clone(), s.player.clone()), |ui| {
-                                    theme::card(&pal).show(ui, |ui| s.manual(ui, &pal));
-                                });
-                                ui.add_space(8.0);
-                            }
-                        }
+                        Page::Manual => self.compact_manual(ui, ctx, &pal),
                         Page::Schedule => self.ops.schedule(ui, &pal),
-                        Page::Income => self.ops.income(ui, &pal),
                         Page::Maintenance => {
                             theme::page_header(
                                 ui,
@@ -1000,6 +926,7 @@ impl eframe::App for Dashboard {
                             });
                         }
                         Page::Inventory => {
+                            if ui.button("กลับไปควบคุมบอท").clicked() { self.page = Page::Manual; }
                             theme::page_header(
                                 ui,
                                 NavIcon::Bag,
@@ -1016,90 +943,8 @@ impl eframe::App for Dashboard {
                                     }
                                 });
                             } else {
-                                let valid = self.selected_bot.as_ref().is_some_and(|(a, p)| {
-                                    self.sessions
-                                        .iter()
-                                        .any(|s| &s.address == a && &s.player == p)
-                                });
-                                if !valid {
-                                    self.selected_bot = self
-                                        .sessions
-                                        .iter()
-                                        .find(|s| s.metric() == 1)
-                                        .or_else(|| self.sessions.first())
-                                        .map(|s| (s.address.clone(), s.player.clone()));
-                                }
-                                theme::card(&pal).show(ui, |ui| {
-                                    ui.set_min_width(ui.available_width());
-                                    ui.label(
-                                        RichText::new("เลือกบอทที่ต้องการดูและย้ายไอเทม:")
-                                            .size(13.0)
-                                            .strong()
-                                            .color(pal.muted),
-                                    );
-                                    ui.add_space(4.0);
-                                    ui.horizontal_wrapped(|ui| {
-                                        for s in &self.sessions {
-                                            let is_selected = self
-                                                .selected_bot
-                                                .as_ref()
-                                                .is_some_and(|(a, p)| {
-                                                    a == &s.address && p == &s.player
-                                                });
-                                            let metric = s.metric();
-                                            let dot = match metric {
-                                                1 => pal.mint,
-                                                2 => pal.gold,
-                                                _ => pal.muted,
-                                            };
-                                            let fill = if is_selected {
-                                                pal.accent_soft
-                                            } else {
-                                                pal.surface_alt
-                                            };
-                                            let border = if is_selected {
-                                                pal.accent
-                                            } else {
-                                                pal.border
-                                            };
-                                            let resp = egui::Frame::new()
-                                                .fill(fill)
-                                                .stroke(egui::Stroke::new(1.2_f32, border))
-                                                .corner_radius(10)
-                                                .inner_margin(egui::Margin::symmetric(12, 8))
-                                                .show(ui, |ui| {
-                                                    ui.horizontal(|ui| {
-                                                        theme::status_dot(
-                                                            ui,
-                                                            dot,
-                                                            metric == 1 && self.motion,
-                                                        );
-                                                        ui.label(
-                                                            RichText::new(&s.player)
-                                                                .strong()
-                                                                .color(if is_selected {
-                                                                    pal.accent
-                                                                } else {
-                                                                    pal.text
-                                                                }),
-                                                        );
-                                                        ui.label(
-                                                            RichText::new(format!("({})", s.address))
-                                                                .size(11.5)
-                                                                .color(pal.muted),
-                                                        );
-                                                    });
-                                                })
-                                                .response
-                                                .interact(egui::Sense::click());
-                                            if resp.clicked() {
-                                                self.selected_bot =
-                                                    Some((s.address.clone(), s.player.clone()));
-                                            }
-                                        }
-                                    });
-                                });
-                                ui.add_space(8.0);
+                                self.bot_dropdowns(ui, false);
+                                if self.selected_bot.is_none() { ui.label("เลือกบอทหนึ่งตัวจาก dropdown เพื่อดูและคลิกไอเทมในกระเป๋า"); }
                                 if let Some((addr, name)) = &self.selected_bot {
                                     if let Some(s) = self
                                         .sessions
@@ -1372,7 +1217,7 @@ impl eframe::App for Dashboard {
                                     ui,
                                     NavIcon::Dashboard,
                                     "แดชบอร์ด",
-                                    "ภาพรวมของบอททั้งหมด",
+                                    match self.scene { 1 => "สุขสันต์วันคริสต์มาส", 3 => "แสงเย็นกำลังดี", _ => "สวัสดีปีใหม่ ขอให้ฟาร์มปังตลอดปี" },
                                     &pal,
                                 );
                                 ui.with_layout(
@@ -1385,7 +1230,22 @@ impl eframe::App for Dashboard {
                                 );
                             });
 
-                            ui.add_space(4.0);
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label("ธีม");
+                                for (name, scene, bg, accent) in [
+                                    ("ปีใหม่", 2, [23,18,56], [255,209,102]),
+                                    ("คริสต์มาส", 1, [7,28,29], [125,240,176]),
+                                    ("ซันเซ็ต", 3, [36,21,66], [255,176,138]),
+                                ] {
+                                    if ui.selectable_label(self.scene == scene, name).clicked() {
+                                        self.scene = scene;
+                                        self.background = bg;
+                                        self.accent = accent;
+                                        self.weather = if scene == 1 { 1 } else { 0 };
+                                    }
+                                }
+                            });
+                            ui.add_space(12.0);
                             theme::metrics(
                                 ui,
                                 counts,
@@ -1604,6 +1464,7 @@ impl eframe::App for Dashboard {
                                     ui.add_space(8.0);
                                 }
                                 if let Some(target) = jump_inventory {
+                                    self.control_server = Some(target.0.clone());
                                     self.selected_bot = Some(target);
                                     self.page = Page::Inventory;
                                 } else if jump_manual {
@@ -1661,7 +1522,12 @@ fn main() -> eframe::Result<()> {
         "DisIsCraft",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_inner_size([1120.0, 760.0])
+                .with_icon(egui::IconData {
+                    rgba: include_bytes!("../../assets/icon-256.rgba").to_vec(),
+                    width: 256,
+                    height: 256,
+                })
+                .with_inner_size([1440.0, 900.0])
                 .with_min_inner_size([360.0, 440.0]),
             ..Default::default()
         },
@@ -1716,6 +1582,13 @@ fn main() -> eframe::Result<()> {
                     app.sessions.push(s);
                 }
             }
+            if let Some(settings) = cc.storage.and_then(|s|s.get_string("chat_retention")).and_then(|s|serde_json::from_str::<Vec<(String,String,bool,usize)>>(&s).ok()) {
+                for (a,p,keep,limit) in settings {
+                    if let Some(s)=app.sessions.iter_mut().find(|s|s.address==a && s.player==p) {
+                        s.keep_chat=keep; s.chat_limit=limit.clamp(1,500);
+                    }
+                }
+            }
             if let Some(colors) = cc
                 .storage
                 .and_then(|s| s.get_string("colors"))
@@ -1724,6 +1597,16 @@ fn main() -> eframe::Result<()> {
                 if colors != [theme::LEGACY_BG, theme::LEGACY_ACCENT] {
                     [app.background, app.accent] = colors;
                 }
+            }
+            if cc
+                .storage
+                .and_then(|s| s.get_string("festive_design_v3"))
+                .is_none()
+            {
+                app.scene = 2;
+                app.weather = 0;
+                app.background = theme::DEFAULT_BG;
+                app.accent = theme::DEFAULT_ACCENT;
             }
             if let Some((jobs, entries)) = cc
                 .storage
