@@ -32,13 +32,22 @@ pub fn metrics(ui: &mut Ui, counts: [usize; 4]) {
 }
 
 // A static pixel-art skyline, scaled and clipped to its own banner.
-pub fn skyline(ui: &mut Ui) {
+pub fn skyline(ui: &mut Ui, scene: usize, weather: usize) {
     let (r, _) = ui.allocate_exact_size(
         egui::vec2(ui.available_width(), 112.0),
         egui::Sense::hover(),
     );
     let p = ui.painter_at(r);
-    p.rect_filled(r, 12, C::from_rgb(43, 45, 79));
+    p.rect_filled(
+        r,
+        12,
+        [
+            CANVAS,
+            C::from_rgb(25, 69, 74),
+            C::from_rgb(58, 42, 84),
+            C::from_rgb(142, 69, 87),
+        ][scene],
+    );
     let point = |x: f32, y: f32| egui::pos2(r.left() + x * r.width(), r.top() + y);
     p.circle_filled(point(0.83, 34.0), 16.0, GOLD);
     for (x, y) in [
@@ -105,4 +114,40 @@ pub fn skyline(ui: &mut Ui) {
     block(x + 6., 43., 2., 9., C::from_rgb(72, 65, 76));
     block(x - 3., 40., 20., 3., LILAC);
     block(x + 1., 37., 12., 3., LILAC);
+    if scene == 2 {
+        for (x, y) in [(0.23, 32.), (0.66, 23.)] {
+            for n in 0..10 {
+                let a = n as f32 * std::f32::consts::TAU / 10.0;
+                let d = egui::vec2(a.cos(), a.sin());
+                p.line_segment(
+                    [point(x, y) + d * 5., point(x, y) + d * 12.],
+                    egui::Stroke::new(1.5_f32, GOLD),
+                );
+            }
+        }
+    }
+    for n in 0..36 {
+        let pt = point(((n * 47) % 101) as f32 / 101., ((n * 31) % 106) as f32);
+        match weather {
+            1 => {
+                p.circle_filled(pt, 1.8, C::WHITE);
+            }
+            2 => {
+                p.line_segment(
+                    [pt, pt + egui::vec2(-2., 5.)],
+                    egui::Stroke::new(1.0_f32, LILAC),
+                );
+            }
+            3 => {
+                p.circle_filled(pt, 1.3, GOLD);
+            }
+            4 | 5 => {
+                let color = if weather == 4 { GOLD } else { C::LIGHT_RED };
+                p.rect_filled(egui::Rect::from_min_size(pt, egui::vec2(4., 2.)), 1, color);
+            }
+            _ => {}
+        }
+    }
 }
+pub const SCENES: [&str; 4] = ["เรียบ", "คืนคริสต์มาส", "พลุปีใหม่", "เมืองยามเย็น"];
+pub const WEATHER: [&str; 6] = ["ท้องฟ้าโปร่ง", "หิมะ", "ฝน", "แดด", "ใบไม้ร่วง", "กลีบซากุระ"];

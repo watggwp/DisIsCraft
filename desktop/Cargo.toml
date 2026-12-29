@@ -5,7 +5,9 @@ edition = "2021"
 
 [dependencies]
 disiscraft = { path = "../core" }
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "persistence", "x11", "wayland"] }
 serde_json = "1"
 ghast-client = { version = "=0.9.4", default-features = false, features = ["v26_4"] }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+axum = { version = "0.8", default-features = false, features = ["http1","tokio","json"] }
+uuid = { version = "1", features = ["v4"] }

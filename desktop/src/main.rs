@@ -1,12 +1,37 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod mobile;
+mod operations;
 mod session;
 mod theme;
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver};
 
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Income,
+    Schedule,
+    Maintenance,
+    Version,
+    Inventory,
+    Automation,
+    Mobile,
+    Fleet,
+    Connect,
+    Appearance,
+    Log,
+}
 struct Dashboard {
+    ops: operations::Operations,
+    mobile: Option<mobile::Mobile>,
+    mobile_error: String,
+    background: [u8; 3],
+    accent: [u8; 3],
+    scene: usize,
+    weather: usize,
+    auto: bool,
+    history: std::collections::VecDeque<String>,
     runtime: tokio::runtime::Runtime,
-    setup: bool,
+    page: Page,
     player: String,
     sessions: Vec<session::Session>,
     host: String,
@@ -19,8 +44,17 @@ struct Dashboard {
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
+            ops: Default::default(),
+            mobile: None,
+            mobile_error: String::new(),
             runtime,
-            setup: false,
+            page: Page::Fleet,
+            background: [15, 22, 32],
+            accent: [135, 234, 186],
+            scene: 1,
+            weather: 0,
+            auto: false,
+            history: Default::default(),
             player: String::new(),
             sessions: Vec::new(),
             host: String::new(),
@@ -33,6 +67,25 @@ impl Dashboard {
 }
 
 impl eframe::App for Dashboard {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string(
+            "colors",
+            serde_json::json!([self.background, self.accent]).to_string(),
+        );
+        storage.set_string(
+            "operations",
+            serde_json::json!([self.ops.jobs, self.ops.entries]).to_string(),
+        );
+        let profiles: Vec<_> = self
+            .sessions
+            .iter()
+            .map(|s| (&s.address, &s.player))
+            .collect();
+        storage.set_string(
+            "fleet_settings".into(),
+            serde_json::json!([self.scene, self.weather, self.auto, profiles]).to_string(),
+        );
+    }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if let Some(rx) = &self.pending {
             match rx.try_recv() {
@@ -49,9 +102,62 @@ impl eframe::App for Dashboard {
         }
         let mut counts = [self.sessions.len(), 0, 0, 0];
         for session in &mut self.sessions {
-            session.refresh();
+            let before = session.metric();
+            session.refresh(&self.runtime, ctx);
+            if before != session.metric() {
+                self.history.push_back(format!(
+                    "{}  ·  {}  ·  {}",
+                    session.address,
+                    session.player,
+                    session.status()
+                ));
+                if self.history.len() > 300 {
+                    self.history.pop_front();
+                }
+            }
             counts[session.metric()] += 1;
         }
+        if let Some(web) = &self.mobile {
+            for (host, name, start) in web.commands.try_iter() {
+                if let Some(s) = self
+                    .sessions
+                    .iter_mut()
+                    .find(|s| s.address == host && s.player == name)
+                {
+                    if start {
+                        s.start(&self.runtime, ctx)
+                    } else {
+                        s.stop()
+                    }
+                }
+            }
+            web.update(
+                self.sessions
+                    .iter()
+                    .map(|s| (s.address.clone(), s.player.clone(), s.status().into()))
+                    .collect(),
+            );
+        }
+        let [r, g, b] = self.accent;
+        let accent = egui::Color32::from_rgb(r, g, b);
+        let [r, g, b] = self.background;
+        let background = egui::Color32::from_rgb(r, g, b);
+        let now = operations::now();
+        self.ops.jobs.sort_by_key(|(time, _)| *time);
+        self.ops.jobs.retain(|(time, start)| {
+            if *time > now {
+                ctx.request_repaint_after(std::time::Duration::from_secs(time - now));
+                return true;
+            }
+            for s in &mut self.sessions {
+                if *start {
+                    s.start(&self.runtime, ctx);
+                } else {
+                    s.stop();
+                }
+            }
+            false
+        });
         let compact = ctx.screen_rect().width() < 760.0;
         if !compact {
             egui::SidePanel::left("navigation")
@@ -64,9 +170,27 @@ impl eframe::App for Dashboard {
                         egui::RichText::new("DisIsCraft").size(26.0).strong(),
                     );
                     ui.small(format!("Minecraft Java {}", disiscraft::version::GAME));
-                    ui.add_space(32.0);
-                    ui.selectable_value(&mut self.setup, false, "ภาพรวมบอท");
-                    ui.selectable_value(&mut self.setup, true, "เชื่อมต่อบอท");
+                    egui::ScrollArea::vertical()
+                        .id_salt("side-menu")
+                        .max_height((ui.available_height() - 46.0).max(80.0))
+                        .show(ui, |ui| {
+                            ui.add_space(32.0);
+                            ui.selectable_value(&mut self.page, Page::Fleet, "ภาพรวมบอท");
+                            ui.selectable_value(&mut self.page, Page::Connect, "เชื่อมต่อบอท");
+                            ui.selectable_value(&mut self.page, Page::Log, "บันทึกระบบ");
+                            ui.selectable_value(&mut self.page, Page::Income, "รายได้");
+                            ui.selectable_value(&mut self.page, Page::Schedule, "ตารางเวลา");
+                            ui.selectable_value(
+                                &mut self.page,
+                                Page::Maintenance,
+                                "ล้างบันทึก / รีสตาร์ท",
+                            );
+                            ui.selectable_value(&mut self.page, Page::Version, "รุ่นและอัปเดต");
+                            ui.selectable_value(&mut self.page, Page::Mobile, "ควบคุมผ่านเว็บ");
+                            ui.selectable_value(&mut self.page, Page::Inventory, "กระเป๋า");
+                            ui.selectable_value(&mut self.page, Page::Automation, "คำสั่งอัตโนมัติ");
+                            ui.selectable_value(&mut self.page, Page::Appearance, "ตกแต่งธีม");
+                        });
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                         ui.small(format!(
                             "รุ่น {}   /   Protocol {}",
@@ -77,18 +201,152 @@ impl eframe::App for Dashboard {
                 });
         }
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(theme::CANVAS).inner_margin(18))
+            .frame(egui::Frame::new().fill(background).inner_margin(18))
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     if compact {
                         ui.horizontal_wrapped(|ui| {
                             ui.strong("DisIsCraft");
-                            ui.selectable_value(&mut self.setup, false, "ภาพรวม");
-                            ui.selectable_value(&mut self.setup, true, "เชื่อมต่อ");
+                            ui.selectable_value(&mut self.page, Page::Fleet, "ภาพรวม");
+                            ui.selectable_value(&mut self.page, Page::Connect, "เชื่อมต่อ");
+                            ui.selectable_value(&mut self.page, Page::Log, "บันทึกระบบ");
+                            ui.selectable_value(&mut self.page, Page::Income, "รายได้");
+                            ui.selectable_value(&mut self.page, Page::Schedule, "ตารางเวลา");
+                            ui.selectable_value(
+                                &mut self.page,
+                                Page::Maintenance,
+                                "ล้างบันทึก / รีสตาร์ท",
+                            );
+                            ui.selectable_value(&mut self.page, Page::Version, "รุ่นและอัปเดต");
+                            ui.selectable_value(&mut self.page, Page::Mobile, "ควบคุมผ่านเว็บ");
+                            ui.selectable_value(&mut self.page, Page::Inventory, "กระเป๋า");
+                            ui.selectable_value(&mut self.page, Page::Automation, "คำสั่งอัตโนมัติ");
+                            ui.selectable_value(&mut self.page, Page::Appearance, "ตกแต่งธีม");
                         });
                     }
-                    if !self.setup {
-                        theme::skyline(ui);
+                    if self.page == Page::Schedule {
+                        self.ops.schedule(ui);
+                        return;
+                    }
+                    if self.page == Page::Income {
+                        self.ops.income(ui);
+                        return;
+                    }
+                    if self.page == Page::Maintenance {
+                        ui.heading("จัดการเซสชัน");
+                        if ui.button("ล้างบันทึกระบบ").clicked() {
+                            self.history.clear();
+                        }
+                        if ui.button("เริ่มบอทที่ออนไลน์ใหม่").clicked()
+                        {
+                            for s in &mut self.sessions {
+                                if s.metric() == 1 {
+                                    s.restart();
+                                }
+                            }
+                        }
+                        return;
+                    }
+                    if self.page == Page::Version {
+                        ui.heading("รุ่นและอัปเดต");
+                        ui.label(format!(
+                            "DisIsCraft {} · Minecraft Java {}",
+                            env!("CARGO_PKG_VERSION"),
+                            disiscraft::version::GAME
+                        ));
+                        ui.hyperlink_to(
+                            "เปิดหน้า Releases บน GitHub",
+                            "https://github.com/watggwp/DisIsCraft/releases",
+                        );
+                        return;
+                    }
+                    if matches!(self.page, Page::Inventory | Page::Automation) {
+                        let bag = self.page == Page::Inventory;
+                        ui.heading(if bag {
+                            "กระเป๋า"
+                        } else {
+                            "คำสั่งอัตโนมัติ"
+                        });
+                        if self.sessions.is_empty() {
+                            ui.label("เพิ่มบอทจากหน้าภาพรวมก่อน");
+                        }
+                        for s in &mut self.sessions {
+                            ui.push_id((&s.player.clone(), &s.address.clone()), |ui| {
+                                theme::card().show(ui, |ui| s.tools(ui, bag))
+                            });
+                        }
+                        return;
+                    }
+                    if self.page == Page::Mobile {
+                        ui.heading("ควบคุมผ่านเว็บ");
+                        ui.label("เปิดบนเครือข่าย Wi-Fi ที่เชื่อถือได้ แล้วกรอกที่อยู่และรหัสนี้ในเบราว์เซอร์มือถือ");
+                        let mut enabled = self.mobile.is_some();
+                        if ui.checkbox(&mut enabled, "เปิดรับคำสั่งจากเบราว์เซอร์").changed()
+                        {
+                            self.mobile_error.clear();
+                            if enabled {
+                                match mobile::Mobile::open(&self.runtime, ctx.clone()) {
+                                    Ok(web) => self.mobile = Some(web),
+                                    Err(e) => self.mobile_error = e.to_string(),
+                                }
+                            } else {
+                                self.mobile = None;
+                            }
+                        }
+                        if let Some(web) = &self.mobile {
+                            ui.label(&web.url);
+                            if ui.button("คัดลอกที่อยู่").clicked() {
+                                ctx.copy_text(web.url.clone());
+                            }
+                            ui.label(format!("รหัสเชื่อมต่อ  {}", web.code));
+                            if ui.button("คัดลอกรหัส").clicked() {
+                                ctx.copy_text(web.code.clone());
+                            }
+                        }
+                        ui.label(&self.mobile_error);
+                        return;
+                    }
+                    if self.page == Page::Log {
+                        ui.heading("บันทึกระบบ");
+                        if self.history.is_empty() {
+                            ui.label("ยังไม่มีเหตุการณ์ในรอบนี้");
+                        }
+                        for line in self.history.iter().rev() {
+                            ui.label(line);
+                        }
+                        return;
+                    }
+                    if self.page == Page::Appearance {
+                        ui.heading("ตกแต่งธีม");
+                        theme::card().show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label("สีพื้นหลัง");
+                                ui.color_edit_button_srgb(&mut self.background);
+                                ui.label("สีเน้น");
+                                ui.color_edit_button_srgb(&mut self.accent);
+                            });
+                            ui.heading("ฉาก");
+                            ui.horizontal_wrapped(|ui| {
+                                for (id, name) in theme::SCENES.iter().enumerate() {
+                                    ui.selectable_value(&mut self.scene, id, *name);
+                                }
+                            });
+                            ui.heading("สภาพอากาศ");
+                            ui.horizontal_wrapped(|ui| {
+                                for (id, name) in theme::WEATHER.iter().enumerate() {
+                                    ui.selectable_value(&mut self.weather, id, *name);
+                                }
+                            });
+                        });
+                        if self.scene != 0 || self.weather != 0 {
+                            theme::skyline(ui, self.scene, self.weather);
+                        }
+                        return;
+                    }
+                    if self.page == Page::Fleet {
+                        if self.scene != 0 || self.weather != 0 {
+                            theme::skyline(ui, self.scene, self.weather);
+                        }
                         ui.add_space(6.0);
                         ui.horizontal_wrapped(|ui| {
                             ui.label(egui::RichText::new("ภาพรวมบอท").strong().size(27.0));
@@ -102,16 +360,17 @@ impl eframe::App for Dashboard {
                                                     .color(theme::CANVAS)
                                                     .strong(),
                                             )
-                                            .fill(theme::MINT),
+                                            .fill(accent),
                                         )
                                         .clicked()
                                     {
-                                        self.setup = true;
+                                        self.page = Page::Connect;
                                     }
                                 },
                             );
                         });
                         theme::metrics(ui, counts);
+                        ui.checkbox(&mut self.auto, "เปิดครั้งหน้า ให้เริ่มบอทในรายการอัตโนมัติ");
                         ui.add_space(8.0);
                         theme::card().show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
@@ -119,10 +378,50 @@ impl eframe::App for Dashboard {
                             if self.sessions.is_empty() {
                                 ui.label("ยังไม่มีบอท กด “เพิ่มบอท” เพื่อเชื่อมต่อเซิร์ฟเวอร์แรก");
                             }
-                            self.sessions.retain_mut(|session| {
-                                ui.separator();
-                                !session.row(ui)
-                            });
+                            let addresses: std::collections::BTreeSet<_> =
+                                self.sessions.iter().map(|s| s.address.clone()).collect();
+                            for address in addresses {
+                                let online = self
+                                    .sessions
+                                    .iter()
+                                    .filter(|s| s.address == address && s.metric() == 1)
+                                    .count();
+                                egui::CollapsingHeader::new(format!(
+                                    "{address}   ·   ออนไลน์ {online}"
+                                ))
+                                .default_open(true)
+                                .show(ui, |ui| {
+                                    ui.horizontal_wrapped(|ui| {
+                                        if ui.button("เริ่มทั้งหมด").clicked()
+                                        {
+                                            for s in self
+                                                .sessions
+                                                .iter_mut()
+                                                .filter(|s| s.address == address)
+                                            {
+                                                s.start(&self.runtime, ctx);
+                                            }
+                                        }
+                                        if ui.button("หยุดทั้งหมด").clicked()
+                                        {
+                                            for s in self
+                                                .sessions
+                                                .iter_mut()
+                                                .filter(|s| s.address == address)
+                                            {
+                                                s.stop();
+                                            }
+                                        }
+                                    });
+                                    self.sessions.retain_mut(|s| {
+                                        if s.address != address {
+                                            return true;
+                                        }
+                                        ui.separator();
+                                        !s.row(ui, &self.runtime)
+                                    });
+                                });
+                            }
                         });
                         return;
                     }
@@ -224,8 +523,13 @@ impl eframe::App for Dashboard {
                                     ) {
                                         Ok(session) => {
                                             self.login_error.clear();
+                                            self.sessions.retain(|s| {
+                                                !(s.address.eq_ignore_ascii_case(&session.address)
+                                                    && s.player
+                                                        .eq_ignore_ascii_case(&session.player))
+                                            });
                                             self.sessions.push(session);
-                                            self.setup = false;
+                                            self.page = Page::Fleet;
                                         }
                                         Err(error) => self.login_error = error,
                                     }
@@ -287,7 +591,46 @@ fn main() -> eframe::Result<()> {
                 .worker_threads(2)
                 .enable_all()
                 .build()?;
-            Ok(Box::new(Dashboard::new(runtime)))
+            let mut app = Dashboard::new(runtime);
+            if let Some((scene, weather, auto, profiles)) = cc
+                .storage
+                .and_then(|s| s.get_string("fleet_settings"))
+                .and_then(|s| {
+                    serde_json::from_str::<(usize, usize, bool, Vec<(String, String)>)>(&s).ok()
+                })
+            {
+                app.scene = scene.min(theme::SCENES.len() - 1);
+                app.weather = weather.min(theme::WEATHER.len() - 1);
+                app.auto = auto;
+                for (address, player) in profiles {
+                    let mut s = session::Session::saved(address, player);
+                    if auto {
+                        s.start(&app.runtime, &cc.egui_ctx);
+                    }
+                    app.sessions.push(s);
+                }
+            }
+            if let Some(colors) = cc
+                .storage
+                .and_then(|s| s.get_string("colors"))
+                .and_then(|s| serde_json::from_str::<[[u8; 3]; 2]>(&s).ok())
+            {
+                [app.background, app.accent] = colors;
+            }
+            if let Some((jobs, entries)) = cc
+                .storage
+                .and_then(|s| s.get_string("operations"))
+                .and_then(|s| {
+                    serde_json::from_str::<(Vec<(u64, bool)>, Vec<(String, i64)>)>(&s).ok()
+                })
+            {
+                app.ops.jobs = jobs
+                    .into_iter()
+                    .filter(|(t, _)| *t > operations::now())
+                    .collect();
+                app.ops.entries = entries;
+            }
+            Ok(Box::new(app))
         }),
     )
 }

@@ -3,7 +3,12 @@ use ghast_client::{Account, Behavior, Client, GameVersion, SessionEnd, TickConte
 use std::sync::mpsc;
 use tokio::{runtime::Runtime, sync::oneshot};
 
+type Reading = (i32, i32, i32, i32, i32);
 struct Reporter {
+    combat: tokio::sync::watch::Receiver<(bool, bool)>,
+    command: tokio::sync::watch::Receiver<Option<(String, u64)>>,
+    bag: tokio::sync::watch::Sender<Vec<(usize, i32, i32)>>,
+    readings: tokio::sync::watch::Sender<Option<Reading>>,
     events: mpsc::Sender<String>,
     ui: egui::Context,
 }
@@ -16,15 +21,94 @@ impl Reporter {
 }
 
 impl Behavior for Reporter {
+    fn interests(&self) -> ghast_client::Interests {
+        if self.combat.borrow().0 {
+            ghast_client::Interests::ENTITIES
+        } else {
+            ghast_client::Interests::NONE
+        }
+    }
     fn start(&mut self, _: &mut TickContext<'_>) {
         self.report("เข้าเกมแล้ว".into());
     }
-    fn tick(&mut self, _: &mut TickContext<'_>) {}
+    fn tick(&mut self, ctx: &mut TickContext<'_>) {
+        if ctx.tick() % 20 != 0 {
+            return;
+        }
+        if let Some((cmd, seconds)) = &*self.command.borrow() {
+            if ctx.tick() > 0 && ctx.tick() % (20 * seconds.max(&1)) == 0 {
+                ctx.chat(cmd.clone());
+            }
+        }
+        let bag: Vec<_> = (0..46)
+            .filter_map(|slot| {
+                ctx.inventory()
+                    .player(slot)
+                    .map(|stack| (slot, stack.id(), stack.count()))
+            })
+            .collect();
+        if self.bag.send_if_modified(|old| {
+            if *old == bag {
+                false
+            } else {
+                *old = bag;
+                true
+            }
+        }) {
+            self.ui.request_repaint();
+        }
+        let (attack, protect) = *self.combat.borrow();
+        if attack {
+            let inv = ctx.inventory();
+            let worn = protect
+                && inv.held().is_some_and(|s| {
+                    s.max_damage(inv.version())
+                        .is_some_and(|max| max - s.damage_value(inv.version()) <= 5)
+                });
+            if !worn {
+                if let Some(hit) = ctx.target_entity() {
+                    let mob = ctx
+                        .entities()
+                        .and_then(|entities| entities.get(hit.id))
+                        .is_some_and(|e| !e.is_player() && e.health().is_some_and(|hp| hp > 0.));
+                    if mob {
+                        ctx.attack(hit.id);
+                    }
+                }
+            }
+        }
+        let p = ctx.pose().pos;
+        let h = ctx.health();
+        let value = (
+            h.health.round() as i32,
+            h.food,
+            p.x.floor() as i32,
+            p.y.floor() as i32,
+            p.z.floor() as i32,
+        );
+        if self.readings.send_if_modified(|old| {
+            if *old == Some(value) {
+                false
+            } else {
+                *old = Some(value);
+                true
+            }
+        }) {
+            self.ui.request_repaint();
+        }
+    }
 }
 
 pub struct Session {
-    player: String,
-    address: String,
+    combat: tokio::sync::watch::Sender<(bool, bool)>,
+    bag: tokio::sync::watch::Receiver<Vec<(usize, i32, i32)>>,
+    command: tokio::sync::watch::Sender<Option<(String, u64)>>,
+    draft: String,
+    seconds: u64,
+    pub player: String,
+    pub address: String,
+    readings: tokio::sync::watch::Receiver<Option<Reading>>,
+    restart: bool,
     stop: Option<oneshot::Sender<()>>,
     events: mpsc::Receiver<String>,
     status: String,
@@ -32,8 +116,83 @@ pub struct Session {
 }
 
 impl Session {
+    pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool) {
+        ui.heading(format!("{} · {}", self.player, self.address));
+        if self.metric() != 1 {
+            ui.label("รอบอทเข้าเกม");
+            return;
+        }
+        if inventory {
+            let bag = self.bag.borrow();
+            if bag.is_empty() {
+                ui.label("ไม่มีสิ่งของในช่องที่ได้รับ");
+            }
+            for (slot, id, count) in bag.iter() {
+                ui.label(format!("ช่อง {slot}   ·   ไอเทม #{id}   × {count}"));
+            }
+        } else {
+            let (mut attack, mut protect) = *self.combat.borrow();
+            let changed = ui.checkbox(&mut attack, "โจมตีม็อบที่อยู่ตรงเป้า").changed();
+            if ui
+                .checkbox(&mut protect, "พักการโจมตีเมื่อของในมือเหลือความทนทาน 5 หรือน้อยกว่า")
+                .changed()
+                || changed
+            {
+                self.combat.send_replace((attack, protect));
+            }
+            ui.label("ข้อความหรือคำสั่ง");
+            ui.text_edit_singleline(&mut self.draft);
+            ui.add(
+                egui::DragValue::new(&mut self.seconds)
+                    .range(1..=86400)
+                    .suffix(" วินาที"),
+            );
+            if ui
+                .add_enabled(
+                    !self.draft.trim().is_empty() && self.draft.chars().count() <= 256,
+                    egui::Button::new("ใช้คำสั่งตามรอบ"),
+                )
+                .clicked()
+            {
+                self.command
+                    .send_replace(Some((self.draft.trim().into(), self.seconds)));
+            }
+            let active = self.command.borrow().clone();
+            if let Some((cmd, sec)) = active {
+                ui.label(format!("{cmd} · ทุก {sec} วินาที"));
+                if ui.button("ปิดคำสั่ง").clicked() {
+                    self.command.send_replace(None);
+                }
+            }
+        }
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn saved(address: String, player: String) -> Self {
+        let (combat, _) = tokio::sync::watch::channel((false, true));
+        let (_, bag) = tokio::sync::watch::channel(Vec::new());
+        let (command, _) = tokio::sync::watch::channel(None);
+        let (_, events) = mpsc::channel();
+        let (_, readings) = tokio::sync::watch::channel(None);
+        Self {
+            address,
+            player,
+            events,
+            bag,
+            combat,
+            command,
+            draft: String::new(),
+            seconds: 60,
+            readings,
+            stop: None,
+            restart: false,
+            ended: true,
+            status: "ออฟไลน์".into(),
+        }
+    }
     pub fn active(&self, player: &str, address: &str) -> bool {
-        self.stop.is_some()
+        !self.ended
             && self.player.eq_ignore_ascii_case(player)
             && self.address.eq_ignore_ascii_case(address)
     }
@@ -55,11 +214,19 @@ impl Session {
         let target = address.parse().map_err(|e| format!("ที่อยู่ไม่ถูกต้อง: {e}"))?;
         let account = Account::offline(&player).map_err(|e| e.to_string())?;
         let client = Client::new(target, GameVersion::V26_4_1, account);
+        let (combat, rules) = tokio::sync::watch::channel((false, true));
+        let (inventory, bag) = tokio::sync::watch::channel(Vec::new());
+        let (command, automation) = tokio::sync::watch::channel(None);
+        let (metrics, readings) = tokio::sync::watch::channel(None);
         let (stop, cancel) = oneshot::channel();
         let (tx, events) = mpsc::channel();
         runtime.spawn(async move {
             let mut reporter = Reporter {
                 events: tx,
+                readings: metrics,
+                command: automation,
+                bag: inventory,
+                combat: rules,
                 ui: ui.clone(),
             };
             let reason = match client
@@ -80,6 +247,13 @@ impl Session {
         Ok(Self {
             player,
             address,
+            readings,
+            restart: false,
+            bag,
+            combat,
+            command,
+            draft: String::new(),
+            seconds: 60,
             stop: Some(stop),
             events,
             status: "กำลังเข้าสู่ระบบ…".into(),
@@ -87,7 +261,7 @@ impl Session {
         })
     }
 
-    pub fn refresh(&mut self) {
+    pub fn refresh(&mut self, runtime: &Runtime, ctx: &egui::Context) {
         let finished = loop {
             match self.events.try_recv() {
                 Ok(message) => self.status = message,
@@ -98,24 +272,53 @@ impl Session {
         self.ended = finished;
         if finished {
             self.stop.take();
+            if self.restart {
+                self.start(runtime, ctx);
+            }
         }
     }
 
+    pub fn start(&mut self, runtime: &Runtime, ctx: &egui::Context) {
+        if !self.ended {
+            return;
+        }
+        self.restart = false;
+        match Self::connect(
+            runtime,
+            ctx.clone(),
+            self.address.clone(),
+            self.player.clone(),
+        ) {
+            Ok(session) => *self = session,
+            Err(reason) => self.status = reason,
+        }
+    }
+    pub fn restart(&mut self) {
+        self.stop();
+        self.restart = true;
+    }
+    pub fn stop(&mut self) {
+        self.restart = false;
+        if let Some(cancel) = self.stop.take() {
+            let _ = cancel.send(());
+            self.status = "กำลังหยุด…".into();
+        }
+    }
     pub fn metric(&self) -> usize {
         if self.ended {
             3
-        } else if self.status == "เข้าเกมแล้ว" || self.stop.is_none() {
+        } else if self.status == "เข้าเกมแล้ว" {
             1
         } else {
             2
         }
     }
 
-    pub fn row(&mut self, ui: &mut egui::Ui) -> bool {
+    pub fn row(&mut self, ui: &mut egui::Ui, runtime: &Runtime) -> bool {
         let finished = self.ended;
         ui.horizontal_wrapped(|ui| {
             ui.strong(&self.player);
-            ui.label(&self.address);
+
             let status_color = if finished {
                 egui::Color32::from_rgb(202, 211, 223)
             } else if self.status == "เข้าเกมแล้ว" {
@@ -124,17 +327,28 @@ impl Session {
                 egui::Color32::from_rgb(255, 209, 133)
             };
             ui.colored_label(status_color, &self.status);
+            if let Some((hp, food, x, y, z)) = *self.readings.borrow() {
+                if !finished {
+                    ui.label(format!("เลือด {hp}   อาหาร {food}   XYZ {x} {y} {z}"));
+                }
+            }
             if finished {
+                if ui.button("เริ่ม").clicked() {
+                    self.start(runtime, ui.ctx());
+                }
                 return ui.button("นำออก").clicked();
             }
             if ui
                 .add_enabled(self.stop.is_some(), egui::Button::new("หยุด"))
                 .clicked()
             {
-                if let Some(stop) = self.stop.take() {
-                    let _ = stop.send(());
-                }
-                self.status = "กำลังหยุด…".into();
+                self.stop();
+            }
+            if ui
+                .add_enabled(self.stop.is_some(), egui::Button::new("เริ่มใหม่"))
+                .clicked()
+            {
+                self.restart();
             }
             false
         })

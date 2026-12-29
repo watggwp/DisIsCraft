@@ -1,0 +1,23 @@
+﻿<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DisIsCraft</title>
+<style>html{color-scheme:dark}body{max-width:42rem;margin:2rem auto;padding:0 1rem;background:#111e29;color:#e6f1ef;font:1rem system-ui}article{border-bottom:1px solid #57727a;padding:1rem 0}button,input{padding:.7rem;margin:.2rem;border-radius:.45rem}button{cursor:pointer}strong{color:#90e8ba}</style>
+<h1>DisIsCraft</h1><form id="pair"><label>รหัสจากแอป <input id="key" type="password" required autocomplete="off"></label><button>เชื่อมต่อ</button></form><p id="status" role="status"></p><main></main>
+<script>
+const key=document.querySelector('#key'),statusLine=document.querySelector('#status'),main=document.querySelector('main');
+let token='',timer;
+async function refresh(){
+ clearTimeout(timer);
+ try{
+ const response=await fetch('/bots',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!response.ok)throw Error('ตรวจรหัสและสถานะสวิตช์บนคอมพิวเตอร์');
+ const bots=await response.json();main.replaceChildren();
+ for(const [host,name,state] of bots){
+ const row=document.createElement('article'),title=document.createElement('strong'),desc=document.createElement('p');
+ title.textContent=name;desc.textContent=host+' · '+state;row.append(title,desc);
+ for(const [label,start] of [['เริ่ม',true],['หยุด',false]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{const r=await fetch('/bots',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify([host,name,start])});if(!r.ok)throw Error();await refresh()}catch{statusLine.textContent='ส่งคำสั่งไม่ได้ ลองเชื่อมต่อใหม่'}};row.append(b);
+ }main.append(row)}
+ statusLine.textContent=bots.length?'บอททั้งหมด '+bots.length:'ยังไม่มีโปรไฟล์บอทในแอป';timer=setTimeout(refresh,2500)
+ }catch(e){main.replaceChildren();statusLine.textContent=e.message}
+}
+document.querySelector('#pair').onsubmit=e=>{e.preventDefault();token=key.value.trim();key.value='';refresh()};
+</script></html>
