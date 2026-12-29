@@ -3,6 +3,7 @@ mod control;
 mod legacy;
 mod mobile;
 mod operations;
+mod pacing;
 mod session;
 mod theme;
 use eframe::egui;

@@ -352,6 +352,9 @@ impl Session {
             };
             let mut chosen = version;
             let work = async {
+                if let Err(message) = crate::pacing::admit(&endpoint).await {
+                    return message.into();
+                }
                 if chosen == 0 {
                     let mut options = ghast_client::status::StatusOptions::default();
                     options.ping = false;
@@ -390,10 +393,16 @@ impl Session {
                         Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
                         Err(error) => error.to_string(),
                     };
-                    if version != 0 || !crate::legacy::requires_774(&reason) {
+                    if crate::pacing::refused(&reason)
+                        || version != 0
+                        || !crate::legacy::requires_774(&reason)
+                    {
                         return reason;
                     }
                     reporter.report("เซิร์ฟเวอร์ระบุ 1.21.11 กำลังเชื่อมต่อใหม่…".into());
+                    if let Err(message) = crate::pacing::admit(&endpoint).await {
+                        return message.into();
+                    }
                     active.send_replace(774);
                 }
                 let events = reporter.events.clone();
@@ -409,7 +418,12 @@ impl Session {
                 }
             };
             let reason = tokio::select! { _=cancel=>"หยุดแล้ว".into(), reason=work=>reason };
-            reporter.report(reason);
+            if crate::pacing::refused(&reason) {
+                crate::pacing::pause(&endpoint);
+                reporter.report(crate::pacing::NOTICE.into());
+            } else {
+                reporter.report(reason);
+            }
             drop(reporter);
             ui.request_repaint();
         });
@@ -442,7 +456,14 @@ impl Session {
     pub fn refresh(&mut self, runtime: &Runtime, ctx: &egui::Context) {
         let finished = loop {
             match self.events.try_recv() {
-                Ok(message) => self.status = message,
+                Ok(message) => {
+                    if message == crate::pacing::NOTICE {
+                        self.reconnect = false;
+                        self.restart = false;
+                        self.retry_at = None;
+                    }
+                    self.status = message;
+                }
                 Err(mpsc::TryRecvError::Empty) => break false,
                 Err(mpsc::TryRecvError::Disconnected) => break true,
             }
