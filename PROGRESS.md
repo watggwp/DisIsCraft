@@ -138,3 +138,15 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - เพิ่มเวอร์ชันแอป/lockfiles เป็น 0.3.1 รวมปุ่มย่อ/แสดงรายชื่อบอทที่ทำไว้ อัปเดต Release notes ให้แสดงเฉพาะ Windows EXE ไม่เปลี่ยนโปรโตคอล Minecraft
 - ผลจริง: core 3/3, desktop 12/12, npm.cmd run build, naming/Windows-only manifest 2/2 และ PowerShell updater ผ่าน การทดสอบเครือข่ายเป็น mock ยังไม่ได้ยืนยันติดตั้งจาก Release จริง
 - native release build --locked 0.3.1 ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว เตรียม push main และ tag v0.3.1 ตามคำสั่งให้บิลด์ใหม่เฉพาะ Windows
+
+## 1.0.0 — เหตุผลหลุด / retry / สำรองโปรไฟล์ / ทรัพยากร (2026-12-29)
+- ผู้ใช้สั่งเพิ่มข้อ 1–4 และขึ้นเวอร์ชัน 1.0.0 อัปเดต app manifests/lockfiles ทุกชุด ไม่เพิ่ม/เปลี่ยน packet ID หรือโปรโตคอล Minecraft; ยังคงบิลด์ Windows EXE เท่านั้น
+- แสดงหมวดและรายละเอียดเหตุผลหลุดในแถวบอทและบันทึกระบบ แยกแบน/บัญชีผิด/whitelist/รุ่นไม่ตรง/throttle/เซิร์ฟเวอร์เต็ม/เครือข่าย ข้อความที่ไม่รู้จักหยุดลองและแจ้งว่าไม่ทราบสาเหตุ ซ่อนรหัสผ่านที่ตั้งไว้จากรายละเอียดเหตุผล
+- ต่อใหม่รายบอท: exponential backoff 5–160 วินาที + jitter 0–3 วินาที สูงสุด 6 ครั้ง รีเซ็ตงบ retry หลังออนไลน์ต่อเนื่อง 60 วินาที หยุดเมื่อเหตุผลไม่ควรลองซ้ำ ยกเลิกเวลารอด้วยปุ่มหยุด จำค่าต่อใหม่ข้ามเปิดแอป
+- สำรอง/นำเข้า JSON ผ่าน native file dialog ในเมนูสำรอง/ดูแลโปรแกรม ใช้ schema=1 ตรวจทั้งไฟล์ก่อนนำเข้า จำกัด 5 MiB / 1000 โปรไฟล์ preview จำนวนเพิ่ม/ซ้ำก่อนยืนยัน ข้ามโปรไฟล์เดิม ไม่เชื่อมต่อเอง; รวมรหัสผ่านเฉพาะเมื่อเลือก opt-in (ไฟล์ไม่เข้ารหัส) บันทึกแบบ temporary+rename
+- แถบข้างแสดง RAM working set และ CPU ของโปรเซสจริงผ่าน Win32 APIs อัปเดตทุก 2 วินาที CPU normalize ตาม logical processors ทั้งหมด รวมจำนวนออนไลน์/ทั้งหมดตามเดิม
+- ผู้ใช้ส่ง log v0.3.1: gh Not Found HTTP404 ในขั้น publish จึงเปลี่ยน pipeline ให้ส่ง Release ID จาก tauri-action ไปใช้ GitHub API โดยตรงกับ draft/asset IDs แทนการ resolve tag และตรวจ checksum/manifest ก่อนเผยแพร่; ไม่มีการดึง credential ส่วนตัวมาใช้ การอ่าน log ผ่าน git credential ถูก auto-review ปฏิเสธและไม่ได้ดำเนินการ ผู้ใช้ให้ข้อความ error แทนแล้ว
+- ผลจริง: core 3/3, desktop 21/21 (รวมอ่านค่า process memory/CPU บน Windows จริงและเขียน/แทนที่ไฟล์สำรองจริง), npm.cmd run build และ native release build --locked 1.0.0 ผ่าน; updater PowerShell ผ่าน; publish/naming mock 5/5 ผ่าน รวม draft ID, checksum ผิด, เปลี่ยนชื่อ assets/URL และ rerun หลังชื่อถูกเปลี่ยนแล้ว
+- การเชื่อมต่อ Minecraft/GitHub ในเทสต์เป็น mock ไม่ใช่เซิร์ฟเวอร์จริง ยังไม่ได้กด native file dialog/ตรวจ UI ด้วยสายตาหรือทดสอบติดตั้งจาก Release จริง อัปเดต DisIsCraft-Updated.exe แล้ว ไม่ปิดหรือแทนที่แอปที่ผู้ใช้ใช้อยู่
+- ขั้น commit/tag/push v1.0.0 ถูก auto-review ปฏิเสธก่อนรัน เพราะคำสั่งล่าสุดอนุญาต implementation/version bump แต่ยังไม่ถือเป็นการอนุญาตเผยแพร่รุ่นใหม่ จึงยังไม่ commit/tag/push รอผู้ใช้ยืนยันเผยแพร่; งานเพิ่มฟีเจอร์/ทดสอบ/ไฟล์ EXE ในเครื่องเสร็จแล้ว
+- ผู้ใช้ยืนยันชัดเจนแล้วว่า “ทำเลย push/tag” อนุญาต commit/push main และสร้าง tag v1.0.0 เพื่อเผยแพร่ผ่าน Windows-only workflow

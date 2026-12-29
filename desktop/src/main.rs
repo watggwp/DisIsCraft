@@ -1,4 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod diagnostics;
+mod profiles;
+mod resources;
 mod updater;
 mod selection_ui;
 mod control;
@@ -50,7 +53,7 @@ const SIDEBAR_SECTIONS: &[(&str, &[(Page, NavIcon, &str)])] = &[
         &[
             (Page::Schedule, NavIcon::Schedule, "ตารางเวลา"),
             (Page::Mobile, NavIcon::Mobile, "ควบคุมผ่านเว็บ"),
-            (Page::Maintenance, NavIcon::Clean, "ล้างบันทึก / รีสตาร์ท"),
+            (Page::Maintenance, NavIcon::Clean, "สำรอง / ดูแลโปรแกรม"),
             (Page::Appearance, NavIcon::Palette, "ตกแต่งธีม"),
             (Page::Version, NavIcon::Info, "รุ่นและอัปเดต"),
         ],
@@ -134,6 +137,8 @@ fn sidebar_nav(
 
 struct Dashboard {
     updater: updater::Updater,
+    backup: profiles::BackupUi,
+    resources: resources::Resources,
     version: u16,
     last_page: Page,
     sidebar_collapsed: bool,
@@ -170,6 +175,8 @@ impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
             updater: Default::default(),
+            backup: Default::default(),
+            resources: Default::default(),
             version: 0,
             last_page: Page::Fleet,
             sidebar_collapsed: false,
@@ -481,6 +488,8 @@ impl eframe::App for Dashboard {
         let chat: Vec<_> = self.sessions.iter().map(|s| (&s.address,&s.player,s.keep_chat,s.chat_limit)).collect();
         storage.set_string("chat_retention",serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
+        let reconnect: Vec<_> = self.sessions.iter().map(|s| (&s.address, &s.player, s.reconnect)).collect();
+        storage.set_string("reconnect_settings", serde_json::json!(reconnect).to_string());
         storage.set_string(
             "colors",
             serde_json::json!([self.background, self.accent]).to_string(),
@@ -507,6 +516,7 @@ impl eframe::App for Dashboard {
     }
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.resources.tick(ctx);
         self.updater.tick(ctx);
         if self.updater.notification(ctx) { self.page = Page::Version; }
         if let Some(rx) = &self.pending {
@@ -526,8 +536,9 @@ impl eframe::App for Dashboard {
         let mut counts = [self.sessions.len(), 0, 0, 0];
         for session in &mut self.sessions {
             let before = session.metric();
+            let before_status = session.status().to_owned();
             session.refresh(&self.runtime, ctx);
-            if before != session.metric() {
+            if before != session.metric() || before_status != session.status() {
                 self.history.push_back(format!(
                     "{}  ·  {}  ·  {}",
                     session.address,
@@ -656,7 +667,7 @@ impl eframe::App for Dashboard {
                         }
                     }
 
-                    let footer_h = if self.sidebar_collapsed { 30.0 } else { 130.0 };
+                    let footer_h = if self.sidebar_collapsed { 30.0 } else { 170.0 };
                     egui::ScrollArea::vertical()
                         .id_salt("side-menu")
                         .max_height((ui.available_height() - footer_h).max(90.0))
@@ -681,6 +692,7 @@ impl eframe::App for Dashboard {
                                 .inner_margin(10)
                                 .show(ui, |ui| {
                                     ui.set_min_width(ui.available_width());
+                                    ui.label(self.resources.text()).on_hover_text("การใช้ทรัพยากรของ DisIsCraft ทั้งแอป รวมบอททุกตัว; CPU เทียบกับกำลังรวมทุก logical processor, RAM คือ working set");
                                     ui.horizontal(|ui| {
                                         ui.label(
                                             RichText::new("บอทออนไลน์").size(11.5).color(pal.muted),
@@ -867,8 +879,8 @@ impl eframe::App for Dashboard {
                             theme::page_header(
                                 ui,
                                 NavIcon::Clean,
-                                "ล้างบันทึก / รีสตาร์ท",
-                                "ล้างประวัติเหตุการณ์หรือสั่งรีสตาร์ทบอทที่กำลังออนไลน์อยู่ทั้งหมด",
+                                "สำรองโปรไฟล์ / ดูแลโปรแกรม",
+                                "สำรองและนำเข้าโปรไฟล์ ล้างบันทึก หรือรีสตาร์ทบอท",
                                 &pal,
                             );
                             theme::card(&pal).show(ui, |ui| {
@@ -889,6 +901,10 @@ impl eframe::App for Dashboard {
                                         self.notify("สั่งเริ่มบอทที่ออนไลน์ใหม่แล้ว");
                                     }
                                 });
+                            });
+                            ui.add_space(12.0);
+                            theme::card(&pal).show(ui, |ui| {
+                                self.backup.ui(ui, &mut self.sessions);
                             });
                         }
                         Page::Version => {
@@ -1612,6 +1628,12 @@ fn main() -> eframe::Result<()> {
                     if let Some(s)=app.sessions.iter_mut().find(|s|s.address==a && s.player==p) {
                         s.keep_chat=keep; s.chat_limit=limit.clamp(1,500);
                     }
+                }
+            }
+            if let Some(settings) = cc.storage.and_then(|s| s.get_string("reconnect_settings"))
+                .and_then(|s| serde_json::from_str::<Vec<(String,String,bool)>>(&s).ok()) {
+                for (address,player,enabled) in settings {
+                    if let Some(s)=app.sessions.iter_mut().find(|s|s.address==address && s.player==player) {s.reconnect=enabled;}
                 }
             }
             if let Some(colors) = cc

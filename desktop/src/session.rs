@@ -182,7 +182,9 @@ impl Behavior for Reporter {
 pub struct Session {
     pub version: u16,
     selected: tokio::sync::watch::Receiver<u16>,
-    reconnect: bool,
+    pub reconnect: bool,
+    last_disconnect: Option<crate::diagnostics::Diagnosis>,
+    online_since: Option<std::time::Instant>,
     attempts: u8,
     retry_at: Option<std::time::Instant>,
     input: mpsc::SyncSender<crate::control::Input>,
@@ -689,6 +691,23 @@ impl Session {
             });
         }
     }
+    pub fn backup_profile(&self, secrets: bool) -> serde_json::Value {
+        let mut value = serde_json::json!({"address": self.address, "player": self.player, "version": self.version,
+            "reconnect": self.reconnect, "keep_chat": self.keep_chat, "chat_limit": self.chat_limit});
+        if secrets && !self.login_pass.is_empty() {
+            value["login"] = serde_json::json!(self.login_pass);
+            value["auto_login"] = serde_json::json!(self.auto_login);
+        }
+        value
+    }
+    pub fn apply_profile(&mut self, profile: crate::profiles::Profile) {
+        self.reconnect = profile.reconnect;
+        self.keep_chat = profile.keep_chat;
+        self.chat_limit = profile.chat_limit;
+        self.login_pass = profile.login.unwrap_or_default();
+        self.auto_login = profile.auto_login;
+        self.trim_chat();
+    }
     pub fn status(&self) -> &str {
         &self.status
     }
@@ -732,6 +751,8 @@ impl Session {
             stop: None,
             restart: false,
             reconnect: false,
+            last_disconnect: None,
+            online_since: None,
             attempts: 0,
             retry_at: None,
             ended: true,
@@ -861,7 +882,7 @@ impl Session {
                         let client = Client::new(target.clone(), protocol, account.clone());
                         match client.run(&mut reporter).await {
                             Ok(SessionEnd::Shutdown) => "หยุดแล้ว".into(),
-                            Ok(SessionEnd::Kicked { reason, .. }) => reason,
+                            Ok(SessionEnd::Kicked { reason, .. }) => format!("เซิร์ฟเวอร์เตะ: {reason}"),
                             Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
                             Err(e) => e.to_string(),
                         }
@@ -903,6 +924,8 @@ impl Session {
             readings,
             restart: false,
             reconnect: false,
+            last_disconnect: None,
+            online_since: None,
             attempts: 0,
             retry_at: None,
             bag,
@@ -954,6 +977,9 @@ impl Session {
                         self.restart = false;
                         self.retry_at = None;
                     }
+                    if message == "เข้าเกมแล้ว" && self.online_since.is_none() {
+                        self.online_since = Some(std::time::Instant::now());
+                    }
                     self.status = message;
                 }
                 Err(mpsc::TryRecvError::Empty) => break false,
@@ -961,7 +987,9 @@ impl Session {
             }
         };
         if !finished && self.status == "เข้าเกมแล้ว" {
-            self.attempts = 0;
+            if self.online_since.is_some_and(|at| at.elapsed() >= std::time::Duration::from_secs(60)) {
+                self.attempts = 0;
+            }
             if self.auto_login && !self.sent_auto_login {
                 let raw = self.login_pass.trim().to_string();
                 if !raw.is_empty() {
@@ -975,10 +1003,34 @@ impl Session {
                 }
             }
         }
-        if finished && !self.ended && !self.restart && self.reconnect && self.attempts < 3 {
-            let delay = std::time::Duration::from_secs(5u64 << self.attempts);
-            self.retry_at = Some(std::time::Instant::now() + delay);
-            ctx.request_repaint_after(delay);
+        if finished && !self.ended {
+            let mut reason = self.status.clone();
+            let secret = self.login_pass.trim();
+            if !secret.is_empty() {
+                reason = reason.replace(secret, "[ซ่อนข้อมูลเข้าระบบ]");
+                if secret.starts_with('/') {
+                    if let Some(password) = secret.split_whitespace().nth(1) {
+                        reason = reason.replace(password, "[ซ่อนรหัสผ่าน]");
+                    }
+                }
+            }
+            let diagnosis = crate::diagnostics::diagnose(&reason);
+            self.status = format!("{} · {}", diagnosis.label, diagnosis.detail);
+            let can_retry = diagnosis.retry;
+            self.last_disconnect = Some(diagnosis);
+            self.online_since = None;
+            if !self.restart && self.reconnect {
+                if can_retry && self.attempts < crate::diagnostics::MAX_RETRIES {
+                    let jitter = self.player.bytes().fold(0u64, |a,b| a + b as u64) % 4;
+                    let delay = crate::diagnostics::delay(self.attempts) + std::time::Duration::from_secs(jitter);
+                    self.retry_at = Some(std::time::Instant::now() + delay);
+                    ctx.request_repaint_after(delay);
+                } else {
+                    self.retry_at = None;
+                    self.reconnect = false;
+                    self.status.push_str(if can_retry { " · หยุดลองหลังครบ 6 ครั้ง" } else { " · หยุดต่ออัตโนมัติ กรุณาตรวจสอบก่อนกดเริ่มใหม่" });
+                }
+            }
         }
         self.ended = finished;
         if finished {
@@ -989,7 +1041,7 @@ impl Session {
             {
                 self.retry_at = None;
                 self.attempts += 1;
-                self.start(runtime, ctx);
+                self.start_attempt(runtime, ctx);
                 return;
             }
             if self.restart {
@@ -999,6 +1051,12 @@ impl Session {
     }
 
     pub fn start(&mut self, runtime: &Runtime, ctx: &egui::Context) {
+        if !self.ended { return; }
+        self.attempts = 0;
+        self.retry_at = None;
+        self.start_attempt(runtime, ctx);
+    }
+    fn start_attempt(&mut self, runtime: &Runtime, ctx: &egui::Context) {
         if !self.ended {
             return;
         }
@@ -1013,6 +1071,7 @@ impl Session {
             Ok(mut session) => {
                 session.reconnect = self.reconnect;
                 session.attempts = self.attempts;
+                session.last_disconnect = self.last_disconnect.take();
                 session.login_pass = std::mem::take(&mut self.login_pass);
                 session.auto_login = self.auto_login;
                 session.chat_log = std::mem::take(&mut self.chat_log);
@@ -1036,6 +1095,8 @@ impl Session {
         if let Some(cancel) = self.stop.take() {
             let _ = cancel.send(());
             self.status = "กำลังหยุด…".into();
+        } else {
+            self.status = "หยุดแล้ว".into();
         }
     }
     pub fn metric(&self) -> usize {
@@ -1114,7 +1175,9 @@ impl Session {
                             });
                         });
                     if self.retry_at.is_some() {
-                        theme::pill(ui, "รอต่อใหม่", p.gold, p.surface, Some(p.border));
+                        let remaining = self.retry_at.unwrap().saturating_duration_since(std::time::Instant::now()).as_secs();
+                        theme::pill(ui, format!("ต่อใหม่ใน {remaining}s · {}/6", self.attempts + 1), p.gold, p.surface, Some(p.border));
+                        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
                     }
 
                     // Health / Food bars + XYZ
@@ -1177,7 +1240,7 @@ impl Session {
                             }
                             if ui
                                 .add_enabled(
-                                    self.stop.is_some(),
+                                    self.stop.is_some() || self.retry_at.is_some(),
                                     egui::Button::new(egui::RichText::new("หยุด").color(p.coral)),
                                 )
                                 .clicked()
@@ -1191,7 +1254,7 @@ impl Session {
                                 action = RowAction::Inventory;
                             }
                         }
-                        if ui.checkbox(&mut self.reconnect, "ต่อใหม่").changed() {
+                        if ui.checkbox(&mut self.reconnect, "ต่อใหม่อัตโนมัติ").changed() {
                             self.attempts = 0;
                             if !self.reconnect {
                                 self.retry_at = None;
@@ -1200,6 +1263,14 @@ impl Session {
                     });
                 });
             });
+        if let Some(reason) = &self.last_disconnect {
+            ui.push_id(("disconnect", &self.address, &self.player), |ui| {
+                ui.collapsing(format!("เหตุผลล่าสุด: {}", reason.label), |ui| {
+                    ui.label(&reason.detail);
+                    if self.retry_at.is_none() && self.ended { ui.label(&self.status); }
+                });
+            });
+        }
         action
     }
 }
@@ -1213,6 +1284,43 @@ mod tests {
         time::Duration,
     };
 
+    #[test]
+    fn retry_stops_for_terminal_reasons_and_limits_and_can_be_cancelled() {
+        let runtime = Runtime::new().unwrap();
+        let ctx = egui::Context::default();
+        let create = |reason: &str, attempts| {
+            let mut s = Session::saved("localhost:25565".into(), "Bot".into(), 779);
+            s.ended = false; s.status = reason.into(); s.reconnect = true; s.attempts = attempts;
+            s
+        };
+        let mut network = create("Connection reset by peer", 0);
+        network.refresh(&runtime, &ctx);
+        let retry_at = network.retry_at.expect("transient failure schedules retry");
+        network.refresh(&runtime, &ctx);
+        assert_eq!(network.retry_at, Some(retry_at));
+        network.stop(); assert!(network.retry_at.is_none()); assert!(!network.reconnect);
+        for reason in ["You are banned", "Incorrect password", "Not whitelisted", crate::pacing::NOTICE] {
+            let mut s = create(reason, 0); s.refresh(&runtime, &ctx);
+            assert!(s.retry_at.is_none(), "{reason}"); assert!(!s.reconnect);
+        }
+        let mut exhausted = create("Connection reset", crate::diagnostics::MAX_RETRIES);
+        exhausted.refresh(&runtime, &ctx); assert!(exhausted.retry_at.is_none()); assert!(!exhausted.reconnect);
+        assert!(exhausted.status.contains("6"));
+    }
+    #[test]
+    fn brief_success_does_not_reset_retry_budget_and_password_is_redacted() {
+        let runtime = Runtime::new().unwrap(); let ctx = egui::Context::default();
+        let mut s = Session::saved("localhost:25565".into(), "Bot".into(), 779);
+        let (tx,rx) = mpsc::channel(); s.events=rx; s.ended=false; s.attempts=4;
+        s.status="เข้าเกมแล้ว".into(); s.online_since=Some(std::time::Instant::now());
+        s.refresh(&runtime,&ctx); assert_eq!(s.attempts,4);
+        s.online_since=Some(std::time::Instant::now()-std::time::Duration::from_secs(61));
+        s.refresh(&runtime,&ctx); assert_eq!(s.attempts,0);
+        s.login_pass="/login supersecret".into();
+        tx.send("Incorrect password: supersecret".into()).unwrap(); drop(tx);
+        s.refresh(&runtime,&ctx); assert!(!s.status.contains("supersecret"));
+        assert!(!s.last_disconnect.as_ref().unwrap().detail.contains("supersecret"));
+    }
     #[test]
     fn chat_retention_is_opt_in_bounded_and_cleared() {
         let mut s=Session::saved("test:25565".into(),"Bot".into(),779);

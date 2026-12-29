@@ -7,6 +7,8 @@ permissions:
   contents: write
 jobs:
   build:
+    outputs:
+      release_id: ${{ steps.tauri.outputs.releaseId }}
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +31,7 @@ jobs:
       - run: cargo test --manifest-path core/Cargo.toml
       - run: npm install
       - uses: tauri-apps/tauri-action@v0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -77,7 +80,7 @@ jobs:
       - run: cargo test --locked --manifest-path desktop/Cargo.toml
       - shell: pwsh
         run: ./desktop/tests/updater.ps1
-      - run: node --test .github/release-names.test.mjs
+      - run: node --test .github/release-names.test.mjs .github/publish-release.test.mjs
       - run: cargo build --locked --release --manifest-path desktop/Cargo.toml
       - run: Copy-Item desktop/target/release/disiscraft-native.exe DisIsCraft.exe
       - name: Create native update checksum
@@ -101,15 +104,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - shell: bash
+      - name: Publish Windows release by ID
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release download "$GITHUB_REF_NAME" --pattern latest.json
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" > assets.json
-          gh release upload "$GITHUB_REF_NAME" DisIsCraft.exe DisIsCraft.exe.sha256 --clobber
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" > assets.json
-          node .github/rename-release.mjs
-          node .github/verify-release.mjs
-          gh release upload "$GITHUB_REF_NAME" latest.json --clobber
-          gh release edit "$GITHUB_REF_NAME" --notes-file .github/release-notes.md --draft=false
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: node .github/publish-release.mjs
