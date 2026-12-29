@@ -1,4 +1,5 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod control;
 mod mobile;
 mod operations;
 mod session;
@@ -8,6 +9,7 @@ use std::sync::mpsc::{self, Receiver};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
+    Manual,
     Income,
     Schedule,
     Maintenance,
@@ -20,7 +22,48 @@ enum Page {
     Appearance,
     Log,
 }
+const NAV: &[(&str, &[(Page, &str)])] = &[
+    (
+        "บอท",
+        &[
+            (Page::Fleet, "ภาพรวม"),
+            (Page::Connect, "เพิ่มบอท"),
+            (Page::Manual, "ควบคุมบอท"),
+            (Page::Inventory, "กระเป๋า"),
+        ],
+    ),
+    (
+        "การทำงาน",
+        &[
+            (Page::Automation, "คำสั่งอัตโนมัติ"),
+            (Page::Schedule, "ตารางเวลา"),
+            (Page::Income, "รายได้"),
+            (Page::Log, "บันทึกระบบ"),
+        ],
+    ),
+    (
+        "โปรแกรม",
+        &[
+            (Page::Mobile, "ควบคุมผ่านเว็บ"),
+            (Page::Appearance, "ตกแต่งธีม"),
+            (Page::Maintenance, "ล้างบันทึก / รีสตาร์ท"),
+            (Page::Version, "รุ่นและอัปเดต"),
+        ],
+    ),
+];
+fn navigation(ui: &mut egui::Ui, page: &mut Page) {
+    for (section, items) in NAV {
+        ui.add_space(6.0);
+        ui.small(*section);
+        for (id, name) in *items {
+            ui.selectable_value(page, *id, *name);
+        }
+    }
+}
 struct Dashboard {
+    last_page: Page,
+    motion: bool,
+    transition: std::time::Instant,
     ops: operations::Operations,
     mobile: Option<mobile::Mobile>,
     mobile_error: String,
@@ -44,6 +87,9 @@ struct Dashboard {
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
+            last_page: Page::Fleet,
+            motion: true,
+            transition: std::time::Instant::now(),
             ops: Default::default(),
             mobile: None,
             mobile_error: String::new(),
@@ -68,6 +114,7 @@ impl Dashboard {
 
 impl eframe::App for Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string("motion", self.motion.to_string());
         storage.set_string(
             "colors",
             serde_json::json!([self.background, self.accent]).to_string(),
@@ -174,22 +221,7 @@ impl eframe::App for Dashboard {
                         .id_salt("side-menu")
                         .max_height((ui.available_height() - 46.0).max(80.0))
                         .show(ui, |ui| {
-                            ui.add_space(32.0);
-                            ui.selectable_value(&mut self.page, Page::Fleet, "ภาพรวมบอท");
-                            ui.selectable_value(&mut self.page, Page::Connect, "เชื่อมต่อบอท");
-                            ui.selectable_value(&mut self.page, Page::Log, "บันทึกระบบ");
-                            ui.selectable_value(&mut self.page, Page::Income, "รายได้");
-                            ui.selectable_value(&mut self.page, Page::Schedule, "ตารางเวลา");
-                            ui.selectable_value(
-                                &mut self.page,
-                                Page::Maintenance,
-                                "ล้างบันทึก / รีสตาร์ท",
-                            );
-                            ui.selectable_value(&mut self.page, Page::Version, "รุ่นและอัปเดต");
-                            ui.selectable_value(&mut self.page, Page::Mobile, "ควบคุมผ่านเว็บ");
-                            ui.selectable_value(&mut self.page, Page::Inventory, "กระเป๋า");
-                            ui.selectable_value(&mut self.page, Page::Automation, "คำสั่งอัตโนมัติ");
-                            ui.selectable_value(&mut self.page, Page::Appearance, "ตกแต่งธีม");
+                            navigation(ui, &mut self.page);
                         });
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                         ui.small(format!(
@@ -205,24 +237,37 @@ impl eframe::App for Dashboard {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     if compact {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.strong("DisIsCraft");
-                            ui.selectable_value(&mut self.page, Page::Fleet, "ภาพรวม");
-                            ui.selectable_value(&mut self.page, Page::Connect, "เชื่อมต่อ");
-                            ui.selectable_value(&mut self.page, Page::Log, "บันทึกระบบ");
-                            ui.selectable_value(&mut self.page, Page::Income, "รายได้");
-                            ui.selectable_value(&mut self.page, Page::Schedule, "ตารางเวลา");
-                            ui.selectable_value(
-                                &mut self.page,
-                                Page::Maintenance,
-                                "ล้างบันทึก / รีสตาร์ท",
-                            );
-                            ui.selectable_value(&mut self.page, Page::Version, "รุ่นและอัปเดต");
-                            ui.selectable_value(&mut self.page, Page::Mobile, "ควบคุมผ่านเว็บ");
-                            ui.selectable_value(&mut self.page, Page::Inventory, "กระเป๋า");
-                            ui.selectable_value(&mut self.page, Page::Automation, "คำสั่งอัตโนมัติ");
-                            ui.selectable_value(&mut self.page, Page::Appearance, "ตกแต่งธีม");
+                        ui.menu_button("เมนู DisIsCraft", |ui| {
+                            navigation(ui, &mut self.page)
                         });
+                    }
+                    if self.page != self.last_page {
+                        self.last_page = self.page;
+                        self.transition = std::time::Instant::now();
+                    }
+                    if self.motion {
+                        let progress = (self.transition.elapsed().as_secs_f32() / 0.28).min(1.0);
+                        if progress < 1.0 {
+                            let rect = ui.available_rect_before_wrap();
+                            let width = rect.width() * (1.0 - (1.0 - progress).powi(3));
+                            ui.painter().line_segment(
+                                [rect.left_top(), rect.left_top() + egui::vec2(width, 0.)],
+                                egui::Stroke::new(2.0_f32, accent),
+                            );
+                            ctx.request_repaint_after(std::time::Duration::from_millis(33));
+                        }
+                    }
+                    if self.page == Page::Manual {
+                        ui.heading("ควบคุมบอท");
+                        if self.sessions.is_empty() {
+                            ui.label("เพิ่มบอทจากหน้าภาพรวม แล้วเลือกการเคลื่อนไหวหรือของในมือที่นี่");
+                        }
+                        for s in &mut self.sessions {
+                            ui.push_id((s.address.clone(), s.player.clone()), |ui| {
+                                theme::card().show(ui, |ui| s.manual(ui))
+                            });
+                        }
+                        return;
                     }
                     if self.page == Page::Schedule {
                         self.ops.schedule(ui);
@@ -318,6 +363,7 @@ impl eframe::App for Dashboard {
                     }
                     if self.page == Page::Appearance {
                         ui.heading("ตกแต่งธีม");
+                        ui.checkbox(&mut self.motion, "แสดงแอนิเมชันเมื่อเปลี่ยนหน้า");
                         theme::card().show(ui, |ui| {
                             ui.horizontal_wrapped(|ui| {
                                 ui.label("สีพื้นหลัง");
@@ -489,6 +535,12 @@ impl eframe::App for Dashboard {
                                 .hint_text("เช่น CraftBot_01")
                                 .desired_width(ui.available_width().min(340.0)),
                         );
+                        if ui.button("สร้างชื่อผู้เล่น").clicked() {
+                            self.player = format!(
+                                "Craft_{}",
+                                &uuid::Uuid::new_v4().simple().to_string()[..8]
+                            );
+                        }
                         if ui
                             .add(
                                 egui::Button::new(
@@ -630,6 +682,11 @@ fn main() -> eframe::Result<()> {
                     .collect();
                 app.ops.entries = entries;
             }
+            app.motion = cc
+                .storage
+                .and_then(|s| s.get_string("motion"))
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(true);
             Ok(Box::new(app))
         }),
     )

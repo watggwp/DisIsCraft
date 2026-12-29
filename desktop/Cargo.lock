@@ -655,6 +655,7 @@ dependencies = [
  "disiscraft",
  "eframe",
  "ghast-client",
+ "ghast-inventory",
  "serde_json",
  "tokio",
  "uuid",
