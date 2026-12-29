@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $r = Invoke-RestMethod 'https://api.github.com/repos/watggwp/DisIsCraft/releases/latest' -Headers @{'User-Agent'='DisIsCraft'} -TimeoutSec 30

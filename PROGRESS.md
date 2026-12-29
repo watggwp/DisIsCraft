@@ -153,3 +153,14 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - GitHub Actions v1.0.0 run 52551261113: งาน `build` และ `native-windows` สำเร็จ งาน `publish` ล้มที่ `Publish Windows release by ID` (job 162597835741) ด้วย exit code 1 ข้อความ Node.js 20 เป็น warning แยกจาก failure ยังไม่เห็นข้อความต้นเหตุใน step log จึงยังไม่สรุปสาเหตุหรือแก้ workflow โดยเดา
 - ผู้ใช้ส่ง log ยืนยันว่า verifier ปฏิเสธคีย์ platform เพิ่มเติมของ Tauri โดย upstream สร้างทั้ง `windows-x86_64` และ `windows-x86_64-nsis` สำหรับ NSIS ตัวเดิม แก้ verifier ให้รับทั้งสองคีย์ ตรวจ URL และไฟล์ Setup/.sig ทุก entry และเพิ่มทั้งสองคีย์ใน publish mock รวมกรณี draft ที่เปลี่ยนชื่อ assets แล้ว ผล mock 5/5, core 3/3 และ npm.cmd run build ผ่าน ยังไม่ได้ทดสอบ workflow ที่แก้บน GitHub เพราะ tag v1.0.0 ชี้ commit เดิม
 - เตรียม v1.0.1 ตามที่ผู้ใช้ยืนยันให้ push/tag แก้ขั้นเผยแพร่ Windows NSIS อัปเดตเวอร์ชันแอปและ lockfiles เทสต์ core 3/3, desktop 21/21 (เครือข่าย mock), publish mock 5/5 และ npm.cmd run build ผ่าน
+
+## 1.0.2 — อัปเดต native โดยไม่ตั้ง signing key
+- ยืนยัน Release v1.0.1 จริงมี native EXE และ SHA256 ชื่อระบุรุ่น แต่ไม่มีชื่อ DisIsCraft.exe ที่ตัวอัปเดตเก่าร้องขอ ลบ BOM จากสคริปต์ PowerShell และตัด BOM ก่อนส่งคำสั่งไปยัง PowerShell
+- อ้างอิงแนวทาง DisIsCord: ตัวอัปเดตอ่าน GitHub Release สาธารณะและตรวจ SHA256 งานเผยแพร่ Windows native ใช้ token อัตโนมัติจาก GitHub Actions แนบ EXE และ SHA256 ทั้งชื่อระบุรุ่นและชื่อเดิมสำหรับตัวอัปเดตเก่า ไม่ต้องใช้ Tauri signing secrets ใน workflow นี้
+- ผลจริง: ดาวน์โหลด EXE v1.0.1 ขนาด 18049024 ไบต์จาก GitHub ด้วยสคริปต์ที่แก้แล้วและตรวจ SHA256 ผ่าน ไม่ได้รัน EXE ที่ดาวน์โหลด บิลด์ 1.0.2 ผ่านและคัดลอกเป็น DisIsCraft-Updated.exe
+- ผลทดสอบ: core 3/3, desktop 22/22, npm.cmd run build, PowerShell updater mock ผ่าน ยังไม่ได้รัน workflow ใหม่บน GitHub หรือทดสอบการแทน EXE ผ่านหน้าต่างจริง ไม่มีการ push/tag รุ่นนี้
+- รองรับผู้ใช้ตั้งชื่อ EXE เอง ใช้ path ของโปรเซสที่กำลังเปิดตามเดิม ปรับ installer ให้ใช้ path แบบ literal ตอนตรวจ SHA256/แทนที่/คืนไฟล์ และส่งชื่อเดิมให้ตัวเปิดแอป เทสต์ Windows PowerShell เขียนทับไฟล์ทดสอบที่ชื่อมีช่องว่าง วงเล็บเหลี่ยม และอักษรไทยจริง แล้วตรวจ path สำหรับเปิดใหม่ด้วย mock launcher ผ่าน Core 3/3 (mock loopback) และ npm.cmd run build ผ่าน
+- บิลด์ native release 1.0.2 หลังแก้ชื่อไฟล์ผ่าน อัปเดต DisIsCraft-Updated.exe ในเครื่องแล้ว ยังไม่ได้เปิดใหม่ผ่าน updater จริงหรือ push/tag
+- ถอดระบบ signing/อัปเดต Tauri ที่เลิกใช้งาน: ลบปลั๊กอิน updater/process และ UI อัปเดตเก่า ล้าง capabilities/schema และ lockfiles ลบสคริปต์เผยแพร่ latest.json ของ workflow เดิม ตัวอัปเดต Windows native และ SHA256 ใช้ได้ตามเดิม งานเผยแพร่ใช้ token อัตโนมัติของ GitHub Actions
+- ผลจริง: core 3/3 (mock TCP), npm.cmd run build, native release build และสคริปต์ updater แบบ mock ผ่าน
+- cargo check --offline --manifest-path src-tauri/Cargo.toml ผ่านและสร้าง schemas ใหม่ ตรวจแล้วไม่มี updater/process permissions เก่า ไม่มี push/tag

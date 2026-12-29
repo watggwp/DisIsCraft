@@ -1,4 +1,4 @@
-# DisIsCraft 1.0.1
+# DisIsCraft 1.0.2
 
 ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
@@ -6,7 +6,7 @@
 
 ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
 
-ดาวน์โหลด **DisIsCraft-1.0.1-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
+ดาวน์โหลด **DisIsCraft-1.0.2-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
 2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
@@ -16,7 +16,7 @@
 
 ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
-## มีอะไรใหม่ใน 1.0.1
+## มีอะไรใหม่ใน 1.0.2
 
 - แสดงเหตุผลหลุดและรายละเอียดที่เซิร์ฟเวอร์แจ้ง แยกข้อผิดพลาดชั่วคราวจากเหตุผลที่ควรหยุดลอง
 - เปิดต่อใหม่รายบอท รอเพิ่ม 5–160 วินาที บวก 0–3 วินาที สูงสุด 6 ครั้ง รีเซ็ตเมื่อออนไลน์ต่อเนื่อง 60 วินาที
@@ -38,7 +38,7 @@
 
 ## รุ่น Minecraft กับรุ่นแอป
 
-เลขแอป **1.0.1** แยกจากเลขโปรโตคอล Minecraft เสมอ
+เลขแอป **1.0.2** แยกจากเลขโปรโตคอล Minecraft เสมอ
 
 | Minecraft Java | โปรโตคอล | ความสามารถใน native |
 | --- | --- | --- |
@@ -90,47 +90,23 @@ git tag -a v0.2.1 -m "DisIsCraft 0.2.1"
 git push origin v0.2.1
 ```
 
-เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน build สร้าง draft และแพ็กเกจ Tauri Windows เท่านั้น งาน native-windows สร้าง DisIsCraft.exe จากซอร์สล่าสุด งาน publish ตรวจ updater manifest/ไฟล์แนบ แล้วแนบ native EXE และเผยแพร่ Release
+เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน native-windows สร้าง Windows EXE และ checksum จากซอร์สล่าสุด งาน publish ตรวจ checksum แล้วแนบไฟล์และเผยแพร่ Release
 
 หาก job ล้มเหลว ให้เปิด log แก้ปัญหาและรันงานที่ล้มเหลวใหม่เมื่อเหมาะสม ถ้าต้องแก้โค้ดที่เผยแพร่แล้ว ให้ออกเลขเวอร์ชันใหม่แทนการย้าย tag เดิม **Run workflow** ใช้ทดลองบิลด์และรับ artifact; ไม่ทำขั้น publish ของ tag
 
 ### ตั้งค่า GitHub ครั้งแรก
 
-Repository ต้องเปิด Actions และมี repository variable `TAURI_PUBLIC_KEY` พร้อม secrets `TAURI_SIGNING_PRIVATE_KEY` และ `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (หากกุญแจมีรหัสผ่าน) Workflow ใช้ GITHUB_TOKEN ที่ GitHub ให้โดยอัตโนมัติ โดยมีสิทธิ์ contents: write
+เปิด GitHub Actions ใน repository แล้วใช้ workflow ปกติได้เลย ระบบใช้ token ที่ GitHub ออกให้ตอนเผยแพร่ จึงไม่ต้องตั้ง signing key หรือ secret เพิ่ม ผู้ใช้แอปอ่าน Release สาธารณะโดยไม่ต้องลงชื่อเข้าใช้
 
-สำหรับ repository ใหม่เท่านั้น ติดตั้ง GitHub CLI แล้วสร้างกุญแจ updater เก็บสำรองไว้นอก repository และใช้กุญแจเดิมทุก Release:
+Release ปัจจุบันเป็น Windows native portable พร้อมไฟล์ SHA256 และชื่อไฟล์คู่เดิมสำหรับแอปที่มีตัวอัปเดตรุ่นเก่า ซอร์สแอป Tauri อยู่ใน src-tauri สำหรับการบิลด์แยก
 
-```powershell
-gh auth login
-$repo = 'watggwp/DisIsCraft'
-$signingKeyPath = "$env:USERPROFILE/disiscraft-release.key"
-npm.cmd run tauri signer generate -- -w $signingKeyPath
-Get-Content -Raw $signingKeyPath | gh secret set TAURI_SIGNING_PRIVATE_KEY -R $repo
-gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R $repo
-Get-Content -Raw "$signingKeyPath.pub" | gh variable set TAURI_PUBLIC_KEY -R $repo
-```
-
-ไม่สร้างกุญแจทับของเดิมเมื่อออกเวอร์ชันใหม่ และไม่ commit private key หรือรหัสผ่าน
-
-## รุ่นเดิม Tauri และไฟล์อื่นใน Release
-
-ไฟล์ setup.exe (NSIS), DMG และ AppImage มาจาก **แอป Tauri เดิม** ไม่ใช่ UI native ใหม่ด้านบน Windows ต้องมี WebView2 ส่วน native DisIsCraft.exe ไม่ต้องใช้ ฟีเจอร์ของสองแอปไม่เท่ากัน
-
-```powershell
-npm.cmd ci
-npm.cmd run build
-cargo build --locked --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
-```
-
-Tauri มี updater ที่ใช้กุญแจและ latest.json บน Release; native Windows อัปเดตในแอปจาก DisIsCraft-<รุ่น>-Windows-x64-Native-Portable.exe และไฟล์ .sha256 คู่กันบน GitHub Release (รุ่นเก่าที่ไม่มีตัวอัปเดตต้องเปลี่ยน EXE เองหนึ่งครั้ง) การเซ็น Developer ID/notarization ของ macOS ยังไม่ได้ตั้งค่า
-
-หากต้องการ Tauri แบบรวม WebView2 Runtime ใช้ `portable/Build.ps1 -RuntimeCab "C:\Downloads\runtime-x64.cab"` หลังบิลด์ Tauri โดยดาวน์โหลด CAB จาก Microsoft ก่อน ใน Actions ต้องตั้ง variables `WEBVIEW2_FIXED_X64_URL` และ `WEBVIEW2_FIXED_X64_SHA256` ให้ตรงกับ CAB ที่ตรวจสอบแล้ว จึงจะสร้าง DisIsCraft-Portable.exe เพิ่ม
+หลังดาวน์โหลด คุณตั้งชื่อไฟล์ `.exe` ในเครื่องได้เอง เวลาอัปเดตแอปจะใช้ชื่อและตำแหน่งของไฟล์ที่กำลังเปิดอยู่
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 1.0.1: core 3 เทสต์, desktop 21 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+ผลก่อนเผยแพร่ 1.0.2: core 3 เทสต์, desktop 22 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
 
-ระบบ native ใช้ HTTPS และ checksum จาก Release เดียวกันเพื่อตรวจความครบถ้วนของไฟล์ ไม่ใช่ลายเซ็นอิสระแบบ Tauri; Release ที่ไม่มีไฟล์ .sha256 คู่กับ native EXE ยังติดตั้งผ่านตัวอัปเดตไม่ได้ ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
+ตัวอัปเดต native ดาวน์โหลดผ่าน HTTPS และตรวจไฟล์ EXE กับ SHA256 ที่แนบใน Release เดียวกัน ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
 
 เมื่อมีรุ่นใหม่ native Windows จะแสดงแถบแจ้งเตือนด้านบนทุกหน้า พร้อมปุ่ม “ดูอัปเดต” ตรวจตอนเปิดแอปและทุก 1 ชั่วโมง ปุ่ม “ไว้ภายหลัง” ซ่อนเฉพาะรุ่นนั้นจนปิดแอป โดยยังแจ้งรุ่นที่ใหม่กว่าได้ การดาวน์โหลดและติดตั้งยังต้องกดเอง
 

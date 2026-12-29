@@ -1,18 +1,20 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $stage = $env:DISISCRAFT_STAGE
 $target = $env:DISISCRAFT_TARGET
 $backup = $target + '.update-backup'
-$log = Join-Path (Split-Path $stage) 'install.log'
+$stageDirectory = [IO.Path]::GetDirectoryName($stage)
+$targetDirectory = [IO.Path]::GetDirectoryName($target)
+$log = Join-Path $stageDirectory 'install.log'
 try {
     Wait-Process -Id ([int]$env:DISISCRAFT_PID) -ErrorAction SilentlyContinue
-    $hash = (Get-Content (Join-Path (Split-Path $stage) 'expected.sha256') -Raw).Trim()
-    if ($hash -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash $stage -Algorithm SHA256).Hash -ne $hash) { throw 'SHA256 mismatch' }
-    Copy-Item -LiteralPath $target -Destination $backup -Force
+    $hash = (Get-Content -LiteralPath (Join-Path $stageDirectory 'expected.sha256') -Raw).Trim()
+    if ($hash -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash -ne $hash) { throw 'SHA256 mismatch' }
+    [IO.File]::Copy($target, $backup, $true)
     try {
-        Copy-Item -LiteralPath $stage -Destination $target -Force
-        Start-Process -FilePath $target -WorkingDirectory (Split-Path $target)
+        [IO.File]::Copy($stage, $target, $true)
+        Start-Process -FilePath $target -WorkingDirectory $targetDirectory
     } catch {
-        Copy-Item -LiteralPath $backup -Destination $target -Force
+        [IO.File]::Copy($backup, $target, $true)
         throw
     }
     Remove-Item -LiteralPath $backup -Force

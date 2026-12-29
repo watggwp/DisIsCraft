@@ -34,3 +34,34 @@ $rejected = $false
 try { & "$root/src/update_download.ps1" | Out-Null } catch { if ($_ -notmatch 'invalid asset') { throw }; $rejected = $true }
 if (!$rejected) { throw 'Untrusted URL accepted' }
 Write-Output 'PASS: script parsing, mocked release check, valid download, corrupt download rejection, URL rejection'
+
+$folder = Join-Path ([IO.Path]::GetTempPath()) ('DisIsCraft [rename test] ' + [guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($folder) | Out-Null
+$renamed = Join-Path $folder ("My Bot [1] " + [char]0x0E01 + '.exe')
+$stage = Join-Path $folder 'download.exe'
+$checksum = Join-Path $folder 'expected.sha256'
+$launchRecord = Join-Path $folder 'launched.txt'
+function Wait-Process { param($Id) }
+function Start-Process {
+    param($FilePath, $WorkingDirectory)
+    [IO.File]::WriteAllLines($launchRecord, @($FilePath, $WorkingDirectory))
+}
+try {
+    [IO.File]::WriteAllText($renamed, 'old')
+    [IO.File]::WriteAllText($stage, 'new')
+    [IO.File]::WriteAllText($checksum, (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash)
+    $env:DISISCRAFT_TARGET = $renamed
+    $env:DISISCRAFT_STAGE = $stage
+    $env:DISISCRAFT_PID = $PID
+    & "$root/src/update_install.ps1"
+    if ([IO.File]::ReadAllText($renamed) -cne 'new') { throw 'Renamed EXE was not updated' }
+    $launch = [IO.File]::ReadAllLines($launchRecord)
+    if ($launch[0] -cne $renamed -or $launch[1] -cne $folder) { throw 'Renamed EXE path did not survive restart' }
+    if ([IO.File]::Exists($renamed + '.update-backup') -or [IO.File]::Exists($stage)) { throw 'Install files were not cleaned up' }
+    Write-Output 'PASS: renamed EXE replaced and same path passed for restart (mock launch)'
+} finally {
+    foreach ($path in @($renamed, $stage, $checksum, $launchRecord, ($renamed + '.update-backup'), (Join-Path $folder 'install.log'))) {
+        [IO.File]::Delete($path)
+    }
+    [IO.Directory]::Delete($folder)
+}

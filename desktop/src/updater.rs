@@ -23,7 +23,8 @@ fn newer(tag: &str) -> bool {
 }
 fn powershell(script: &str) -> std::process::Command {
     let mut cmd = std::process::Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
+    // PowerShell treats the BOM as command text when passed through -Command.
+    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script.trim_start_matches('\u{feff}')]);
     #[cfg(windows)] {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000);
@@ -136,6 +137,11 @@ impl Updater {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn inline_powershell_command_strips_utf8_bom() {
+        let command = super::powershell("\u{feff}$ErrorActionPreference = 'Stop'");
+        assert_eq!(command.get_args().last().unwrap(), "$ErrorActionPreference = 'Stop'");
+    }
     #[test]
     fn notification_is_dismissed_only_for_that_release() {
         let mut updater = super::Updater::default();

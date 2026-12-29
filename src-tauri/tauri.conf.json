@@ -1,6 +1,6 @@
 {
   "productName": "DisIsCraft",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "app.disiscraft.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -25,16 +25,9 @@
     "targets": [
       "nsis"
     ],
-    "createUpdaterArtifacts": true,
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
     ]
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "",
-      "endpoints": []
-    }
   }
 }

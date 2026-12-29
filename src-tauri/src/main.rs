@@ -9,8 +9,6 @@ async fn status(host: String, port: u16) -> Result<serde_json::Value, String> {
 }
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![status])
         .run(tauri::generate_context!())
         .expect("เปิด DisIsCraft ไม่สำเร็จ");
