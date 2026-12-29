@@ -1,4 +1,5 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod updater;
 mod selection_ui;
 mod control;
 mod inventory_ui;
@@ -132,6 +133,7 @@ fn sidebar_nav(
 }
 
 struct Dashboard {
+    updater: updater::Updater,
     version: u16,
     last_page: Page,
     sidebar_collapsed: bool,
@@ -166,6 +168,7 @@ struct Dashboard {
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
+            updater: Default::default(),
             version: 0,
             last_page: Page::Fleet,
             sidebar_collapsed: false,
@@ -501,6 +504,8 @@ impl eframe::App for Dashboard {
     }
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.updater.tick(ctx);
+        if self.updater.notification(ctx) { self.page = Page::Version; }
         if let Some(rx) = &self.pending {
             match rx.try_recv() {
                 Ok(message) => {
@@ -919,6 +924,7 @@ impl eframe::App for Dashboard {
                                     }
                                 });
                                 ui.add_space(8.0);
+                                self.updater.ui(ui);
                                 ui.hyperlink_to(
                                     "เปิดหน้า Releases บน GitHub เพื่อตรวจสอบรุ่นใหม่",
                                     "https://github.com/watggwp/DisIsCraft/releases",

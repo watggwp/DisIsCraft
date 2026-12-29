@@ -1,10 +1,12 @@
-﻿# DisIsCraft 0.2.0
+﻿# DisIsCraft 0.3.0
 
 ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
 ## ดาวน์โหลดและเริ่มใช้งาน
 
-ดาวน์โหลด **DisIsCraft.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
+ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
+
+ดาวน์โหลด **DisIsCraft-0.3.0-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
 2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
@@ -12,9 +14,14 @@
 4. เลือกบอทหนึ่งตัวเพื่อดูแชตและเครื่องมือรายตัว กด **เปิดกระเป๋า** แล้วเลือกบอทใน dropdown คลิกซ้ายเพื่อหยิบ/วางทั้งกอง คลิกขวาเพื่อแบ่งครึ่ง/วางหนึ่งชิ้น และ Shift+คลิกเพื่อย้ายด่วน
 5. ใน **การเก็บข้อความเซิร์ฟเวอร์** เลือกบอทที่ต้องการเก็บข้อความได้หลายตัว จำกัด 1–500 ข้อความต่อตัว ค่าเริ่มต้นไม่เก็บ ปิดแล้วล้างประวัติในหน่วยความจำทันที ค่าที่เลือกบันทึกข้ามการเปิดแอป แต่ตัวข้อความไม่ได้บันทึกลงดิสก์
 
-ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native ให้ปิดแอปแล้วแทนที่ EXE ด้วยไฟล์จาก Release ใหม่ การปิดแอปจะตัดการเชื่อมต่อบอท
+ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
-## มีอะไรใหม่ใน 0.2.0
+## มีอะไรใหม่ใน 0.3.0
+
+- อัปเดต native Windows จากในแอป พร้อมแจ้งเตือนทุกหน้าและตรวจซ้ำทุกชั่วโมง
+- ชื่อแพ็กเกจ Release ระบุรุ่น, OS, สถาปัตยกรรม, native/Tauri และวิธีติดตั้ง
+
+ฟีเจอร์เดิมจาก 0.2.0:
 
 - โลโก้ D แบบ voxel และไอคอน EXE/หน้าต่างใหม่
 - แดชบอร์ดแบบ 3 ธีมเทศกาล พร้อมปีใหม่ คริสต์มาส และซันเซ็ต
@@ -25,7 +32,7 @@
 
 ## รุ่น Minecraft กับรุ่นแอป
 
-เลขแอป **0.2.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
+เลขแอป **0.3.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
 
 | Minecraft Java | โปรโตคอล | ความสามารถใน native |
 | --- | --- | --- |
@@ -109,10 +116,14 @@ npm.cmd run build
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml --features custom-protocol
 ```
 
-Tauri มี updater ที่ใช้กุญแจและ latest.json บน Release; native อัปเดตด้วยการดาวน์โหลด EXE ใหม่ การเซ็น Developer ID/notarization ของ macOS ยังไม่ได้ตั้งค่า
+Tauri มี updater ที่ใช้กุญแจและ latest.json บน Release; native Windows อัปเดตในแอปจาก DisIsCraft-<รุ่น>-Windows-x64-Native-Portable.exe และไฟล์ .sha256 คู่กันบน GitHub Release (รุ่นเก่าที่ไม่มีตัวอัปเดตต้องเปลี่ยน EXE เองหนึ่งครั้ง) การเซ็น Developer ID/notarization ของ macOS ยังไม่ได้ตั้งค่า
 
 หากต้องการ Tauri แบบรวม WebView2 Runtime ใช้ `portable/Build.ps1 -RuntimeCab "C:\Downloads\runtime-x64.cab"` หลังบิลด์ Tauri โดยดาวน์โหลด CAB จาก Microsoft ก่อน ใน Actions ต้องตั้ง variables `WEBVIEW2_FIXED_X64_URL` และ `WEBVIEW2_FIXED_X64_SHA256` ให้ตรงกับ CAB ที่ตรวจสอบแล้ว จึงจะสร้าง DisIsCraft-Portable.exe เพิ่ม
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 0.2.0: core 3 เทสต์, desktop 10 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+ผลก่อนเผยแพร่ 0.3.0: core 3 เทสต์, desktop 12 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+
+ระบบ native ใช้ HTTPS และ checksum จาก Release เดียวกันเพื่อตรวจความครบถ้วนของไฟล์ ไม่ใช่ลายเซ็นอิสระแบบ Tauri; Release ที่ไม่มีไฟล์ .sha256 คู่กับ native EXE ยังติดตั้งผ่านตัวอัปเดตไม่ได้ ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
+
+เมื่อมีรุ่นใหม่ native Windows จะแสดงแถบแจ้งเตือนด้านบนทุกหน้า พร้อมปุ่ม “ดูอัปเดต” ตรวจตอนเปิดแอปและทุก 1 ชั่วโมง ปุ่ม “ไว้ภายหลัง” ซ่อนเฉพาะรุ่นนั้นจนปิดแอป โดยยังแจ้งรุ่นที่ใหม่กว่าได้ การดาวน์โหลดและติดตั้งยังต้องกดเอง

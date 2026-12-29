@@ -105,3 +105,23 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - ผลจริงหลัง bump: core 3/3, desktop 10/10, npm.cmd run build และ native release build --locked ผ่าน เครือข่ายในเทสต์เป็น mock; ยังไม่ได้ทดสอบกระเป๋าบนเซิร์ฟเวอร์จริง
 - เลิกเก็บ EXE ที่รากใน Git ให้รับไฟล์บิลด์จาก Release (ไฟล์ในเครื่องยังอยู่); บิลด์ใหม่เก็บเป็น DisIsCraft-Updated.exe เพราะ DisIsCraft.exe เปิดใช้งานอยู่ ไม่หยุดบอทอัตโนมัติ
 - ตรวจ GitHub พบ v0.1.0 เผยแพร่แล้วและ workflow ล่าสุดสำเร็จ เตรียม push main และ tag v0.2.0 โดยผู้ใช้อนุญาตในแชตนี้
+
+## อัปเดต native จากในแอป (2026-12-29)
+- ศึกษา updater ของ D:\DisIsCord\DisIsCord แล้วเพิ่มระบบ native Windows: ตรวจ GitHub Release เมื่อเปิด/กดตรวจเอง ดาวน์โหลดเบื้องหลัง ตรวจ SHA256 แสดง release notes และให้ยืนยันปิดบอทก่อนแทนที่ EXE/เปิดใหม่ มี backup และพยายามคืนไฟล์เดิมเมื่อแทนที่หรือเปิดใหม่ล้มเหลว
+- workflow แนบ DisIsCraft.exe.sha256 คู่กับ EXE; ใช้ HTTPS/checksum ไม่ใช่ลายเซ็นแยกแบบ Tauri ไม่เปลี่ยนเลขแอปหรือโปรโตคอล
+- ผลจริง: core tests 3/3, desktop tests 11/11 ผ่านนอก sandbox หลัง sandbox จำกัด mock loopback; npm.cmd run build และ native release build --locked ผ่าน สร้าง DisIsCraft-Updated.exe แล้ว ไม่แทนที่ DisIsCraft.exe ที่ผู้ใช้อาจเปิดอยู่
+- ผล mock updater: parse PowerShell, ตรวจ release, ดาวน์โหลดไฟล์ถูกต้อง, ปฏิเสธ SHA256 ผิดและ URL นอก repository ผ่าน เครือข่ายในเทสต์เป็น mock ไม่ใช่ Minecraft หรือ GitHub download จริง ยังไม่ได้ทดลองวงจรติดตั้ง/เปิดใหม่หรือ UI ด้วยสายตา
+- Release รุ่นเก่าที่ไม่มี checksum ยังติดตั้งในแอปไม่ได้ ต้องรับรุ่นที่มี updater ครั้งแรกด้วยการเปลี่ยน EXE เอง ไม่มี push/tag/เผยแพร่
+
+## แจ้งเตือนรุ่นใหม่ในแอป (2026-12-29)
+- ตรวจอัปเดตตอนเปิดและทุก 1 ชั่วโมง แสดงแถบแจ้งเตือนด้านบนทุกหน้าเมื่อพบรุ่นใหม่ พร้อมปุ่มดูอัปเดตที่พาไปหน้ารุ่นและอัปเดต ไม่ดาวน์โหลด/ติดตั้งหรือปิดบอทเอง
+- ปุ่มไว้ภายหลังซ่อนแจ้งเตือนเฉพาะรุ่นนั้นจนปิดแอป รุ่นใหม่กว่ายังแจ้งได้ ไม่ตรวจอัตโนมัติซ้อนงานดาวน์โหลดหรือขณะรอติดตั้ง และเก็บข้อมูลรุ่นที่พบไว้เมื่อการตรวจครั้งถัดไปล้มเหลว
+- ผลจริง: core 3/3 และ desktop 12/12 ผ่าน (เครือข่ายเป็น mock), npm.cmd run build และ native release build --locked ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว ไม่แทนที่ไฟล์แอปที่กำลังใช้งาน
+- เทสต์การแจ้งเตือนใช้ข้อมูล release จำลอง ยืนยันการแสดง/ซ่อนรายรุ่น ยังไม่ได้ตรวจแถบแจ้งเตือนบนหน้าต่างจริงหรือรอครบชั่วโมงกับ GitHub จริง ไม่เปลี่ยนรุ่น/โปรโตคอล ไม่ push/tag/เผยแพร่
+
+## Release 0.3.0 — updater และชื่อแพ็กเกจชัดเจน (2026-12-29)
+- ผู้ใช้สั่ง push เพื่อทดสอบ พร้อมเปลี่ยนเวอร์ชันและชื่อไฟล์ให้บอก OS/วิธีติดตั้ง จึงเพิ่มเวอร์ชันแอปทุก manifest/lockfile เป็น 0.3.0 ไม่เปลี่ยนโปรโตคอล Minecraft
+- เพิ่มระบบอัปเดต/แจ้งเตือน native ที่ทำไว้ในรอบก่อนเข้า Release; native EXE ใช้ชื่อ DisIsCraft-0.3.0-Windows-x64-Native-Portable.exe พร้อม .sha256; Tauri แยก Windows Setup, Linux Portable.AppImage, macOS Installer.dmg และ Update.app.tar.gz รวมถึงไฟล์ .sig ชื่อคู่กัน
+- publish เปลี่ยนชื่อ assets และ URL ใน latest.json ก่อนตรวจความครบถ้วนและเผยแพร่ มีคู่มือเลือกไฟล์/วิธีติดตั้งใน Release notes; native updater ใช้ชื่อไฟล์ตามเวอร์ชันใหม่
+- ผลจริงก่อน push: core 3/3, desktop 12/12, frontend build ผ่าน; เทสต์ naming/manifest 2/2 และ PowerShell updater ผ่าน เครือข่ายทดสอบเป็น mock ยังไม่ได้ยืนยันติดตั้ง/เปิดใหม่จาก Release จริง รุ่น 0.2.0 ที่บิลด์ในเครื่องใช้ชื่อ asset เก่า จึงอาจต้องเปลี่ยน EXE เองครั้งนี้
+- native release build --locked รุ่น 0.3.0 ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว ไม่ปิดแอป/บอทที่ผู้ใช้กำลังใช้งาน
