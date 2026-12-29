@@ -15,6 +15,7 @@ for (const variant of ["fresh", "corrupt", "renamed"]) test(`publish uses releas
   writeFileSync(join(dir, 'DisIsCraft.exe.sha256'), corrupt ? '0'.repeat(64) : createHash('sha256').update(bytes).digest('hex'));
   writeFileSync(join(dir, '.github/release-notes.md'), 'Windows release notes');
   const manifest = {version: '1.0.0', platforms: {'windows-x86_64': {signature: 'mock-signature', url: 'https://github.com/watggwp/DisIsCraft/releases/download/v1.0.0/DisIsCraft_1.0.0_x64-setup.exe'}}};
+  manifest.platforms['windows-x86_64-nsis'] = {...manifest.platforms['windows-x86_64']};
   const release = {id: 123, tag_name: 'v1.0.0', draft: true, assets: [
     {id: 1, name: 'latest.json'}, {id: 2, name: 'DisIsCraft_1.0.0_x64-setup.exe'}, {id: 3, name: 'DisIsCraft_1.0.0_x64-setup.exe.sig'},
   ]};
@@ -53,6 +54,7 @@ for (const variant of ["fresh", "corrupt", "renamed"]) test(`publish uses releas
       await run(); assert.equal(release.draft, false);
       assert.equal(release.body, 'Windows release notes');
       assert.equal(uploadedManifest.platforms['windows-x86_64'].url, 'https://github.com/watggwp/DisIsCraft/releases/download/v1.0.0/DisIsCraft-1.0.0-Windows-x64-Tauri-Setup.exe');
+      assert.deepEqual(uploadedManifest.platforms['windows-x86_64-nsis'], uploadedManifest.platforms['windows-x86_64']);
       assert.ok(release.assets.some(a => a.name === 'DisIsCraft-1.0.0-Windows-x64-Native-Portable.exe.sha256'));
       assert.ok(release.assets.every(a => a.name === 'latest.json' || a.name.includes('Windows-x64')));
       assert.equal(JSON.parse(readFileSync(join(dir, 'latest.json'))).version, '1.0.0');

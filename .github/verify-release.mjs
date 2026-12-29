@@ -12,14 +12,17 @@ const expected = readFileSync('DisIsCraft.exe.sha256', 'utf8').trim()
 const actual = createHash('sha256').update(readFileSync('DisIsCraft.exe')).digest('hex')
 if (!/^[a-fA-F0-9]{64}$/.test(expected) || actual !== expected.toLowerCase()) throw Error('Native checksum mismatch')
 const platforms = manifest.platforms
-if (Object.keys(platforms).some(key => key !== 'windows-x86_64')) throw Error('Only Windows updates are enabled')
-for (const [key, suffix] of Object.entries({'windows-x86_64': '.exe'})) {
-  const entry = platforms[key]
+const requiredPlatform = 'windows-x86_64'
+const allowedPlatforms = new Set([requiredPlatform, 'windows-x86_64-nsis'])
+if (!Object.hasOwn(platforms, requiredPlatform)) throw Error('Missing Windows x64 update')
+const installer = 'DisIsCraft-' + manifest.version + '-Windows-x64-Tauri-Setup.exe'
+for (const [key, entry] of Object.entries(platforms)) {
+  if (!allowedPlatforms.has(key)) throw Error('Unexpected updater platform: ' + key)
   if (!entry?.signature?.trim()) throw Error('Missing signed update for ' + key)
   const url = new URL(entry.url)
   const prefix = '/' + process.env.GITHUB_REPOSITORY + '/releases/download/' + tag + '/'
   if (url.origin !== 'https://github.com' || !url.pathname.startsWith(prefix)) throw Error('Invalid update URL for ' + key)
   const file = decodeURIComponent(url.pathname.slice(prefix.length))
-  if (!file.endsWith(suffix) || !names.has(file) || !names.has(file + '.sig')) throw Error('Missing release asset for ' + key)
+  if (file !== installer || !names.has(file) || !names.has(file + '.sig')) throw Error('Missing signed Windows installer for ' + key)
 }
 writeFileSync('latest.json', JSON.stringify(manifest, null, 2))

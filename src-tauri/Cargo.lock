@@ -576,11 +576,11 @@ dependencies = [
 
 [[package]]
 name = "disiscraft"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "disiscraft-desktop"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "disiscraft",
  "serde_json",

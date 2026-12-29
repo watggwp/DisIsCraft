@@ -1,4 +1,4 @@
-# DisIsCraft 1.0.0
+# DisIsCraft 1.0.1
 
 ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
@@ -6,7 +6,7 @@
 
 ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
 
-ดาวน์โหลด **DisIsCraft-1.0.0-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
+ดาวน์โหลด **DisIsCraft-1.0.1-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
 2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
@@ -16,7 +16,7 @@
 
 ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
-## มีอะไรใหม่ใน 1.0.0
+## มีอะไรใหม่ใน 1.0.1
 
 - แสดงเหตุผลหลุดและรายละเอียดที่เซิร์ฟเวอร์แจ้ง แยกข้อผิดพลาดชั่วคราวจากเหตุผลที่ควรหยุดลอง
 - เปิดต่อใหม่รายบอท รอเพิ่ม 5–160 วินาที บวก 0–3 วินาที สูงสุด 6 ครั้ง รีเซ็ตเมื่อออนไลน์ต่อเนื่อง 60 วินาที
@@ -38,7 +38,7 @@
 
 ## รุ่น Minecraft กับรุ่นแอป
 
-เลขแอป **1.0.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
+เลขแอป **1.0.1** แยกจากเลขโปรโตคอล Minecraft เสมอ
 
 | Minecraft Java | โปรโตคอล | ความสามารถใน native |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ Tauri มี updater ที่ใช้กุญแจและ latest.json บ�
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 1.0.0: core 3 เทสต์, desktop 21 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+ผลก่อนเผยแพร่ 1.0.1: core 3 เทสต์, desktop 21 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
 
 ระบบ native ใช้ HTTPS และ checksum จาก Release เดียวกันเพื่อตรวจความครบถ้วนของไฟล์ ไม่ใช่ลายเซ็นอิสระแบบ Tauri; Release ที่ไม่มีไฟล์ .sha256 คู่กับ native EXE ยังติดตั้งผ่านตัวอัปเดตไม่ได้ ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
 
