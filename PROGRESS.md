@@ -125,3 +125,4 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - publish เปลี่ยนชื่อ assets และ URL ใน latest.json ก่อนตรวจความครบถ้วนและเผยแพร่ มีคู่มือเลือกไฟล์/วิธีติดตั้งใน Release notes; native updater ใช้ชื่อไฟล์ตามเวอร์ชันใหม่
 - ผลจริงก่อน push: core 3/3, desktop 12/12, frontend build ผ่าน; เทสต์ naming/manifest 2/2 และ PowerShell updater ผ่าน เครือข่ายทดสอบเป็น mock ยังไม่ได้ยืนยันติดตั้ง/เปิดใหม่จาก Release จริง รุ่น 0.2.0 ที่บิลด์ในเครื่องใช้ชื่อ asset เก่า จึงอาจต้องเปลี่ยน EXE เองครั้งนี้
 - native release build --locked รุ่น 0.3.0 ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว ไม่ปิดแอป/บอทที่ผู้ใช้กำลังใช้งาน
+- Push สำเร็จ: main commit 00edb7b และ tag v0.3.0 ไป origin แล้ว GitHub Actions run 52538224337 เริ่ม native-windows และ Tauri Windows; Linux/macOS ยังเข้าคิว ณ เวลาตรวจ ยังไม่ยืนยันการเผยแพร่/ดาวน์โหลดจริง (workflow รุ่นก่อนใช้เวลารวมประมาณ 18 นาที)
