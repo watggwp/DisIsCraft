@@ -102,6 +102,8 @@ impl Behavior for Reporter {
 }
 
 pub struct Session {
+    pub version: u16,
+    selected: tokio::sync::watch::Receiver<u16>,
     reconnect: bool,
     attempts: u8,
     retry_at: Option<std::time::Instant>,
@@ -126,6 +128,13 @@ pub struct Session {
 
 impl Session {
     pub fn manual(&mut self, ui: &mut egui::Ui) {
+        if *self.selected.borrow() == 774 {
+            ui.label(format!(
+                "{} · 1.21.11 รองรับการเข้าเกมและคงการเชื่อมต่อ",
+                self.player
+            ));
+            return;
+        }
         use crate::control::{Action, Input};
         ui.heading(&self.player);
         ui.label(&self.address);
@@ -186,6 +195,13 @@ impl Session {
         ui.label(&self.feedback);
     }
     pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool) {
+        if *self.selected.borrow() == 774 {
+            ui.label(format!(
+                "{} · เครื่องมือในเกมรองรับ 26.4 และ 26.4.1",
+                self.player
+            ));
+            return;
+        }
         ui.heading(format!("{} · {}", self.player, self.address));
         if self.metric() != 1 {
             ui.label("รอบอทเข้าเกม");
@@ -258,7 +274,8 @@ impl Session {
     pub fn status(&self) -> &str {
         &self.status
     }
-    pub fn saved(address: String, player: String) -> Self {
+    pub fn saved(address: String, player: String, version: u16) -> Self {
+        let (_, selected) = tokio::sync::watch::channel(version);
         let (input, _) = mpsc::sync_channel(8);
         let (combat, _) = tokio::sync::watch::channel((false, true));
         let (_, bag) = tokio::sync::watch::channel(Vec::new());
@@ -267,6 +284,8 @@ impl Session {
         let (_, readings) = tokio::sync::watch::channel(None);
         Self {
             address,
+            version,
+            selected,
             player,
             events,
             bag,
@@ -299,6 +318,7 @@ impl Session {
         ui: egui::Context,
         address: String,
         player: String,
+        version: u16,
     ) -> Result<Self, String> {
         if player.is_empty()
             || player.len() > 16
@@ -310,7 +330,9 @@ impl Session {
         }
         let target = address.parse().map_err(|e| format!("ที่อยู่ไม่ถูกต้อง: {e}"))?;
         let account = Account::offline(&player).map_err(|e| e.to_string())?;
-        let client = Client::new(target, GameVersion::V26_4_1, account);
+        let (active, selected) = tokio::sync::watch::channel(version);
+        let endpoint = address.clone();
+        let name = player.clone();
         let (input, manual) = mpsc::sync_channel(8);
         let (combat, rules) = tokio::sync::watch::channel((false, true));
         let (inventory, bag) = tokio::sync::watch::channel(Vec::new());
@@ -328,17 +350,65 @@ impl Session {
                 driver: crate::control::Driver::new(manual),
                 ui: ui.clone(),
             };
-            let reason = match client
-                .run_until(&mut reporter, async {
-                    let _ = cancel.await;
+            let mut chosen = version;
+            let work = async {
+                if chosen == 0 {
+                    let mut options = ghast_client::status::StatusOptions::default();
+                    options.ping = false;
+                    options.timeout = std::time::Duration::from_secs(5);
+                    chosen = match ghast_client::status::status_with(
+                        &target,
+                        &ghast_client::connect::Connector::new(),
+                        &options,
+                    )
+                    .await
+                    {
+                        Ok(s) => match s.protocol {
+                            Some(p @ (774 | 778 | 779)) => p as u16,
+                            Some(p) => {
+                                return format!("Auto พบโปรโตคอล {p} ที่ยังไม่รองรับ กรุณาเลือกรุ่นด้วยตัวเอง")
+                            }
+                            None => 779,
+                        },
+                        Err(_) => 779,
+                    };
+                }
+                active.send_replace(chosen);
+                if chosen != 774 {
+                    let client = Client::new(
+                        target,
+                        if chosen == 778 {
+                            GameVersion::V26_4
+                        } else {
+                            GameVersion::V26_4_1
+                        },
+                        account,
+                    );
+                    let reason = match client.run(&mut reporter).await {
+                        Ok(SessionEnd::Shutdown) => "หยุดแล้ว".into(),
+                        Ok(SessionEnd::Kicked { reason, .. }) => reason,
+                        Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
+                        Err(error) => error.to_string(),
+                    };
+                    if version != 0 || !crate::legacy::requires_774(&reason) {
+                        return reason;
+                    }
+                    reporter.report("เซิร์ฟเวอร์ระบุ 1.21.11 กำลังเชื่อมต่อใหม่…".into());
+                    active.send_replace(774);
+                }
+                let events = reporter.events.clone();
+                let repaint = ui.clone();
+                match crate::legacy::run(&endpoint, &name, move || {
+                    let _ = events.send("เข้าเกมแล้ว".into());
+                    repaint.request_repaint();
                 })
                 .await
-            {
-                Ok(SessionEnd::Shutdown) => "หยุดแล้ว".into(),
-                Ok(SessionEnd::Kicked { reason, .. }) => reason,
-                Ok(end) => format!("จบการเชื่อมต่อ: {end:?}"),
-                Err(error) => error.to_string(),
+                {
+                    Err(e) => e.to_string(),
+                    Ok(()) => "สิ้นสุดการเชื่อมต่อ".into(),
+                }
             };
+            let reason = tokio::select! { _=cancel=>"หยุดแล้ว".into(), reason=work=>reason };
             reporter.report(reason);
             drop(reporter);
             ui.request_repaint();
@@ -346,6 +416,8 @@ impl Session {
         Ok(Self {
             player,
             address,
+            version,
+            selected,
             readings,
             restart: false,
             reconnect: false,
@@ -411,6 +483,7 @@ impl Session {
             ctx.clone(),
             self.address.clone(),
             self.player.clone(),
+            self.version,
         ) {
             Ok(mut session) => {
                 session.reconnect = self.reconnect;
@@ -450,6 +523,7 @@ impl Session {
         let finished = self.ended;
         ui.horizontal_wrapped(|ui| {
             ui.strong(&self.player);
+            ui.label(crate::legacy::label(*self.selected.borrow()));
             if ui.checkbox(&mut self.reconnect, "ต่อใหม่เมื่อหลุด").changed()
             {
                 self.attempts = 0;
@@ -540,8 +614,14 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let session =
-            Session::connect(&runtime, egui::Context::default(), address, "Bot".into()).unwrap();
+        let session = Session::connect(
+            &runtime,
+            egui::Context::default(),
+            address,
+            "Bot".into(),
+            779,
+        )
+        .unwrap();
         let result = session.events.recv_timeout(Duration::from_secs(8)).unwrap();
         assert!(result.contains("mock refusal"), "{result}");
         server.join().unwrap();

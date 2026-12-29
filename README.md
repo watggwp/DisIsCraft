@@ -2,7 +2,9 @@
 
 ## Windows native (egui)
 
-เปิด `DisIsCraft.exe` เพื่อเช็กสถานะเซิร์ฟเวอร์โดยตรง หรือใช้ `DisIsCraft.cmd` เพื่อรันจากซอร์สด้วย Cargo ตัว native ใช้ OpenGL และไม่ต้องมี WebView2 บิลด์ด้วย `cargo build --locked --release --manifest-path desktop/Cargo.toml` ไฟล์ผลลัพธ์อยู่ที่ `desktop/target/release/disiscraft-native.exe` ใน Actions ให้เลือก artifact `DisIsCraft-native-windows-x64` สำหรับเซิร์ฟเวอร์ Java 26.4.1 ที่เปิด offline-mode ให้กรอกที่อยู่ พอร์ต และชื่อ แล้วกด **เริ่มบอท** เพิ่มบอทได้ด้วยชื่ออื่นในหน้าต่างเดียว กด **หยุด** ที่แถวของบอทเพื่อปิดเซสชัน การลงชื่อเข้าใช้ Microsoft ยังไม่พร้อม
+เปิด `DisIsCraft.exe` เพื่อเช็กสถานะเซิร์ฟเวอร์โดยตรง หรือใช้ `DisIsCraft.cmd` เพื่อรันจากซอร์สด้วย Cargo ตัว native ใช้ OpenGL และไม่ต้องมี WebView2 บิลด์ด้วย `cargo build --locked --release --manifest-path desktop/Cargo.toml` ไฟล์ผลลัพธ์อยู่ที่ `desktop/target/release/disiscraft-native.exe` ใน Actions ให้เลือก artifact `DisIsCraft-native-windows-x64` สำหรับเซิร์ฟเวอร์ Java ที่เปิด offline-mode ให้กรอกที่อยู่ พอร์ต และชื่อ แล้วกด **เริ่มบอท** เพิ่มบอทได้ด้วยชื่ออื่นในหน้าต่างเดียว กด **หยุด** ที่แถวของบอทเพื่อปิดเซสชัน การลงชื่อเข้าใช้ Microsoft ยังไม่พร้อม
+
+ในหน้า **เพิ่มบอท → รุ่น Minecraft** เลือก Auto, 1.21.11, 26.4 หรือ 26.4.1 ได้ Auto อ่านเลขโปรโตคอลจาก Status และหากการเชื่อมต่อ 26.4.x ถูกปฏิเสธพร้อมข้อความขอ 1.21.11 จะลองรุ่นนั้นอีกหนึ่งครั้ง เลือก 1.21.11 เองได้เพื่อข้ามการตรวจ Status โหมด 1.21.11 รองรับการล็อกอินและคงเซสชัน ส่วนเครื่องมือควบคุมในเกม กระเป๋า และคำสั่งอัตโนมัติใช้กับ 26.4.x
 
 ## รุ่นเดิม Tauri (WebView2)
 

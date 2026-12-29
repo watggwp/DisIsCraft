@@ -1,5 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod control;
+mod legacy;
 mod mobile;
 mod operations;
 mod session;
@@ -61,6 +62,7 @@ fn navigation(ui: &mut egui::Ui, page: &mut Page) {
     }
 }
 struct Dashboard {
+    version: u16,
     last_page: Page,
     motion: bool,
     transition: std::time::Instant,
@@ -87,6 +89,7 @@ struct Dashboard {
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
+            version: 0,
             last_page: Page::Fleet,
             motion: true,
             transition: std::time::Instant::now(),
@@ -123,6 +126,12 @@ impl eframe::App for Dashboard {
             "operations",
             serde_json::json!([self.ops.jobs, self.ops.entries]).to_string(),
         );
+        let versions: Vec<_> = self
+            .sessions
+            .iter()
+            .map(|s| (&s.address, &s.player, s.version))
+            .collect();
+        storage.set_string("profile_versions", serde_json::json!(versions).to_string());
         let profiles: Vec<_> = self
             .sessions
             .iter()
@@ -216,7 +225,7 @@ impl eframe::App for Dashboard {
                         theme::MINT,
                         egui::RichText::new("DisIsCraft").size(26.0).strong(),
                     );
-                    ui.small(format!("Minecraft Java {}", disiscraft::version::GAME));
+                    ui.small("Minecraft Java · หลายรุ่น");
                     egui::ScrollArea::vertical()
                         .id_salt("side-menu")
                         .max_height((ui.available_height() - 46.0).max(80.0))
@@ -224,11 +233,7 @@ impl eframe::App for Dashboard {
                             navigation(ui, &mut self.page);
                         });
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                        ui.small(format!(
-                            "รุ่น {}   /   Protocol {}",
-                            env!("CARGO_PKG_VERSION"),
-                            disiscraft::version::PROTOCOL
-                        ));
+                        ui.small(format!("DisIsCraft {}", env!("CARGO_PKG_VERSION")));
                     });
                 });
         }
@@ -295,9 +300,8 @@ impl eframe::App for Dashboard {
                     if self.page == Page::Version {
                         ui.heading("รุ่นและอัปเดต");
                         ui.label(format!(
-                            "DisIsCraft {} · Minecraft Java {}",
-                            env!("CARGO_PKG_VERSION"),
-                            disiscraft::version::GAME
+                            "DisIsCraft {} · Minecraft Java 1.21.11 / 26.4 / 26.4.1",
+                            env!("CARGO_PKG_VERSION")
                         ));
                         ui.hyperlink_to(
                             "เปิดหน้า Releases บน GitHub",
@@ -474,6 +478,13 @@ impl eframe::App for Dashboard {
                     theme::card().show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         ui.heading("เชื่อมต่อเซิร์ฟเวอร์");
+                        egui::ComboBox::from_label("รุ่น Minecraft")
+                            .selected_text(legacy::label(self.version))
+                            .show_ui(ui, |ui| {
+                                for id in [0, 774, 778, 779] {
+                                    ui.selectable_value(&mut self.version, id, legacy::label(id));
+                                }
+                            });
                         ui.label("ที่อยู่เซิร์ฟเวอร์");
                         ui.add(
                             egui::TextEdit::singleline(&mut self.host)
@@ -572,6 +583,7 @@ impl eframe::App for Dashboard {
                                         ctx.clone(),
                                         address,
                                         player.into(),
+                                        self.version,
                                     ) {
                                         Ok(session) => {
                                             self.login_error.clear();
@@ -654,8 +666,19 @@ fn main() -> eframe::Result<()> {
                 app.scene = scene.min(theme::SCENES.len() - 1);
                 app.weather = weather.min(theme::WEATHER.len() - 1);
                 app.auto = auto;
+                let versions = cc
+                    .storage
+                    .and_then(|s| s.get_string("profile_versions"))
+                    .and_then(|v| serde_json::from_str::<Vec<(String, String, u16)>>(&v).ok())
+                    .unwrap_or_default();
                 for (address, player) in profiles {
-                    let mut s = session::Session::saved(address, player);
+                    let mode = versions
+                        .iter()
+                        .find(|(a, p, _)| a == &address && p == &player)
+                        .map(|v| v.2)
+                        .filter(|v| matches!(v, 0 | 774 | 778 | 779))
+                        .unwrap_or(0);
+                    let mut s = session::Session::saved(address, player, mode);
                     if auto {
                         s.start(&app.runtime, &cc.egui_ctx);
                     }

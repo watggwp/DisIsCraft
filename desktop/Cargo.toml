@@ -12,3 +12,5 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 axum = { version = "0.8", default-features = false, features = ["http1","tokio","json"] }
 uuid = { version = "1", features = ["v4"] }
 ghast-inventory = { version = "=0.9.4", default-features = false, features = ["v26_4"] }
+flate2 = "1"
+md-5 = "0.10"
