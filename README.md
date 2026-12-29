@@ -1,4 +1,4 @@
-﻿# DisIsCraft 0.3.0
+# DisIsCraft 0.3.1
 
 ตัวจัดการบอท Minecraft Java สำหรับ Windows x64 พร้อมแดชบอร์ดธีมเทศกาล
 
@@ -6,7 +6,7 @@
 
 ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
 
-ดาวน์โหลด **DisIsCraft-0.3.0-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
+ดาวน์โหลด **DisIsCraft-0.3.1-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
 2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
@@ -16,7 +16,7 @@
 
 ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
-## มีอะไรใหม่ใน 0.3.0
+## มีอะไรใหม่ใน 0.3.1
 
 - อัปเดต native Windows จากในแอป พร้อมแจ้งเตือนทุกหน้าและตรวจซ้ำทุกชั่วโมง
 - ชื่อแพ็กเกจ Release ระบุรุ่น, OS, สถาปัตยกรรม, native/Tauri และวิธีติดตั้ง
@@ -32,7 +32,7 @@
 
 ## รุ่น Minecraft กับรุ่นแอป
 
-เลขแอป **0.3.0** แยกจากเลขโปรโตคอล Minecraft เสมอ
+เลขแอป **0.3.1** แยกจากเลขโปรโตคอล Minecraft เสมอ
 
 | Minecraft Java | โปรโตคอล | ความสามารถใน native |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ git tag -a v0.2.1 -m "DisIsCraft 0.2.1"
 git push origin v0.2.1
 ```
 
-เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน build สร้าง draft และแพ็กเกจ Tauri สามระบบ งาน native-windows สร้าง DisIsCraft.exe จากซอร์สล่าสุด งาน publish ตรวจ updater manifest/ไฟล์แนบ แล้วแนบ native EXE และเผยแพร่ Release
+เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน build สร้าง draft และแพ็กเกจ Tauri Windows เท่านั้น งาน native-windows สร้าง DisIsCraft.exe จากซอร์สล่าสุด งาน publish ตรวจ updater manifest/ไฟล์แนบ แล้วแนบ native EXE และเผยแพร่ Release
 
 หาก job ล้มเหลว ให้เปิด log แก้ปัญหาและรันงานที่ล้มเหลวใหม่เมื่อเหมาะสม ถ้าต้องแก้โค้ดที่เผยแพร่แล้ว ให้ออกเลขเวอร์ชันใหม่แทนการย้าย tag เดิม **Run workflow** ใช้ทดลองบิลด์และรับ artifact; ไม่ทำขั้น publish ของ tag
 
@@ -122,8 +122,11 @@ Tauri มี updater ที่ใช้กุญแจและ latest.json บ�
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 0.3.0: core 3 เทสต์, desktop 12 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+ผลก่อนเผยแพร่ 0.3.1: core 3 เทสต์, desktop 12 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
 
 ระบบ native ใช้ HTTPS และ checksum จาก Release เดียวกันเพื่อตรวจความครบถ้วนของไฟล์ ไม่ใช่ลายเซ็นอิสระแบบ Tauri; Release ที่ไม่มีไฟล์ .sha256 คู่กับ native EXE ยังติดตั้งผ่านตัวอัปเดตไม่ได้ ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
 
 เมื่อมีรุ่นใหม่ native Windows จะแสดงแถบแจ้งเตือนด้านบนทุกหน้า พร้อมปุ่ม “ดูอัปเดต” ตรวจตอนเปิดแอปและทุก 1 ชั่วโมง ปุ่ม “ไว้ภายหลัง” ซ่อนเฉพาะรุ่นนั้นจนปิดแอป โดยยังแจ้งรุ่นที่ใหม่กว่าได้ การดาวน์โหลดและติดตั้งยังต้องกดเอง
+
+
+รุ่นนี้บิลด์และเผยแพร่เฉพาะ Windows EXE เท่านั้น หยุดบิลด์ Linux/macOS เพิ่มปุ่มย่อ/แสดงบอทแยกรายเซิร์ฟเวอร์และจำสถานะข้ามเปิดแอป

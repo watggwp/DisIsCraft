@@ -137,6 +137,7 @@ struct Dashboard {
     version: u16,
     last_page: Page,
     sidebar_collapsed: bool,
+    collapsed_servers: std::collections::BTreeSet<String>,
     started_at: std::time::Instant,
     motion: bool,
     transition: std::time::Instant,
@@ -172,6 +173,7 @@ impl Dashboard {
             version: 0,
             last_page: Page::Fleet,
             sidebar_collapsed: false,
+            collapsed_servers: Default::default(),
             started_at: std::time::Instant::now(),
             motion: true,
             transition: std::time::Instant::now(),
@@ -475,6 +477,7 @@ impl Dashboard {
 impl eframe::App for Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string("festive_design_v3", "1".into());
+        storage.set_string("collapsed_servers", serde_json::json!(self.collapsed_servers).to_string());
         let chat: Vec<_> = self.sessions.iter().map(|s| (&s.address,&s.player,s.keep_chat,s.chat_limit)).collect();
         storage.set_string("chat_retention",serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
@@ -1347,6 +1350,7 @@ impl eframe::App for Dashboard {
                                     } else {
                                         pal.border
                                     };
+                                    let mut collapsed = self.collapsed_servers.contains(&address);
                                     let srv_resp = egui::Frame::new()
                                         .fill(theme::alpha(pal.surface, 238))
                                         .stroke(egui::Stroke::new(1.2_f32, card_border))
@@ -1355,6 +1359,11 @@ impl eframe::App for Dashboard {
                                         .show(ui, |ui| {
                                             ui.set_min_width(ui.available_width());
                                             ui.horizontal_wrapped(|ui| {
+                                                if ui.small_button(if collapsed { "▶ แสดงบอท" } else { "▼ ย่อ" })
+                                                    .on_hover_text("ย่อ/ขยายรายชื่อบอทของเซิร์ฟเวอร์นี้")
+                                                    .clicked() {
+                                                    collapsed = !collapsed;
+                                                }
                                                 theme::status_dot(
                                                     ui,
                                                     if online > 0 { pal.mint } else { pal.muted },
@@ -1429,6 +1438,7 @@ impl eframe::App for Dashboard {
                                                     },
                                                 );
                                             });
+                                            if collapsed { return; }
                                             ui.add_space(6.0);
                                             self.sessions.retain_mut(|s| {
                                                 if s.address != address {
@@ -1459,6 +1469,11 @@ impl eframe::App for Dashboard {
                                             });
                                         })
                                         .response;
+                                    if collapsed {
+                                        self.collapsed_servers.insert(address.clone());
+                                    } else {
+                                        self.collapsed_servers.remove(&address);
+                                    }
                                     if snowy {
                                         theme::paint_card_snow_cap(
                                             ui.painter(),
@@ -1559,6 +1574,10 @@ fn main() -> eframe::Result<()> {
                 .enable_all()
                 .build()?;
             let mut app = Dashboard::new(runtime);
+            app.collapsed_servers = cc.storage
+                .and_then(|s| s.get_string("collapsed_servers"))
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default();
             if let Some((scene, weather, auto, profiles)) = cc
                 .storage
                 .and_then(|s| s.get_string("fleet_settings"))

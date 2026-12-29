@@ -126,3 +126,15 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - ผลจริงก่อน push: core 3/3, desktop 12/12, frontend build ผ่าน; เทสต์ naming/manifest 2/2 และ PowerShell updater ผ่าน เครือข่ายทดสอบเป็น mock ยังไม่ได้ยืนยันติดตั้ง/เปิดใหม่จาก Release จริง รุ่น 0.2.0 ที่บิลด์ในเครื่องใช้ชื่อ asset เก่า จึงอาจต้องเปลี่ยน EXE เองครั้งนี้
 - native release build --locked รุ่น 0.3.0 ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว ไม่ปิดแอป/บอทที่ผู้ใช้กำลังใช้งาน
 - Push สำเร็จ: main commit 00edb7b และ tag v0.3.0 ไป origin แล้ว GitHub Actions run 52538224337 เริ่ม native-windows และ Tauri Windows; Linux/macOS ยังเข้าคิว ณ เวลาตรวจ ยังไม่ยืนยันการเผยแพร่/ดาวน์โหลดจริง (workflow รุ่นก่อนใช้เวลารวมประมาณ 18 นาที)
+
+## ย่อ/ขยายรายชื่อบอทรายเซิร์ฟเวอร์ (2026-12-29)
+- แดชบอร์ดเพิ่มปุ่มย่อ/แสดงบอทบนหัวการ์ดแต่ละเซิร์ฟเวอร์ ย่อแล้วซ่อนรายชื่อและแถวบอท เหลือหัวเซิร์ฟเวอร์ จำนวนออนไลน์ และปุ่มเริ่ม/หยุดทั้งหมด สถานะแยกตาม address รวมพอร์ตและบันทึกข้ามเปิดแอปใน collapsed_servers
+- การย่อไม่หยุดเซสชันบอท ไม่เปลี่ยนโปรโตคอลหรือเลขแอป และไม่แตะ tag v0.3.0 ที่ push แล้ว
+- ผลจริง: core 3/3 และ desktop 12/12 ผ่าน (เครือข่ายเป็น mock), native release build --locked ผ่านและอัปเดต DisIsCraft-Updated.exe ไม่แทนที่แอปที่ผู้ใช้เปิดอยู่ ยังไม่ได้ตรวจปุ่มในหน้าต่างจริง ไม่ push/tag/เผยแพร่การเปลี่ยนแปลงนี้
+
+## Windows EXE เท่านั้น — 0.3.1 (2026-12-29)
+- ผู้ใช้สั่งหยุด Linux/macOS และบิลด์ Windows EXE ให้เร็ว ตัด matrix/งาน Linux/macOS ออกทั้งหมด ทั้ง build/native/publish ใช้ Windows runner ตรวจ manifest เฉพาะ windows-x86_64 ไม่ต้องรอไฟล์ DMG/AppImage
+- สาเหตุ workflow v0.3.0 ไม่ผ่านจริง: macOS runner ไม่รับงาน (annotation: The job was not acquired by Runner of type hosted even after multiple attempts; capacity constraints macOS arm64) ขณะที่ Windows ทั้งสองงานและ Linux ผ่านแล้ว ทำให้ publish ถูก skip
+- เพิ่มเวอร์ชันแอป/lockfiles เป็น 0.3.1 รวมปุ่มย่อ/แสดงรายชื่อบอทที่ทำไว้ อัปเดต Release notes ให้แสดงเฉพาะ Windows EXE ไม่เปลี่ยนโปรโตคอล Minecraft
+- ผลจริง: core 3/3, desktop 12/12, npm.cmd run build, naming/Windows-only manifest 2/2 และ PowerShell updater ผ่าน การทดสอบเครือข่ายเป็น mock ยังไม่ได้ยืนยันติดตั้งจาก Release จริง
+- native release build --locked 0.3.1 ผ่าน อัปเดต DisIsCraft-Updated.exe แล้ว เตรียม push main และ tag v0.3.1 ตามคำสั่งให้บิลด์ใหม่เฉพาะ Windows

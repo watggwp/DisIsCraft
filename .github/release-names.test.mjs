@@ -35,14 +35,11 @@ test('release verifier accepts renamed manifest and rejects missing native check
   const assets = [];
   for (const [key, original] of Object.entries({
     'windows-x86_64': 'DisIsCraft_0.3.0_x64-setup.exe',
-    'linux-x86_64': 'DisIsCraft_0.3.0_amd64.AppImage',
-    'darwin-aarch64': 'DisIsCraft_universal.app.tar.gz',
   })) {
     const name = releaseName(original, '0.3.0');
     assets.push({name}, {name: name + '.sig'});
     platforms[key] = {signature: 'mock-signature', url: prefix + name};
   }
-  assets.push({name: releaseName('DisIsCraft_0.3.0_universal.dmg', '0.3.0')});
   assets.push({name: releaseName('DisIsCraft.exe', '0.3.0')});
   assets.push({name: releaseName('DisIsCraft.exe.sha256', '0.3.0')});
   const bytes = Buffer.from('mock executable');
