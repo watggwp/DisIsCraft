@@ -188,9 +188,18 @@ impl BackupUi {
             ctx.request_repaint();
         });
     }
-    pub fn ui(&mut self, ui: &mut eframe::egui::Ui, sessions: &mut Vec<Session>) {
-        ui.heading("สำรอง / นำเข้าโปรไฟล์บอท");
-        ui.label("นำเข้าแบบเพิ่มรายการ ข้ามชื่อบอทที่มีอยู่ในเซิร์ฟเวอร์เดียวกัน ไม่เริ่มเชื่อมต่อเอง");
+    pub fn ui(
+        &mut self,
+        ui: &mut eframe::egui::Ui,
+        sessions: &mut Vec<Session>,
+        p: &crate::theme::Palette,
+    ) {
+        crate::theme::section(ui, crate::theme::NavIcon::Clean, "สำรองและนำเข้าโปรไฟล์", p);
+        crate::theme::hint(
+            ui,
+            "นำเข้าเฉพาะชื่อที่ยังไม่มีในเซิร์ฟเวอร์นั้น บอทจะยังไม่เชื่อมต่อจนกว่าจะสั่งเริ่ม",
+            p,
+        );
         if let Some(rx) = &self.pending {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(200));
@@ -219,8 +228,9 @@ impl BackupUi {
                 &mut self.secrets,
                 "รวม/อนุญาตนำเข้ารหัสผ่าน (ไฟล์ JSON ไม่เข้ารหัส)",
             );
-            ui.horizontal(|ui| {
-                if ui.button("สำรองเป็นไฟล์…").clicked() {
+            ui.horizontal_wrapped(|ui| {
+                if crate::theme::primary_button(ui, "สำรองเป็นไฟล์…", p).clicked()
+                {
                     self.begin(Some(encode(sessions, self.secrets)), ui.ctx())
                 }
                 if ui.button("นำเข้าจากไฟล์…").clicked() {
@@ -228,7 +238,9 @@ impl BackupUi {
                 }
             });
         });
-        ui.label(&self.message);
+        if !self.message.is_empty() {
+            ui.label(&self.message);
+        }
         if let Some(profiles) = &self.imported {
             let duplicate = profiles
                 .iter()

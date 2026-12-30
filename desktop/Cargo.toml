@@ -1,6 +1,6 @@
 [package]
 name = "disiscraft-native"
-version = "1.1.0"
+version = "2.0.0"
 edition = "2021"
 
 [dependencies]
@@ -13,6 +13,8 @@ axum = { version = "0.8", default-features = false, features = ["http1","tokio",
 uuid = { version = "1", features = ["v4"] }
 ghast-inventory = { version = "=0.9.4", default-features = false, features = ["v26_2", "v26_4"] }
 flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 md-5 = "0.10"
 
 [target.'cfg(windows)'.build-dependencies]

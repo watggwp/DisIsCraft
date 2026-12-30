@@ -36,7 +36,7 @@ impl Resources {
             .cpu_percent
             .map(|v| format!("{v:.1}%"))
             .unwrap_or_else(|| "—".into());
-        format!("RAM แอป {ram} · CPU แอป {cpu}")
+        format!("RAM  {ram}    CPU  {cpu}")
     }
 }
 fn cpu_usage(ticks: u64, elapsed: f64, cores: u32) -> f64 {

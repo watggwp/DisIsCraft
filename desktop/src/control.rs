@@ -1,10 +1,15 @@
-use ghast_client::{Buttons, ClickRefused, Controls, TickContext};
+use crate::server_menu::{Choice, Screen, UseReport};
+use ghast_client::{Button, Buttons, ClickRefused, Controls, PressOutcome, TickContext};
 use ghast_inventory::{Click, ClickError};
 use std::{collections::VecDeque, sync::mpsc};
 
 pub enum Action {
     Move(Controls),
     Use,
+    MenuUse { slot: u8, item: i32 },
+    Answer(Choice),
+    ConfirmCommand(bool),
+    LeftClick,
     Slot(u8),
     Click(i16, bool),
     InvClick(Click),
@@ -15,13 +20,16 @@ pub enum Action {
 
 pub enum Input {
     Run(Vec<Action>),
-    Queue(Vec<Action>),
+    Queue(u64, Vec<Action>),
     Stop,
 }
 
 pub struct Driver {
     pub rx: mpsc::Receiver<Input>,
-    queue: VecDeque<Action>,
+    queue: VecDeque<(Option<u64>, Action)>,
+    pub screen: Screen,
+    pub report: UseReport,
+    original_pitch: Option<f32>,
     remaining: u16,
     retry_wait: u8,
 }
@@ -31,12 +39,17 @@ impl Driver {
         Self {
             rx,
             queue: VecDeque::new(),
+            screen: Screen::default(),
+            report: UseReport::default(),
+            original_pitch: None,
             remaining: 0,
             retry_wait: 0,
         }
     }
 
     pub fn tick(&mut self, ctx: &mut TickContext<'_>) {
+        let changed = self.screen.observe(ctx, false);
+        self.report.update(ctx.tick(), changed, &mut self.screen);
         while let Ok(input) = self.rx.try_recv() {
             match input {
                 Input::Stop => {
@@ -58,10 +71,11 @@ impl Driver {
                         left: false,
                         right: false,
                     });
-                    self.queue.extend(actions);
+                    self.queue.extend(actions.into_iter().map(|a| (None, a)));
                 }
-                Input::Queue(actions) => {
-                    self.queue.extend(actions);
+                Input::Queue(generation, actions) => {
+                    self.queue
+                        .extend(actions.into_iter().map(|a| (Some(generation), a)));
                 }
             }
         }
@@ -76,35 +90,123 @@ impl Driver {
             }
             return;
         }
-        match self.queue.pop_front() {
-            Some(Action::Move(c)) => {
+        if let Some(pitch) = self.original_pitch {
+            if self.retry_wait == 0 && ctx.dialog().is_none() && !ctx.inventory().gui_open() {
+                if (ctx.pose().pitch - pitch).abs() < 0.5 {
+                    self.original_pitch = None;
+                } else {
+                    ctx.set_aim(ctx.pose().yaw, pitch);
+                    if (ctx.planned_look().1 - ctx.pose().pitch).abs() < 0.01 {
+                        self.original_pitch = None;
+                    }
+                }
+            }
+        }
+        let Some((screen, action)) = self.queue.pop_front() else {
+            return;
+        };
+        if screen.is_some_and(|generation| generation != self.screen.generation) {
+            self.retry_wait = 0;
+            return;
+        }
+        if ctx.dialog().is_some()
+            && !matches!(
+                action,
+                Action::Answer(_) | Action::ConfirmCommand(_) | Action::Chat(_) | Action::Wait(_)
+            )
+        {
+            self.screen.notify("กรุณาเลือกหรือปิดเมนูเซิร์ฟเวอร์ก่อน");
+            return;
+        }
+        match action {
+            Action::Answer(choice) => self.screen.answer(ctx, choice),
+            Action::ConfirmCommand(confirm) => self.screen.confirm_command(ctx, confirm),
+            Action::Move(c) => {
                 ctx.set_controls(c);
                 self.remaining = 5;
             }
-            Some(Action::Use) => {
-                ctx.set_buttons(Buttons {
-                    left: false,
-                    right: true,
-                });
-                self.remaining = 1;
+            action @ (Action::Use | Action::MenuUse { .. } | Action::LeftClick) => {
+                // Ghast routes mouse input to an open GUI. Only dismiss the player's
+                // implicit inventory, never a server menu or a stack on the cursor.
+                let inv = ctx.inventory();
+                if inv.window().is_some()
+                    || inv.cursor().is_some()
+                    || (1..=4).any(|slot| inv.slot(slot).is_some())
+                {
+                    self.retry_wait = 0;
+                    self.screen.notify("ยังใช้มือไม่ได้ · ตรวจหน้าต่างและของที่ติดเมาส์");
+                    return;
+                }
+                if let Action::MenuUse { slot, item } = action {
+                    if inv.selected() != slot || inv.held().map(|stack| stack.id()) != Some(item) {
+                        self.retry_wait = 0;
+                        self.screen.notify("ของในมือเปลี่ยนไปแล้ว · เลือกเข็มทิศอีกครั้ง");
+                        return;
+                    }
+                }
+                if inv.pending()
+                    || inv.resyncing()
+                    || (inv.inventory_open() && ctx.close_window().is_err())
+                {
+                    if self.retry_wait < 40 {
+                        self.retry_wait += 1;
+                        self.queue.push_front((screen, action));
+                    } else {
+                        self.retry_wait = 0;
+                        self.screen.notify("กระเป๋ายังไม่พร้อม · ลองอีกครั้ง");
+                    }
+                    return;
+                }
+                // A menu compass should use the item in air, not open a door,
+                // interact with an NPC or place a torch from the other hand.
+                if matches!(action, Action::MenuUse { .. })
+                    && matches!(
+                        ctx.press_preview(Button::Right),
+                        PressOutcome::Entity(_) | PressOutcome::Block(_)
+                    )
+                {
+                    if self.retry_wait >= 20 || ctx.pose().pitch <= -89.0 {
+                        self.screen.notify("มีสิ่งกีดขวาง · ขยับบอทไปที่โล่งแล้วลองอีกครั้ง");
+                        self.retry_wait = 0;
+                        return;
+                    }
+                    self.original_pitch.get_or_insert(ctx.pose().pitch);
+                    ctx.set_aim(ctx.pose().yaw, -90.0);
+                    self.screen.notify("กำลังเล็งที่ว่างเพื่อใช้เข็มทิศ");
+                    self.retry_wait += 1;
+                    self.queue.push_front((screen, action));
+                    return;
+                }
+                self.retry_wait = 0;
+                if matches!(action, Action::LeftClick) {
+                    ctx.press(ghast_client::Button::Left);
+                } else {
+                    ctx.set_buttons(Buttons {
+                        left: false,
+                        right: true,
+                    });
+                    self.report.pressed = true;
+                    self.remaining = 1;
+                }
             }
-            Some(Action::Click(slot, right)) => {
-                self.execute_click(ctx, Click::Pickup { slot, right });
+            Action::Click(slot, right) => {
+                self.execute_click(ctx, screen, Click::Pickup { slot, right })
             }
-            Some(Action::InvClick(click)) => {
-                self.execute_click(ctx, click);
+            Action::InvClick(click) => self.execute_click(ctx, screen, click),
+            Action::Slot(n) => ctx.select_slot(n),
+            Action::Chat(text) => ctx.chat(text),
+            Action::Wait(ticks) => self.remaining = ticks,
+            Action::Close => {
+                if ctx.close_window().is_err() {
+                    self.screen.notify("ยังปิดไม่ได้ · รอการซิงค์แล้วลองอีกครั้ง");
+                } else {
+                    self.screen.observe(ctx, true);
+                }
             }
-            Some(Action::Slot(n)) => ctx.select_slot(n),
-            Some(Action::Chat(text)) => ctx.chat(text),
-            Some(Action::Wait(ticks)) => self.remaining = ticks,
-            Some(Action::Close) => {
-                let _ = ctx.close_window();
-            }
-            None => {}
         }
     }
 
-    fn execute_click(&mut self, ctx: &mut TickContext<'_>, click: Click) {
+    fn execute_click(&mut self, ctx: &mut TickContext<'_>, screen: Option<u64>, click: Click) {
         let (slot, _, _) = click.wire();
         if slot >= 0 && (slot as usize) >= ctx.inventory().slot_count() {
             self.retry_wait = 0;
@@ -113,7 +215,7 @@ impl Driver {
         if !ctx.inventory().gui_open() {
             if self.retry_wait < 40 && ctx.open_inventory().is_ok() {
                 self.retry_wait += 1;
-                self.queue.push_front(Action::InvClick(click));
+                self.queue.push_front((screen, Action::InvClick(click)));
                 return;
             }
             self.retry_wait = 0;
@@ -122,15 +224,23 @@ impl Driver {
         match ctx.can_click() {
             Ok(()) => {
                 self.retry_wait = 0;
-                let _ = ctx.click(click);
+                if ctx.click(click).is_err() {
+                    self.screen.notify("เลือกช่องนี้ไม่ได้ · ลองอีกครั้ง");
+                } else if self.screen.window.is_some() {
+                    self.screen.notify("ส่งคลิกในเมนูแล้ว");
+                }
             }
-            Err(ClickRefused::Inventory(
-                ClickError::Pending | ClickError::Resyncing | ClickError::SameTick,
-            )) if self.retry_wait < 40 => {
+            Err(
+                ClickRefused::Turning
+                | ClickRefused::Inventory(
+                    ClickError::Pending | ClickError::Resyncing | ClickError::SameTick,
+                ),
+            ) if self.retry_wait < 40 => {
                 self.retry_wait += 1;
-                self.queue.push_front(Action::InvClick(click));
+                self.queue.push_front((screen, Action::InvClick(click)));
             }
             Err(_) => {
+                self.screen.notify("คลิกไม่ได้ · ตรวจสถานะกระเป๋าแล้วลองอีกครั้ง");
                 self.retry_wait = 0;
             }
         }

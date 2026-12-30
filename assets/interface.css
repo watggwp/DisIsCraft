@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c121d;
+  --panel: #171c28;
+  --line: #293343;
+  --text: #eef6f6;
+  --muted: #a4b4ca;
+  --accent: #63e8c1;
+  --danger: #ff929f;
+  --gold: #ffc366;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 "Leelawadee UI", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+.wrap { width: min(100% - 32px, 46rem); margin: 0 auto; padding: 1.5rem 0 4rem }
+header, .brand, .actions, .heading, .name-row { display: flex; align-items: center; gap: .75rem }
+header, .heading { justify-content: space-between; flex-wrap: wrap }
+header { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line) }
+.badge {
+  width: 2.6rem; height: 2.6rem; display: grid; place-items: center;
+  border-radius: .8rem; background: #1d383a; color: var(--accent); font-weight: 800; font-size: 1.5rem;
+}
+h1, h2, p { margin: 0 }
+.brand strong { font: 600 1.35rem/1.15 "Segoe UI", sans-serif; letter-spacing: -.03em }
+h1 { font-size: 1.45rem }
+h2 { font-size: 1.07rem }
+.sub, .meta, small, label, #status, .empty { color: var(--muted); font-size: .9rem }
+.panel, article {
+  margin-top: .85rem; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 1rem; padding: clamp(1rem, 3vw, 1.4rem);
+}
+form { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap }
+label { flex: 1 1 13rem; display: grid; gap: .4rem; min-width: 0 }
+button, input {
+  font: inherit; border-radius: .6rem; min-height: 46px;
+  border: 1px solid #3b4657; padding: .6rem .95rem;
+}
+input { width: 100%; min-width: 0; background: var(--bg); color: var(--text); font-size: 1rem }
+input::placeholder { color: #94a5bd }
+button { background: var(--accent); color: #07231d; font-weight: 600; cursor: pointer }
+button:hover { filter: brightness(1.08) }
+button:active { filter: brightness(.9) }
+button:disabled { cursor: default; opacity: .52 }
+button:focus-visible, input:focus { outline: 2px solid var(--accent); outline-offset: 3px }
+.btn-stop { border-color: #734351; background: #30202e; color: var(--danger) }
+.quiet { color: var(--text); background: #232c3b }
+.meta, article, [role=log], [role=alert] { overflow-wrap: anywhere }
+[role=alert], #status.error { color: var(--danger) }
+@media (max-width: 32rem) {
+  form button, .actions { width: 100% }
+  .actions button { flex: 1 }
+  .wrap { padding-top: 1rem }
+}

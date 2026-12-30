@@ -1,100 +1,294 @@
 use super::*;
 
 impl Dashboard {
-    pub(crate) fn bot_dropdowns(&mut self, ui: &mut egui::Ui, all: bool) {
-        let servers: std::collections::BTreeSet<_> = self.sessions.iter().map(|s| s.address.clone()).collect();
-        if self.control_server.as_ref().is_some_and(|a| !servers.contains(a)) { self.control_server = None; }
-        if self.selected_bot.as_ref().is_some_and(|(a,p)| !self.sessions.iter().any(|s| &s.address==a && &s.player==p) || self.control_server.as_ref().is_some_and(|server| server!=a)) { self.selected_bot=None; }
-        ui.horizontal_wrapped(|ui| {
-            ui.label("เซิร์ฟเวอร์");
-            egui::ComboBox::from_id_salt("server-filter").selected_text(self.control_server.as_deref().unwrap_or("ทุกเซิร์ฟเวอร์")).show_ui(ui, |ui| {
-                if ui.selectable_value(&mut self.control_server, None, "ทุกเซิร์ฟเวอร์").changed() { self.selected_bot=None; }
-                for a in servers {
-                    if ui.selectable_value(&mut self.control_server, Some(a.clone()), a).changed() { self.selected_bot=None; }
-                }
-            });
-            ui.label("บอท");
-            egui::ComboBox::from_id_salt("bot-filter").selected_text(self.selected_bot.as_ref().map(|(_,p)|p.as_str()).unwrap_or(if all {"ทั้งหมด"} else {"เลือกบอท"})).show_ui(ui, |ui| {
-                if all { ui.selectable_value(&mut self.selected_bot,None,"ทั้งหมดในเซิร์ฟเวอร์ที่เลือก"); }
-                for s in self.sessions.iter().filter(|s| self.control_server.as_ref().is_none_or(|a|a==&s.address)) {
-                    ui.selectable_value(&mut self.selected_bot,Some((s.address.clone(),s.player.clone())),format!("{} · {}",s.player,s.address));
-                }
-            });
-        });
-    }
-
-    pub(crate) fn selected_indices(&self) -> Vec<usize> {
-        self.sessions.iter().enumerate().filter(|(_,s)| self.control_server.as_ref().is_none_or(|a| a==&s.address) && self.selected_bot.as_ref().is_none_or(|(a,p)|a==&s.address && p==&s.player)).map(|(i,_)|i).collect()
-    }
-
-    pub(crate) fn compact_manual(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, pal: &theme::Palette) {
-        theme::page_header(ui,NavIcon::Manual,"ควบคุมบอท","เลือกเซิร์ฟเวอร์และบอท หรือสั่งพร้อมกันทั้งหมดในกลุ่มที่เลือก",pal);
-        self.bot_dropdowns(ui,true);
-        let targets=self.selected_indices();
-        ui.label(format!("เลือก {} ตัว", targets.len()));
-        ui.horizontal_wrapped(|ui| {
-            if ui.button("เริ่มที่เลือก").clicked() { for &i in &targets { self.sessions[i].start(&self.runtime,ctx); } }
-            if ui.button("หยุดที่เลือก").clicked() { for &i in &targets { self.sessions[i].stop(); } }
-            if ui.button("เปิดกระเป๋า").clicked() { self.page=Page::Inventory; }
-        });
-        ui.horizontal_wrapped(|ui| {
-            ui.label("ข้อความถึงบอทที่เลือก");
-            ui.text_edit_singleline(&mut self.broadcast_chat);
-            if ui.add_enabled(!targets.is_empty() && !self.broadcast_chat.trim().is_empty(),egui::Button::new("ส่งข้อความ")).clicked() {
-                let msg=std::mem::take(&mut self.broadcast_chat);
-                let sent=targets.iter().filter(|&&i|self.sessions[i].send_chat(&msg).is_ok()).count();
-                self.notify(format!("ส่งข้อความสำเร็จ {sent}/{} ตัว",targets.len()));
-            }
-        });
-        ui.collapsing("การเก็บข้อความเซิร์ฟเวอร์",|ui| {
-            ui.label("เก็บในหน่วยความจำเฉพาะบอทที่ติ๊กไว้ ปิดแล้วล้างข้อความเดิมทันที");
+    pub(crate) fn bot_dropdowns(&mut self, ui: &mut egui::Ui, all: bool, p: &theme::Palette) {
+        let servers: std::collections::BTreeSet<_> =
+            self.sessions.iter().map(|s| s.address.clone()).collect();
+        if self
+            .control_server
+            .as_ref()
+            .is_some_and(|a| !servers.contains(a))
+        {
+            self.control_server = None;
+        }
+        if self.selected_bot.as_ref().is_some_and(|(a, p)| {
+            !self
+                .sessions
+                .iter()
+                .any(|s| &s.address == a && &s.player == p)
+                || self
+                    .control_server
+                    .as_ref()
+                    .is_some_and(|server| server != a)
+        }) {
+            self.selected_bot = None;
+        }
+        theme::card(p).inner_margin(10).show(ui, |ui| {
+            let width = ui.available_width();
+            ui.set_min_width(width);
+            let narrow = width < 520.;
+            let field = if narrow {
+                width - 88.
+            } else {
+                ((width - 242.) / 2.).clamp(130., 260.)
+            };
+            ui.spacing_mut().interact_size.y = 31.;
             ui.horizontal_wrapped(|ui| {
-                for (label,keep) in [("เก็บของกลุ่มที่เลือก",true),("ไม่เก็บของกลุ่มที่เลือก",false)] {
-                    if ui.button(label).clicked() { for &i in &targets {self.sessions[i].keep_chat=keep; self.sessions[i].trim_chat();} }
-                }
-                ui.menu_button("เลือกบอทที่จะเก็บข้อความ",|ui| {
-                    egui::ScrollArea::vertical().max_height(260.0).show(ui,|ui| {
-                        for s in &mut self.sessions {
-                            ui.push_id((&s.address,&s.player),|ui| {
-                                ui.checkbox(&mut s.keep_chat,format!("{} · {}",s.player,s.address));
-                                if s.keep_chat { ui.add(egui::DragValue::new(&mut s.chat_limit).range(1..=500).suffix(" ข้อความ")); }
-                            });
-                            s.trim_chat();
+                ui.label(RichText::new("เซิร์ฟเวอร์").color(p.muted).size(13.));
+                egui::ComboBox::from_id_salt("server-filter")
+                    .width(field)
+                    .truncate()
+                    .selected_text(self.control_server.as_deref().unwrap_or("ทุกเซิร์ฟเวอร์"))
+                    .show_ui(ui, |ui| {
+                        ui.set_max_width(field);
+                        if ui
+                            .selectable_value(&mut self.control_server, None, "ทุกเซิร์ฟเวอร์")
+                            .changed()
+                        {
+                            self.selected_bot = None;
+                        }
+                        for a in servers {
+                            if ui
+                                .selectable_value(&mut self.control_server, Some(a.clone()), a)
+                                .changed()
+                            {
+                                self.selected_bot = None;
+                            }
                         }
                     });
-                });
+                if narrow {
+                    ui.end_row();
+                }
+                ui.label(RichText::new("บอท").color(p.muted).size(13.));
+                egui::ComboBox::from_id_salt("bot-filter")
+                    .width(field)
+                    .truncate()
+                    .selected_text(
+                        self.selected_bot
+                            .as_ref()
+                            .map(|(_, p)| p.as_str())
+                            .unwrap_or(if all {
+                                "ทั้งหมด"
+                            } else {
+                                "เลือกบอท"
+                            }),
+                    )
+                    .show_ui(ui, |ui| {
+                        ui.set_max_width(field.max(205.));
+                        if all {
+                            ui.selectable_value(
+                                &mut self.selected_bot,
+                                None,
+                                "ทั้งหมดในเซิร์ฟเวอร์ที่เลือก",
+                            );
+                        }
+                        for s in self.sessions.iter().filter(|s| {
+                            self.control_server.as_ref().is_none_or(|a| a == &s.address)
+                        }) {
+                            ui.selectable_value(
+                                &mut self.selected_bot,
+                                Some((s.address.clone(), s.player.clone())),
+                                format!("{} · {}", s.player, s.address),
+                            );
+                        }
+                    });
+                let label = if self.page == Page::Manual {
+                    "เปิดกระเป๋า"
+                } else {
+                    "ควบคุมบอท"
+                };
+                if ui.button(label).clicked() {
+                    self.page = if self.page == Page::Manual {
+                        Page::Inventory
+                    } else {
+                        Page::Manual
+                    };
+                }
             });
         });
-        if let Some((a,p))=&self.selected_bot {
-            if let Some(s)=self.sessions.iter_mut().find(|s| &s.address==a && &s.player==p) { theme::card(pal).show(ui,|ui|s.manual(ui,pal)); }
-        } else {
+    }
+    pub(crate) fn selected_indices(&self) -> Vec<usize> {
+        self.sessions
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                self.control_server.as_ref().is_none_or(|a| a == &s.address)
+                    && self
+                        .selected_bot
+                        .as_ref()
+                        .is_none_or(|(a, p)| a == &s.address && p == &s.player)
+            })
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    pub(crate) fn compact_manual(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        pal: &theme::Palette,
+    ) {
+        if self.sessions.is_empty() {
+            self.no_bots(ui, pal);
+            return;
+        }
+
+        self.bot_dropdowns(ui, true, pal);
+        let targets = self.selected_indices();
+        let online = targets
+            .iter()
+            .filter(|&&i| self.sessions[i].metric() == 1)
+            .count();
+        theme::card(pal).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                for (label,cmd) in [("เดินหน้า","forward"),("ถอย","back"),("ซ้าย","left"),("ขวา","right"),("กระโดด","jump"),("ใช้ของ","use"),("หยุดเคลื่อนไหว","stop")] {
-                    if ui.button(label).clicked() {
-                        let sent=targets.iter().filter(|&&i| self.sessions[i].control_action(cmd)).count();
-                        self.notify(format!("ส่งคำสั่งสำเร็จ {sent}/{} ตัว (ต้องออนไลน์และรองรับการควบคุม)",targets.len()));
+                ui.strong(format!("เลือก {} ตัว", targets.len()));
+                theme::pill(
+                    ui,
+                    format!("ออนไลน์ {online}"),
+                    pal.mint,
+                    pal.surface_alt,
+                    None,
+                );
+                if theme::primary_button(ui, "เริ่มที่เลือก", pal).clicked()
+                {
+                    for &i in &targets {
+                        self.sessions[i].start(&self.runtime, ctx);
+                    }
+                }
+                if theme::danger_button(ui, "หยุดที่เลือก", pal).clicked() {
+                    for &i in &targets {
+                        self.sessions[i].stop();
                     }
                 }
             });
-            ui.label("เลือกบอทหนึ่งตัวเพื่อดูแชต ชุดคำสั่ง และกระเป๋าของตัวนั้น");
+            if self.selected_bot.is_none() {
+                ui.separator();
+                theme::section(ui, NavIcon::Manual, "ควบคุมกลุ่ม", pal);
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.broadcast_chat)
+                            .margin(egui::Margin::symmetric(10, 8))
+                            .hint_text(RichText::new("ข้อความถึงกลุ่มที่เลือก").color(pal.muted))
+                            .desired_width((ui.available_width() - 136.).max(120.)),
+                    );
+                    if ui
+                        .add_enabled(
+                            online > 0 && !self.broadcast_chat.trim().is_empty(),
+                            egui::Button::new("ส่งข้อความ"),
+                        )
+                        .clicked()
+                    {
+                        let msg = std::mem::take(&mut self.broadcast_chat);
+                        let sent = targets
+                            .iter()
+                            .filter(|&&i| self.sessions[i].send_chat(&msg).is_ok())
+                            .count();
+                        self.notify(format!("ส่งข้อความสำเร็จ {sent}/{} ตัว", targets.len()));
+                    }
+                });
+                ui.add_enabled_ui(online > 0, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (label, cmd) in [
+                            ("เดินหน้า", "forward"),
+                            ("ถอย", "back"),
+                            ("ซ้าย", "left"),
+                            ("ขวา", "right"),
+                            ("กระโดด", "jump"),
+                            ("ใช้ของ", "use"),
+                            ("หยุดเคลื่อนไหว", "stop"),
+                        ] {
+                            if ui.button(label).clicked() {
+                                let sent = targets
+                                    .iter()
+                                    .filter(|&&i| self.sessions[i].control_action(cmd))
+                                    .count();
+                                self.notify(format!(
+                                    "ส่งคำสั่งสำเร็จ {sent}/{} ตัว (ต้องออนไลน์และรองรับการควบคุม)",
+                                    targets.len()
+                                ));
+                            }
+                        }
+                    });
+                });
+                theme::hint(ui, "เลือกบอทหนึ่งตัวเพื่อดูแชต ล็อกอิน และใช้ชุดคำสั่ง", pal);
+            }
+            ui.collapsing(
+                "การเก็บข้อความเซิร์ฟเวอร์",
+                |ui| {
+                    ui.label("เก็บในหน่วยความจำเฉพาะบอทที่ติ๊กไว้ ปิดแล้วล้างข้อความเดิมทันที");
+                    ui.horizontal_wrapped(|ui| {
+                        for (label, keep) in [("เก็บของกลุ่มที่เลือก", true), ("ไม่เก็บของกลุ่มที่เลือก", false)]
+                        {
+                            if ui.button(label).clicked() {
+                                for &i in &targets {
+                                    self.sessions[i].keep_chat = keep;
+                                    self.sessions[i].trim_chat();
+                                }
+                            }
+                        }
+                        ui.menu_button(
+                            "เลือกบอทที่จะเก็บข้อความ",
+                            |ui| {
+                                egui::ScrollArea::vertical()
+                                    .max_height(260.0)
+                                    .show(ui, |ui| {
+                                        for s in &mut self.sessions {
+                                            ui.push_id((&s.address, &s.player), |ui| {
+                                                ui.checkbox(
+                                                    &mut s.keep_chat,
+                                                    format!("{} · {}", s.player, s.address),
+                                                );
+                                                if s.keep_chat {
+                                                    ui.add(
+                                                        egui::DragValue::new(&mut s.chat_limit)
+                                                            .range(1..=500)
+                                                            .suffix(" ข้อความ"),
+                                                    );
+                                                }
+                                            });
+                                            s.trim_chat();
+                                        }
+                                    });
+                            },
+                        );
+                    });
+                },
+            );
+        });
+        if self.selected_bot.is_some() {
+            if let Some(&i) = targets.first() {
+                let s = &mut self.sessions[i];
+                ui.push_id((s.address.clone(), s.player.clone()), |ui| {
+                    theme::card(pal).show(ui, |ui| {
+                        ui.set_min_width(ui.available_width());
+                        s.manual(ui, pal);
+                    });
+                });
+            }
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn same_name_on_different_servers_is_scoped_correctly() {
-        let rt=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        let mut d=Dashboard::new(rt);
-        d.sessions=vec![session::Session::saved("one:25565".into(),"Bot".into(),779),session::Session::saved("two:25565".into(),"Bot".into(),779)];
-        assert_eq!(d.selected_indices(),vec![0,1]);
-        d.control_server=Some("two:25565".into());
-        assert_eq!(d.selected_indices(),vec![1]);
-        d.selected_bot=Some(("one:25565".into(),"Bot".into()));
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let mut d = Dashboard::new(rt);
+        d.sessions = vec![
+            session::Session::saved("one:25565".into(), "Bot".into(), 779),
+            session::Session::saved("two:25565".into(), "Bot".into(), 779),
+        ];
+        assert_eq!(d.selected_indices(), vec![0, 1]);
+        d.control_server = Some("two:25565".into());
+        assert_eq!(d.selected_indices(), vec![1]);
+        d.selected_bot = Some(("one:25565".into(), "Bot".into()));
         assert!(d.selected_indices().is_empty());
-        d.control_server=None;
-        assert_eq!(d.selected_indices(),vec![0]);
+        d.control_server = None;
+        assert_eq!(d.selected_indices(), vec![0]);
     }
 }

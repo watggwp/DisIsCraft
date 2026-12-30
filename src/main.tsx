@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { getVersion } from '@tauri-apps/api/app'
 import ServerPanel from './ServerPanel'
@@ -18,14 +18,23 @@ function App() {
   }
 
   return (
-    <main>
+    <main className="wrap">
       <header>
-        <strong>DisIsCraft</strong>
+        <div className="brand">
+          <span className="badge" aria-hidden="true">D</span>
+          <div><strong>DisIsCraft</strong><div className="sub">Minecraft Java</div></div>
+        </div>
         {version && <span>v{version}</span>}
       </header>
-      <section>
+      <section className="panel">
         <ServerPanel log={log} />
-        <h2>แชตและเหตุการณ์ล่าสุด</h2>
+      </section>
+      <section className="panel">
+        <div className="heading">
+          <h2>บันทึกการตรวจสอบ</h2>
+          {events.length > 0 && <button className="quiet" onClick={() => setEvents([])}>ล้างบันทึก</button>}
+        </div>
+        {events.length === 0 && <p className="empty">ผลการตรวจสอบเซิร์ฟเวอร์จะแสดงที่นี่</p>}
         <div role="log">{events.map((event, index) => <p key={index}>{event}</p>)}</div>
       </section>
     </main>

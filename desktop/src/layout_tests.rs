@@ -1,0 +1,156 @@
+use super::*;
+fn sample() -> Dashboard {
+    let mut d = Dashboard::new(
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap(),
+    );
+    for host in ["play.example.org:25565", "second.example.org:25565"] {
+        let mut s = session::Session::saved(host.into(), "Player0123456789".into(), 779);
+        s.sample_online();
+        d.sessions.push(s);
+    }
+    d.ops.jobs.push((operations::now() + 2500, false));
+    d.history
+        .push_back("play.example.org:25565  ·  Player0123456789  ·  เข้าเกมแล้ว".into());
+    d
+}
+
+#[test]
+fn bot_shortcuts_follow_the_correct_server() {
+    let mut d = sample();
+    for (i, page) in [(1, Page::Manual), (0, Page::Inventory)] {
+        let s = &d.sessions[i];
+        d.open_bot((s.address.clone(), s.player.clone()), page);
+        assert_eq!(d.page, page);
+        assert_eq!(d.selected_indices(), [i]);
+    }
+}
+
+#[test]
+fn all_pages_fit_the_window_width() {
+    let mut d = sample();
+    let mut overflow = vec![];
+    for width in [360., 480., 760., 810., 960., 1120., 1440.] {
+        let ctx = egui::Context::default();
+        configure_fonts(&ctx);
+        for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, pages)| *pages) {
+            for selected in [false, true] {
+                if selected && !matches!(page, Page::Inventory | Page::Manual | Page::Automation) {
+                    continue;
+                }
+                d.page = page;
+                d.selected_bot =
+                    selected.then(|| (d.sessions[0].address.clone(), d.sessions[0].player.clone()));
+                for _ in 0..2 {
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(width, 650.),
+                        )),
+                        ..Default::default()
+                    };
+                    let _ = ctx.run(input, |ctx| d.render(ctx, [2, 2, 0, 0]));
+                }
+                let (content, available) = ctx
+                    .data(|d| d.get_temp::<(f32, f32)>(egui::Id::new("content-width")))
+                    .unwrap();
+                if content > available + 1. {
+                    overflow.push((width, page, selected, content - available));
+                }
+            }
+        }
+    }
+    assert!(
+        overflow.is_empty(),
+        "layout overflow in points {overflow:?}"
+    );
+}
+
+fn frame(
+    app: &mut Dashboard,
+    ctx: &egui::Context,
+    width: f32,
+    events: Vec<egui::Event>,
+) -> Vec<(String, egui::Pos2)> {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width, 790.),
+        )),
+        events,
+        ..Default::default()
+    };
+    ctx.run(input, |ctx| app.render(ctx, [2, 2, 0, 0]))
+        .shapes
+        .into_iter()
+        .filter_map(|shape| {
+            let egui::Shape::Text(text) = shape.shape else {
+                return None;
+            };
+            Some((
+                text.galley.text().into(),
+                text.pos + text.galley.size() * 0.5,
+            ))
+        })
+        .collect()
+}
+
+fn click(app: &mut Dashboard, ctx: &egui::Context, width: f32, label: &str) {
+    frame(app, ctx, width, vec![]);
+    let labels = frame(app, ctx, width, vec![]);
+    let pos = labels
+        .iter()
+        .find(|(s, _)| s == label)
+        .unwrap_or_else(|| panic!("missing {label} from {labels:?}"))
+        .1;
+    for pressed in [true, false] {
+        frame(
+            app,
+            ctx,
+            width,
+            vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ],
+        );
+    }
+}
+
+#[test]
+fn metrics_filter_the_fleet_and_sidebar_switches_pages() {
+    let mut d = sample();
+    let ctx = egui::Context::default();
+    configure_fonts(&ctx);
+    let w = 1250.;
+    click(&mut d, &ctx, w, "ออฟไลน์");
+    let filtered = frame(&mut d, &ctx, w, vec![]);
+    assert!(filtered.iter().any(|(s, _)| s == "แสดงบอททั้งหมด"));
+    click(&mut d, &ctx, w, "แสดงบอททั้งหมด");
+    assert!(frame(&mut d, &ctx, w, vec![])
+        .iter()
+        .any(|(s, _)| s == "Player0123456789"));
+    click(&mut d, &ctx, w, "ควบคุม");
+    assert_eq!(d.page, Page::Manual);
+    assert_eq!(d.selected_indices(), [0]);
+    click(&mut d, &ctx, w, "ตกแต่งธีม");
+    assert_eq!(d.page, Page::Appearance);
+    click(&mut d, &ctx, w, "Cloud");
+    assert_eq!(d.background, theme::PRESETS[1].bg);
+}
+
+#[test]
+fn compact_navigation_opens_and_selects_a_page() {
+    let mut d = sample();
+    let ctx = egui::Context::default();
+    configure_fonts(&ctx);
+    click(&mut d, &ctx, 360., "เมนู");
+    click(&mut d, &ctx, 360., "ตารางเวลา");
+    assert_eq!(d.page, Page::Schedule);
+}

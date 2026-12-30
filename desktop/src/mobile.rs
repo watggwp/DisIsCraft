@@ -108,6 +108,15 @@ impl Mobile {
         };
         let app = Router::new()
             .route("/", get(|| async { Html(include_str!("mobile.html")) }))
+            .route(
+                "/interface.css",
+                get(|| async {
+                    (
+                        [("content-type", "text/css; charset=utf-8")],
+                        include_str!("../../assets/interface.css"),
+                    )
+                }),
+            )
             .route("/bots", get(list).post(control))
             .layer(axum::extract::DefaultBodyLimit::max(2048))
             .with_state(state);
@@ -167,7 +176,10 @@ mod tests {
             stream.read_to_string(&mut data).unwrap();
             data
         };
-        assert!(request("GET", "/", "", "").contains("<!doctype html>"));
+        let html = request("GET", "/", "", "");
+        assert!(html.contains("<!doctype html>") && html.contains("/interface.css"));
+        let styles = request("GET", "/interface.css", "", "");
+        assert!(styles.contains("text/css") && styles.contains("--accent"));
         assert!(request("GET", "/bots", "wrong", "").starts_with("HTTP/1.1 401"));
         assert!(request("GET", "/bots", &web.code, "").contains("online"));
         for start in [true, false] {

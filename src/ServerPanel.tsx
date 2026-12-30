@@ -33,12 +33,12 @@ export default function ServerPanel({ log }: { log: (message: string) => void })
   }
 
   return <>
-    <h1>ควบคุมบอท</h1>
+    <h1>ตรวจสถานะเซิร์ฟเวอร์</h1>
     <form onSubmit={probe}>
       <label>เซิร์ฟเวอร์<input required maxLength={255} value={host} onChange={event => {
         setHost(event.target.value); localStorage.host = event.target.value
       }}/></label>
-      <label>พอร์ต<input type="number" min="1" max="65535" required value={port} onChange={event => {
+      <label className="port">พอร์ต<input type="number" min="1" max="65535" required value={port} onChange={event => {
         setPort(event.target.value); localStorage.port = event.target.value
       }}/></label>
       <button disabled={busy}>{busy ? 'กำลังตรวจสอบ…' : 'ตรวจเซิร์ฟเวอร์'}</button>
@@ -50,8 +50,6 @@ export default function ServerPanel({ log }: { log: (message: string) => void })
         <dt>ผู้เล่น</dt><dd>{result.status.players?.online ?? '—'} / {result.status.players?.max ?? '—'}</dd></dl></article>}
       {error && <p role="alert">{error}</p>}
     </div>
-    <h2>บอทยังไม่ได้เข้าเกม</h2>
-    <button disabled>เชื่อมต่อ</button> <button disabled>หยุด</button>
-    <small>ระบบล็อกอินสำหรับ Minecraft 26.4.1 อยู่ระหว่างพัฒนา</small>
+    <small>หน้านี้ใช้ตรวจสถานะเซิร์ฟเวอร์ เมื่อต้องการเชื่อมต่อและควบคุมบอท ให้เปิด DisIsCraft รุ่น Native</small>
   </>
 }
