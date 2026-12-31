@@ -28,8 +28,8 @@
 - [x] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
 - [x] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
 - [x] 2.4a แยก InventoryService และ inventory_ui จาก session
-- [~] 2.4b แยก ProfileRepository รักษาข้อมูลและ migration ย้อนกลับได้
-- [ ] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
+- [x] 2.4b แยก ProfileRepository รักษาข้อมูลและ migration ย้อนกลับได้
+- [~] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
 ## P3 • Pine UI
 - [ ] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
@@ -111,3 +111,6 @@
 - f18c389 · 2.4 · commit ก่อนหน้าผ่านการตรวจ · session/queue.rs, transport, control และ legacy รวมขอบเขตคิว แยก error และใช้เวลา 250ms ป้องกันการเร่งซ้ำตอน tick สะสม · Windows desktop 63 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบคิวเต็ม ปิด กู้คืน และ tick จำลอง · ต่อไป แยก inventory และ ProfileRepository
 - f18c389 · 2.4a · inventory.rs ถือ watch และตรวจการเปลี่ยนเมนู แยก items/tests จาก inventory_ui ให้ reporter สนใจเฉพาะ event · เริ่มตรวจ regression การส่ง snapshot เมื่อสถานะเปลี่ยน · ต่อไป ทดสอบ inventory และแยกโปรไฟล์
 - f18c389 · 2.4b · 2.4a inventory.rs แยก InventoryService จาก session/transport แยก UI วาดไอเทมและเทสต์ใน inventory_ui/ ส่งเฉพาะการเปลี่ยนแปลงและตรวจซ้ำทุกวินาที · Windows cargo test --locked core 3/3 desktop 64 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเปลี่ยนเมนู 4 ครั้งและรับสถานะล่าสุดด้วย inventory จำลอง · ต่อไป แยก ProfileRepository โดยคง key เดิม
+- 8596d56 · 2.4b · commit ก่อนหน้าผ่านการตรวจ · inventory.rs แยก InventoryService จาก session/transport แยก UI วาดไอเทมและเทสต์ใน inventory_ui/ ส่งเฉพาะการเปลี่ยนแปลงและตรวจซ้ำทุกวินาที · Windows desktop 64 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบเปลี่ยนเมนู 4 ครั้งและรับสถานะล่าสุดด้วย inventory จำลอง · ต่อไป แยก ProfileRepository โดยคง key เดิม
+- 8596d56 · 2.4b · profiles/repository.rs แยกข้อมูล local สี่ key จาก main.rs ไม่เพิ่มที่เก็บรหัส · เริ่ม regression โปรไฟล์เก่าและหลาย server · ต่อไป ตรวจ Windows dialogs และ metrics
+- 8596d56 · 2.5 · 2.4b profiles/repository.rs และ main.rs อ่านเขียน key เดิม 4 ชุด ไม่บันทึก login อัตโนมัติ · Windows cargo test --locked core 3/3 desktop 66 ผ่าน ข้าม 4 npm.cmd run build ผ่าน roundtrip 2 server ชื่อเดียวกันและค่ารุ่นเก่า ผิดรูปแบบ ข้อมูลไม่ครบ · ต่อไป ตรวจ Windows file dialogs metrics และสถานะ prototype

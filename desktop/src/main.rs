@@ -473,23 +473,13 @@ impl Dashboard {
             "collapsed_servers",
             serde_json::json!(self.view.collapsed_servers).to_string(),
         );
-        let chat: Vec<_> = self
-            .engine
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.keep_chat, s.chat_limit))
-            .collect();
-        storage.set_string("chat_retention", serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
-        let reconnect: Vec<_> = self
-            .engine
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.reconnect))
-            .collect();
-        storage.set_string(
-            "reconnect_settings",
-            serde_json::json!(reconnect).to_string(),
+        profiles::ProfileRepository::save(
+            &self.engine.sessions,
+            self.scene,
+            self.weather,
+            self.auto,
+            |key, value| storage.set_string(key, value),
         );
         storage.set_string(
             "colors",
@@ -499,23 +489,6 @@ impl Dashboard {
             "operations",
             serde_json::json!([self.engine.scheduler.jobs, self.engine.scheduler.entries])
                 .to_string(),
-        );
-        let versions: Vec<_> = self
-            .engine
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.version))
-            .collect();
-        storage.set_string("profile_versions", serde_json::json!(versions).to_string());
-        let profiles: Vec<_> = self
-            .engine
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player))
-            .collect();
-        storage.set_string(
-            "fleet_settings".into(),
-            serde_json::json!([self.scene, self.weather, self.auto, profiles]).to_string(),
         );
     }
 
@@ -651,64 +624,13 @@ fn main() -> eframe::Result<()> {
                 .and_then(|s| s.get_string("collapsed_servers"))
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or_default();
-            if let Some((scene, weather, auto, profiles)) = cc
-                .storage
-                .and_then(|s| s.get_string("fleet_settings"))
-                .and_then(|s| {
-                    serde_json::from_str::<(usize, usize, bool, Vec<(String, String)>)>(&s).ok()
-                })
+            if let Some(fleet) =
+                profiles::ProfileRepository::load(|key| cc.storage.and_then(|s| s.get_string(key)))
             {
-                app.scene = scene.min(theme::SCENES.len() - 1);
-                app.weather = weather.min(theme::WEATHER.len() - 1);
-                app.auto = auto;
-                let versions = cc
-                    .storage
-                    .and_then(|s| s.get_string("profile_versions"))
-                    .and_then(|v| serde_json::from_str::<Vec<(String, String, u16)>>(&v).ok())
-                    .unwrap_or_default();
-                for (address, player) in profiles {
-                    let mode = versions
-                        .iter()
-                        .find(|(a, p, _)| a == &address && p == &player)
-                        .map(|v| v.2)
-                        .filter(|v| matches!(v, 0 | 774 | 776 | 778 | 779))
-                        .unwrap_or(0);
-                    let s = session::Session::saved(address, player, mode);
-                    app.engine.sessions.push(s);
-                }
-            }
-            if let Some(settings) = cc
-                .storage
-                .and_then(|s| s.get_string("chat_retention"))
-                .and_then(|s| serde_json::from_str::<Vec<(String, String, bool, usize)>>(&s).ok())
-            {
-                for (a, p, keep, limit) in settings {
-                    if let Some(s) = app
-                        .engine
-                        .sessions
-                        .iter_mut()
-                        .find(|s| s.address == a && s.player == p)
-                    {
-                        s.keep_chat = keep;
-                        s.chat_limit = limit.clamp(1, 500);
-                    }
-                }
-            }
-            if let Some(settings) = cc
-                .storage
-                .and_then(|s| s.get_string("reconnect_settings"))
-                .and_then(|s| serde_json::from_str::<Vec<(String, String, bool)>>(&s).ok())
-            {
-                for (address, player, enabled) in settings {
-                    if let Some(s) = app
-                        .engine
-                        .sessions
-                        .iter_mut()
-                        .find(|s| s.address == address && s.player == player)
-                    {
-                        s.reconnect = enabled;
-                    }
-                }
+                app.scene = fleet.scene.min(theme::SCENES.len() - 1);
+                app.weather = fleet.weather.min(theme::WEATHER.len() - 1);
+                app.auto = fleet.auto;
+                app.engine.sessions = fleet.sessions;
             }
             if let Some(colors) = cc
                 .storage

@@ -1,4 +1,6 @@
+mod repository;
 use crate::session::Session;
+pub use repository::ProfileRepository;
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
