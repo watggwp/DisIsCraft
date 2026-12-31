@@ -187,12 +187,21 @@ fn lan_loopback_preview() {
     let web = Mobile::listen(&runtime, ctx.clone(), listener).unwrap();
     let url = web.url.clone();
     app.mobile = Some(web);
+    let mut chat = app.sessions[0].sample_chat();
+    let mut received = Vec::new();
     std::fs::write(&path, &url).unwrap();
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(120)
         && std::fs::read_to_string(&path).ok().as_ref() == Some(&url)
     {
         app.pump_browser(&ctx, [2, 2, 0, 0]);
+        assert_eq!(app.view.page, crate::Page::Fleet);
+        assert!(app.view.selected_bot.is_none());
+        while let Ok(line) = chat.try_recv() {
+            assert!(matches!(line.as_str(), "test-first" | "test-second"));
+            received.push(line);
+            std::fs::write(format!("{path}.received"), received.join("\n")).unwrap();
+        }
         std::thread::sleep(Duration::from_millis(5));
     }
 }

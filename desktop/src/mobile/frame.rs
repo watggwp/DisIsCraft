@@ -199,6 +199,35 @@ fn encode(
             }
         }
     }
+    // The loopback browser test clicks the rendered labels at their actual
+    // positions. Never serialize free-form text, credentials or metadata in release.
+    #[cfg(test)]
+    let targets: Vec<_> = out
+        .shapes
+        .iter()
+        .filter_map(|shape| {
+            let egui::Shape::Text(t) = &shape.shape else {
+                return None;
+            };
+            let caption = t.galley.text();
+            if !matches!(
+                caption,
+                "ควบคุม"
+                    | "กระเป๋า"
+                    | "พิมพ์ข้อความหรือคำสั่ง"
+                    | "ส่งแชต"
+                    | "test-first"
+                    | "test-second"
+            ) {
+                return None;
+            }
+            let center = t.pos + t.galley.size() * 0.5;
+            shape
+                .clip_rect
+                .contains(center)
+                .then_some((caption.to_owned(), center.x, center.y))
+        })
+        .collect();
     for clipped in ctx.tessellate(out.shapes, out.pixels_per_point) {
         let Primitive::Mesh(mesh) = clipped.primitive else {
             continue;
@@ -248,6 +277,12 @@ fn encode(
     };
     let meta = json!({"textures":textures,"meshes":meshes,"free":free,"copy":copy,
         "link":link,"cursor":cursor,"editing":out.platform_output.ime.is_some(),"file":file});
+    #[cfg(test)]
+    let meta = {
+        let mut meta = meta;
+        meta["targets"] = json!(targets);
+        meta
+    };
     let mut packet = vec![0; 4];
     serde_json::to_writer(&mut packet, &meta).unwrap();
     while packet.len() % 4 != 0 {

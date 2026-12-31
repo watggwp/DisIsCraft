@@ -257,7 +257,7 @@ async fn send_chat_or_command(wire: &mut Wire, text: &str) -> io::Result<()> {
 pub async fn run(
     address: &str,
     player: &str,
-    mut chat_rx: tokio::sync::mpsc::UnboundedReceiver<String>,
+    mut chat_rx: tokio::sync::mpsc::Receiver<String>,
     mut joined: impl FnMut(),
     mut on_chat: impl FnMut(String),
 ) -> io::Result<()> {
@@ -292,12 +292,14 @@ pub async fn run(
     let timeout = std::time::Duration::from_secs(45);
     let mut deadline = tokio::time::Instant::now() + timeout;
     let mut outgoing = true;
+    let mut next_chat = tokio::time::Instant::now();
     loop {
         let frame = tokio::select! {
             res = tokio::time::timeout_at(deadline, wire.recv()) => res??,
-            msg = chat_rx.recv(), if outgoing && matches!(phase, Phase::Play) => {
+            msg = async { tokio::time::sleep_until(next_chat).await; chat_rx.recv().await }, if outgoing && matches!(phase, Phase::Play) => {
                 if let Some(text) = msg {
                     tokio::time::timeout_at(deadline, send_chat_or_command(&mut wire, &text)).await??;
+                    next_chat = tokio::time::Instant::now() + std::time::Duration::from_millis(250);
                 } else { outgoing = false; }
                 continue;
             }
@@ -532,7 +534,7 @@ mod tests {
             assert_eq!(pong[0], 0x1b);
             assert_eq!(&pong[1..], &7i64.to_be_bytes());
         });
-        let (chat_tx, chat_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (chat_tx, chat_rx) = tokio::sync::mpsc::channel(16);
         let mut joined = false;
         let mut seen_chat = Vec::new();
         let _ = run(
@@ -542,8 +544,8 @@ mod tests {
             || joined = true,
             |line| {
                 seen_chat.push(line);
-                let _ = chat_tx.send("/login pass".into());
-                let _ = chat_tx.send("hello world".into());
+                let _ = chat_tx.try_send("/login pass".into());
+                let _ = chat_tx.try_send("hello world".into());
             },
         )
         .await;

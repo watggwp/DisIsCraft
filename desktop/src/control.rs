@@ -50,7 +50,9 @@ impl Driver {
     pub fn tick(&mut self, ctx: &mut TickContext<'_>) {
         let changed = self.screen.observe(ctx, false);
         self.report.update(ctx.tick(), changed, &mut self.screen);
-        while let Ok(input) = self.rx.try_recv() {
+        // A producer refilling the channel cannot monopolize a game tick.
+        for _ in 0..32 {
+            let Ok(input) = self.rx.try_recv() else { break };
             match input {
                 Input::Stop => {
                     self.queue.clear();
@@ -74,6 +76,11 @@ impl Driver {
                     self.queue.extend(actions.into_iter().map(|a| (None, a)));
                 }
                 Input::Queue(generation, actions) => {
+                    if self.queue.len() + actions.len() > 64 {
+                        self.screen
+                            .notify("คิวกระเป๋าเต็ม รอให้รายการก่อนหน้าทำงานแล้วลองอีกครั้ง");
+                        continue;
+                    }
                     self.queue
                         .extend(actions.into_iter().map(|a| (Some(generation), a)));
                 }

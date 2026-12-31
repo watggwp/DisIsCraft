@@ -10,7 +10,7 @@ struct Reporter {
     driver: crate::control::Driver,
     combat: tokio::sync::watch::Receiver<(bool, bool)>,
     command: tokio::sync::watch::Receiver<Option<(String, u64)>>,
-    chat_in: tokio::sync::mpsc::UnboundedReceiver<String>,
+    chat_in: tokio::sync::mpsc::Receiver<String>,
     chat_out: mpsc::SyncSender<String>,
     capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
     bag: tokio::sync::watch::Sender<BagSnapshot>,
@@ -103,10 +103,9 @@ impl Behavior for Reporter {
             .after_tick(view.tick(), view.outbound(), &mut self.driver.screen);
     }
     fn tick(&mut self, ctx: &mut TickContext<'_>) {
-        while let Ok(line) = self.chat_in.try_recv() {
-            let clean: String = line.trim().chars().take(256).collect();
-            if !clean.is_empty() {
-                ctx.chat(clean);
+        if ctx.tick() % 5 == 0 {
+            if let Ok(line) = self.chat_in.try_recv() {
+                ctx.chat(line);
             }
         }
         if self.capture_chat.load(std::sync::atomic::Ordering::Relaxed)
@@ -214,7 +213,7 @@ pub struct Session {
     attempts: u8,
     retry_at: Option<std::time::Instant>,
     input: mpsc::SyncSender<crate::control::Input>,
-    chat_tx: tokio::sync::mpsc::UnboundedSender<String>,
+    chat_tx: tokio::sync::mpsc::Sender<String>,
     chat_rx: mpsc::Receiver<String>,
     chat_log: std::collections::VecDeque<String>,
     pub keep_chat: bool,
@@ -825,7 +824,7 @@ impl Session {
     pub fn saved(address: String, player: String, version: u16) -> Self {
         let (_, selected) = tokio::sync::watch::channel(version);
         let (input, _) = mpsc::sync_channel(8);
-        let (chat_tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let (chat_tx, _) = tokio::sync::mpsc::channel(16);
         let (_, chat_rx) = mpsc::channel();
         let (combat, _) = tokio::sync::watch::channel((false, true));
         let (_, bag) = tokio::sync::watch::channel(BagSnapshot::default());
@@ -896,7 +895,7 @@ impl Session {
         let endpoint = address.clone();
         let name = player.clone();
         let (input, manual) = mpsc::sync_channel(32);
-        let (chat_tx, chat_in) = tokio::sync::mpsc::unbounded_channel();
+        let (chat_tx, chat_in) = tokio::sync::mpsc::channel(16);
         let (chat_out, chat_rx) = mpsc::sync_channel(64);
         let (combat, rules) = tokio::sync::watch::channel((false, true));
         let (inventory, bag) = tokio::sync::watch::channel(BagSnapshot::default());
@@ -909,7 +908,7 @@ impl Session {
         let capture_chat = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let capture_worker = capture_chat.clone();
         runtime.spawn(async move {
-            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::unbounded_channel();
+            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::channel(16);
             let reporter_chat_in = if version == 774 {
                 dummy_rx
             } else {
@@ -965,7 +964,7 @@ impl Session {
                         let rx = legacy_chat_in.take().unwrap_or_else(|| {
                             std::mem::replace(
                                 &mut reporter.chat_in,
-                                tokio::sync::mpsc::unbounded_channel().1,
+                                tokio::sync::mpsc::channel(16).1,
                             )
                         });
                         match crate::legacy::run(
@@ -1241,6 +1240,13 @@ impl Session {
         } else {
             2
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn sample_chat(&mut self) -> tokio::sync::mpsc::Receiver<String> {
+        let (tx, rx) = tokio::sync::mpsc::channel(16);
+        self.chat_tx = tx;
+        rx
     }
 
     #[cfg(test)]
@@ -1547,13 +1553,29 @@ mod tests {
             .contains("supersecret"));
     }
     #[test]
+    fn shared_chat_queue_rejects_overflow_without_recording_unsent_text() {
+        let mut bot = Session::saved("localhost:25565".into(), "Bot".into(), 779);
+        bot.sample_online();
+        bot.keep_chat = true;
+        let mut transport = bot.sample_chat();
+        for i in 0..16 {
+            bot.send_from_display(&format!("line {i}"), i % 2 == 0)
+                .unwrap();
+        }
+        assert!(bot.send_chat("overflow").unwrap_err().contains("เต็ม"));
+        assert_eq!(bot.chat_log.len(), 16);
+        assert_eq!(transport.try_recv().unwrap(), "line 0");
+        bot.send_chat("resumed").unwrap();
+    }
+
+    #[test]
     fn auth_manual_and_auto_never_enter_history_or_diagnostics() {
         let runtime = Runtime::new().unwrap();
         let ctx = egui::Context::default();
         let mut s = Session::saved("localhost:25565".into(), "Bot".into(), 779);
         s.sample_online();
         s.keep_chat = true;
-        let (tx, mut wire) = tokio::sync::mpsc::unbounded_channel();
+        let (tx, mut wire) = tokio::sync::mpsc::channel(16);
         s.chat_tx = tx;
         let (events, rx) = mpsc::channel();
         s.events = rx;

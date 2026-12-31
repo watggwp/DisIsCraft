@@ -7,6 +7,67 @@ import time
 import tempfile
 from playwright.sync_api import sync_playwright
 
+def parallel_tabs(browser, url, url_file, out):
+    # The test-only frame metadata gives label positions, never an action API.
+    # All interaction goes through actual pointer and keyboard events.
+    tabs = []
+    for _ in range(2):
+        page = browser.new_page(viewport={"width":1440,"height":920})
+        page.add_init_script("""
+          const previous = window.fetch;
+          window.fetch = async (...args) => {
+            const r = await previous(...args);
+            if (args[0] === '/frame' && r.status === 200) {
+              const data = await r.clone().arrayBuffer();
+              const size = new DataView(data).getUint32(0,true);
+              window.testTargets = JSON.parse(new TextDecoder().decode(
+                new Uint8Array(data,4,size))).targets;
+            }
+            return r;
+          };
+        """)
+        page.goto(url)
+        tabs.append(page)
+
+    def point(tab, label):
+        tab.wait_for_function("s=>window.testTargets?.some(t=>t[0]===s)", arg=label,timeout=8000)
+        return tab.evaluate("s=>window.testTargets.find(t=>t[0]===s).slice(1)",label)
+
+    def click(tab, label):
+        x, y = point(tab, label)
+        tab.mouse.click(x,y)
+
+    left, right = tabs
+    click(left, "ควบคุม")
+    point(left, "ส่งแชต")
+    # Opening a bot on one display must leave the other display on Fleet.
+    point(right, "ควบคุม")
+    assert not right.evaluate("window.testTargets.some(t=>t[0]==='ส่งแชต')")
+    click(right,"ควบคุม")
+    for tab, draft in zip(tabs,["test-first","test-second"]):
+        click(tab, "พิมพ์ข้อความหรือคำสั่ง")
+        tab.locator("#input:focus").wait_for(state="attached",timeout=5000)
+        tab.keyboard.insert_text(draft)
+        point(tab,draft)
+    assert not left.evaluate("window.testTargets.some(t=>t[0]==='test-second')")
+    assert not right.evaluate("window.testTargets.some(t=>t[0]==='test-first')")
+    clicks = [point(tab,"ส่งแชต") for tab in tabs]
+    for tab, (x,y) in zip(tabs,clicks):
+        tab.mouse.click(x,y)
+    received = url_file.with_suffix(".received")
+    for _ in range(100):
+        left.wait_for_timeout(50)
+        if received.exists() and len(received.read_text().splitlines()) >= 2:
+            break
+    assert sorted(received.read_text().splitlines()) == ["test-first","test-second"]
+    left.locator("#leave").click()
+    right.wait_for_timeout(800)
+    assert right.locator("canvas").is_visible()
+    right.screenshot(path=out / "lan-shared-chat.png")
+    for tab in tabs:
+        tab.close()
+    print("two simultaneous tabs, isolated drafts, two messages on same mock bot OK")
+
 def main(out):
     root = Path(__file__).resolve().parents[1]
     out.mkdir(exist_ok=True, parents=True)
@@ -48,6 +109,7 @@ def main(out):
                     assert not errors,errors
                     page.close()
                     print(width,scale,"OK",flush=True)
+                parallel_tabs(browser,url,url_file,out)
                 browser.close()
         finally:
             url_file.write_text("stop")

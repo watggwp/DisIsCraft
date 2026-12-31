@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `99b089d fix: restore direct multi-device LAN access and keep host controls local` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.5a · ปิดทุก socket และจำกัดอัตรา LAN
-- งานและเหตุผล mobile.rs, panel, mobile.js, tests และ Cargo ตรวจ private bind, port, Host, Origin, replay, ขนาด, rate, queue และยกเลิก JoinSet ไม่เหลือ keep-alive
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 57 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Playwright loopback 4 ขนาดผ่าน desktop/target/review-direct, ปิดระหว่าง 2 upload และเปิดพอร์ตเดิมผ่าน
-- ถัดไป ทดสอบ browser สองเครื่องสั่งบอทร่วมแบบจำลองและจำกัดคิวที่ตัวบอท
+- Branch `improvement/v2.2` · Git HEAD `d8d9463 fix: bound LAN traffic and close all sockets with the listener` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.5c · หลาย browser ใช้ URL เดียวและบอทเดียว
+- งานและเหตุผล session, auth, legacy, control, mobile tests และ lan_layout.py จำกัดคิวและตรวจสองจอ ไม่แตะเซิร์ฟเวอร์ภายนอก
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 58 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Playwright Chromium 4 ขนาดและ 2 contexts คลิกส่งจากคนละร่างถึงคิวบอทจำลองเดียวกันครบ 2 ข้อความ ตรวจแยกหน้า ภาพ desktop/target/review-multi ยังไม่ทดสอบข้ามอุปกรณ์จริง
+- ถัดไป ทำ readiness และ rollback ของ Windows updater ต่อจาก 648ebbc
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/Cargo.lock, M desktop/Cargo.toml, M desktop/src/mobile.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/control.rs, M desktop/src/legacy.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/tests.rs, M desktop/src/session.rs, M desktop/src/session/auth.rs, M desktop/tests/lan_layout.py, ?? CHANGELOG.md
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

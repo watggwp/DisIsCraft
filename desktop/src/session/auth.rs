@@ -90,7 +90,14 @@ impl Session {
             return Err("ใช้ข้อความบรรทัดเดียว 1–256 ตัวอักษร".into());
         }
         self.chat_tx
-            .send(clean.to_owned())
-            .map_err(|_| "เซสชันปิดแล้ว กรุณาเชื่อมต่อใหม่".to_owned())
+            .try_send(clean.to_owned())
+            .map_err(|e| match e {
+                tokio::sync::mpsc::error::TrySendError::Full(_) => {
+                    "คิวแชตเต็ม กรุณารอก่อนส่งอีกครั้ง".into()
+                }
+                tokio::sync::mpsc::error::TrySendError::Closed(_) => {
+                    "เซสชันปิดแล้ว กรุณาเชื่อมต่อใหม่".into()
+                }
+            })
     }
 }
