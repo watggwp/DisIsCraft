@@ -128,6 +128,14 @@ cargo build --locked --release --manifest-path desktop/Cargo.toml
 
 ลงนาม EXE ด้วยบริการของเจ้าของแล้วจึงสร้าง checksum สำหรับไฟล์ที่ลงนาม กำหนด repository variable ชื่อ DISISCRAFT_SIGNER_SHA256 เป็นค่า hex 64 ตัวเดียวกัน ห้ามใส่ private key ใน repo แอปรุ่นเดิมที่ตรวจเพียง checksum ต้องเริ่มจากไฟล์ที่ตรวจลายเซ็นด้วยตนเอง
 
+### การลงนามเมื่อเจ้าของสั่งเผยแพร่
+
+- ตั้งค่าตัวแปร repository `DISISCRAFT_SIGNER_SHA256` เป็น pin ของ public key 64 หลักข้างต้น ใช้ค่าเดียวกันตั้งแต่ build จนตรวจไฟล์ก่อนปล่อย การเปลี่ยนคู่กุญแจจะทำให้รุ่นที่ฝัง pin เก่าปฏิเสธไฟล์ใหม่ ต้องวางแผนการย้ายก่อนเปลี่ยน
+- ใช้ [GitHub Environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment) ชื่อ `windows-release` จำกัด ref ที่เชื่อถือได้และตั้งผู้อนุมัติ ตั้ง `WINDOWS_TIMESTAMP_SERVER` เป็น URL ของบริการประทับเวลาที่ผู้ให้บริการใบรับรองรองรับ
+- ตัวอย่าง workflow รองรับเฉพาะกรณีเจ้าของมีใบรับรองที่อนุญาตการใช้ PFX บน runner ตั้ง environment secrets `WINDOWS_SIGNING_PFX` (PFX ที่เข้ารหัสด้วยรหัสผ่านและแปลงเป็น Base64) และ `WINDOWS_SIGNING_PASSWORD` ในระบบของเจ้าของเท่านั้น ห้ามวางค่าใน repo หรือแชต ถ้าใช้กุญแจที่ส่งออกไม่ได้ ให้คงกุญแจไว้ในระบบนั้นและเปลี่ยนเฉพาะขั้นลงนามให้ใช้ผู้ให้บริการของเจ้าของก่อนเผยแพร่
+- งาน publish ตรวจ SHA256 ของ artifact ที่ build ก่อนลงนามด้วย [Set-AuthenticodeSignature](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-authenticodesignature) ตรวจเวลา ลายเซ็น pin ชื่อและรุ่น คำนวณ SHA256 ของไฟล์ที่เซ็นแล้วใหม่ และตรวจอีกครั้งก่อนสร้าง tag หรือ release ส่วน artifact สำหรับทดสอบที่ออกจากงาน build ยังไม่ได้เซ็น
+- ดาวน์โหลดไฟล์จากหน้า Releases สาธารณะได้โดยไม่ต้องฝัง GitHub token ในแอป การทดลองในเครื่องไม่ต้องตั้ง secret ใช้ `desktop/tests/release.ps1` หลัง build debug เพื่อตรวจว่าการเตรียมแพ็กเกจที่ขาดข้อมูลถูกปฏิเสธ
+
 ## ออก Release เวอร์ชันใหม่
 
 Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) ออก Release ได้จากหน้า GitHub Actions หรือด้วยการ push tag `v*` เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่งเผยแพร่

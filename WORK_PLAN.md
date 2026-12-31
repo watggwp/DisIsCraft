@@ -44,8 +44,9 @@
 - [x] 4.1b เพิ่ม Windows x64 CI PR/main
 - [x] 4.2a LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ตรวจ license metadata และ assets
 - [~] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
-- [ ] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
-- [ ] 4.4 ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
+- [~] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
+- [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
+- [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
@@ -159,3 +160,13 @@
 - 915321a · 4.2 · commit ก่อนหน้าผ่านการตรวจ · windows-ci.yml เพิ่ม locked Rust, clippy, npm, browser และ RustSec สำหรับ 3 lockfiles · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทวน updater.ps1 Playwright 4 ขนาดกับสองแท็บ และตรวจ YAML ในเครื่องเท่านั้น ยังไม่รัน GitHub Actions · ต่อไป ทำ LICENSE เฉพาะส่วนเจ้าของตามเงื่อนไขล่าสุด ตรวจสิทธิ์และรอ audit
 - 915321a · 4.2a · เพิ่ม LICENSE ตามคำสั่งล่าสุด อ่าน metadata Windows ของ core desktop src-tauri และ npm และแยกสิทธิ์ฟอนต์กับ asset ใน THIRD_PARTY.md · พบ metadata ภายนอก 291 และ 224 แพ็กเกจ กับ npm 84 รายการ ยังต้องยืนยันโลโก้และ notices ก่อนแจก · ต่อไป ทวน licenses.py และตรวจข้อความใน LICENSE
 - 915321a · 4.2b · 4.2a LICENSE ตามเงื่อนไขเจ้าของ README และ THIRD_PARTY แยกส่วนบุคคลที่สาม · ทวนคำเงื่อนไขครบ python desktop/tests/licenses.py ตรวจ 599 รายการ ไม่มีช่อง license ว่าง ไม่ใช่การรับรองทางกฎหมาย · ต่อไป ตรวจ RustSec จาก Windows และทวน npm audit
+- 5f432b5 · 4.2b · เพิ่มเงื่อนไขใช้งานไม่เชิงพาณิชย์เฉพาะส่วนเจ้าของ พร้อมรายการตรวจ dependency · LICENSE ผ่านการตรวจเนื้อหาและ metadata ภายนอก 599 รายการ การจัดชุดประกาศเต็มและสิทธิ์โลโก้ยังรอตรวจ · ต่อไป ตรวจ RustSec และทวน npm audit
+- 5f432b5 · 4.2b 4.3 · กำลัง compile cargo-audit ใน target เท่านั้น เริ่มเตรียม benchmark Windows ระหว่างรอ ใช้ legacy loopback ในเครื่องกับ GUI จริง · npm audit 0 ยังไม่ทราบผล RustSec ห้ามเก็บ benchmark ขณะ compile · ต่อไป สร้าง test fixture และวัดหลังเครื่องหยุดบิลด์
+- 5f432b5 · 4.2b 4.3 · เพิ่ม ignored test windows_benchmark เปิดหน้าต่างจริงด้วย sample profiles ในหน่วยความจำเท่านั้น ผูก network กับ 127.0.0.1 · เริ่ม fmt, clippy, desktop regression ก่อนวัด · ต่อไป ใช้ Python แยก process mock TCP และวัด RSS CPU latency และจำนวน bytes
+- 5f432b5 · 4.2b 4.3 · bench_windows.py แยก process วัดผ่าน psutil เช็ค window PID และ IsIconic ใช้ชุด TCP เดิม protocol 774 100 รอบ ไม่ติดต่อเครื่องภายนอก · รอจบ compile ก่อนเก็บผล 8 แถว · ต่อไป ตรวจผล build และทดสอบ benchmark 0,1,5,10
+- 5f432b5 · 4.2b 4.3 · ตรวจ smoke 1 บอทและหน้าต่างย่อก่อนเก็บตัวเลขจริง · core 3 npm build clippy desktop 71 ผ่าน 5 ข้าม รวม benchmark ที่รันแยก · ต่อไป ตรวจ PID ซ็อกเก็ต echo และ shutdown ขณะรอ cargo audit
+- 5f432b5 · 4.2b 4.3 · ทดสอบ smoke แยกจาก benchmark แล้ว กำลังเตรียมขั้นตรวจ release ต่อระหว่างรอ build · หน้าต่าง fixture 1 บอทผ่านทั้งเปิดและย่อ 5/5 replies ต่อสถานะ ปิดหน้าต่างได้ ไม่มี benchmark จริงระหว่างบิลด์ · ต่อไป หลัง cargo audit จบให้รัน python desktop/tests/bench_windows.py โดยไม่มี build อื่น
+- 5f432b5 · 4.2b 4.3 4.4 · release.yml และ windows-package.ps1 ตรวจ checksum ก่อนเซ็น ตรวจ pin ผลิตภัณฑ์ รุ่น timestamp และ checksum ใหม่ก่อน publish เก็บ credential ใน protected environment เท่านั้น · เก็บโค้ดทดสอบด้านลบ ไม่สร้าง key หรือ tag · ต่อไป ทวนสคริปต์ Windows และ build release
+- 5f432b5 · 4.2b 4.3 4.4 · ตรวจ release.yml และ windows-ci.yml ในเครื่อง ลำดับตรวจ artifact ก่อนส่ง GitHub สคริปต์รันเฉพาะการตรวจด้านลบ · release.ps1 ผ่านทั้ง hash ผิด ไม่มี pin ไม่มีข้อมูลการลงนาม และ EXE ไม่เซ็น ยังไม่ได้ทดสอบ signing จริง · ต่อไป วัด benchmark หลังเครื่องมือ audit พร้อม ทวน release และ regression
+- 5f432b5 · 4.2b 4.3 4.4 · ใช้ pin ที่ส่งมาจาก job ที่ build โดยตรง ไม่ให้ environment ทับค่า เพิ่มวิธีตั้งค่าและแก้ notes เรื่อง LAN ที่ล้าสมัย · ตรวจ artifact ปฏิเสธ 4 กรณีแล้ว ต้องทวน workflow ฉบับแก้ไข · ต่อไป รอ audit และ benchmark
+- 5f432b5 · 4.2b 4.3 · release.yml, windows-package.ps1, release.ps1 ตรวจ package และป้องกันการเผยแพร่ EXE ไม่เซ็น ใช้ public pin เดียวกับ build แก้คำแนะนำ LAN และ README · ตรวจ YAML และ parse shell steps ทุกขั้น ผ่าน windows_dialogs.ps1 updater.ps1 windows_restart.ps1 release.ps1 สองรุ่นและคืนไฟล์จริงเป็น fixture ตรวจด้านลบด้วย EXE ที่บิลด์จริง ยังไม่มี signature เจ้าของ · ต่อไป รอ audit และวัด benchmark จาก fixture ที่เปิดหน้าต่าง Windows
