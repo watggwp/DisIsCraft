@@ -179,7 +179,7 @@ async fn guard(
         HeaderValue::from_static("nosniff"),
     );
     headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"));
+        "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"));
     Ok(r)
 }
 
@@ -352,6 +352,11 @@ impl Mobile {
                     )
                 }),
             )
+            .route(
+                "/thai.ttf",
+                get(|| async { ([("content-type", "font/ttf")], crate::NOTO_THAI) }),
+            )
+            .route("/OFL.txt", get(|| async { crate::NOTO_OFL }))
             .route("/connect", post(connect))
             .route("/disconnect", post(disconnect))
             .route("/frame", post(render))

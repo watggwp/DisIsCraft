@@ -596,24 +596,45 @@ fn system_shell_is_absolute_and_reads_utf8_paths() {
     assert_eq!(output.stdout, "ทดสอบ.json".as_bytes());
 }
 
+const NOTO_THAI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/NotoSansThai.ttf"));
+const NOTO_OFL: &str = include_str!("../licenses/NotoSansThai-OFL.txt");
+
 fn configure_fonts(ctx: &egui::Context) {
     ctx.set_visuals(egui::Visuals::dark());
-    #[cfg(windows)]
-    if let Some(bytes) = std::env::var_os("WINDIR")
-        .and_then(|dir| std::fs::read(std::path::PathBuf::from(dir).join("Fonts/tahoma.ttf")).ok())
-    {
-        let mut fonts = egui::FontDefinitions::default();
-        fonts
-            .font_data
-            .insert("tahoma".into(), egui::FontData::from_owned(bytes).into());
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "Noto Sans Thai".into(),
+        egui::FontData::from_static(NOTO_THAI).into(),
+    );
+    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
         fonts
             .families
-            .entry(egui::FontFamily::Proportional)
+            .entry(family)
             .or_default()
-            .insert(0, "tahoma".into());
-        ctx.set_fonts(fonts);
+            .insert(1, "Noto Sans Thai".into());
     }
+    ctx.set_fonts(fonts);
 }
+
+#[test]
+fn thai_text_has_glyphs_in_both_font_families() {
+    let ctx = egui::Context::default();
+    configure_fonts(&ctx);
+    let _ = ctx.run(Default::default(), |ctx| {
+        ctx.fonts(|fonts| {
+            for font in [
+                egui::FontId::proportional(14.),
+                egui::FontId::monospace(14.),
+            ] {
+                for c in "ผู้ใช้กำลังเชื่อมต่อเซิร์ฟเวอร์".chars()
+                {
+                    assert!(fonts.has_glyph(&font, c), "missing {c}");
+                }
+            }
+        })
+    });
+}
+
 fn main() -> eframe::Result<()> {
     eframe::run_native(
         "DisIsCraft",

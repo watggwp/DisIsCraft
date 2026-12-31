@@ -33,8 +33,8 @@
 
 ## P3 • Pine UI
 - [x] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
-- [~] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
-- [ ] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
+- [x] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
+- [~] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
 - [ ] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
 - [ ] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
 - [ ] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
@@ -123,3 +123,8 @@
 - bbde842 · 3.1 · แก้การเทียบจุดอ้างอิงสีขาวดำให้รองรับ floating point และใช้ตัวอักษรขาวบนปุ่มเข้ม · รอบแรก 67 ผ่าน 1 ล้มเพราะ f32 ให้ 20.999998 ใช้ tolerance เฉพาะ reference ขาวดำ เกณฑ์ทั่วไปยัง ≥4.5 · ต่อไป รันชุดตรวจซ้ำ
 - bbde842 · 3.1 · แก้กรณีปรับ accent แล้วสีพื้น hover เปลี่ยนตาม โดยยึดค่าสุดขอบก่อนตั้งสีข้อความ · เทสต์จับคู่ #222222 กับ accent แดงได้ 4.4989676 ต่ำกว่าเกณฑ์จริง · ต่อไป ทวน 1280 คู่สีรวม preset โดยไม่ลดเกณฑ์
 - bbde842 · 3.2 · 3.1 theme.rs ปรับสีด้วย WCAG relative luminance และคงค่าผู้ใช้ shell ลด motion และ session/view เน้นค่า HP กับอาหารที่ต่ำ · Windows cargo test --locked core 3/3 desktop 68 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ผ่านทุก preset และสีเทา 256 ระดับ x 5 accent บน 9 พื้นผิว รวม RGB 135 และปุ่มหลัก เกณฑ์ 4.5 · ต่อไป ใช้ฟอนต์ไทยและ license เดียวกันทั้ง Windows และเว็บ
+- be4dfb8 · 3.2 · commit ก่อนหน้าผ่านการตรวจ · theme.rs ปรับสีด้วย WCAG relative luminance และคงค่าผู้ใช้ shell ลด motion และ session/view เน้นค่า HP กับอาหารที่ต่ำ · Windows desktop 68 ผ่าน ข้าม 4 core 3 npm build ผ่าน ผ่านทุก preset และสีเทา 256 ระดับ x 5 accent บน 9 พื้นผิว รวม RGB 135 และปุ่มหลัก เกณฑ์ 4.5 · ต่อไป ใช้ฟอนต์ไทยและ license เดียวกันทั้ง Windows และเว็บ
+- be4dfb8 · 3.2 · build.rs และ build_font.ps1 ตรวจ SHA256 ฝัง Noto Sans Thai และ OFL ใน EXE ใช้ใน egui และ mobile.css ผ่าน host เดียว ไม่เพิ่ม binary ลง Git · เริ่ม Windows layout, glyphs, Playwright และตรวจ hash ผิด · ต่อไป ตรวจสเกลและแยกการแก้ Fleet
+- be4dfb8 · 3.2 · ตรวจ Playwright จุดกดจริงเพื่อหาสาเหตุข้อความไม่ถึงเซิร์ฟเวอร์ทดสอบ · core 3 npm build desktop 69 ผ่าน 4 ข้าม hash ผิดถูกปฏิเสธ ขนาด 4 จอและ font โหลดผ่าน แต่ไม่พบไฟล์ received จากการส่งแชตคู่ · ต่อไป ตรวจตำแหน่งปุ่มพร้อมภาพ
+- be4dfb8 · 3.2 · ภาพ LAN กดตรงปุ่ม แต่ draft ปรากฏจาก metadata ก่อนเฟรมเสร็จได้ ให้ browser รอเฟรมถัดไปก่อนคลิกครั้งเดียว ไม่ส่งซ้ำ · ทวนครั้งสองผ่านทั้งคู่ ตรวจภาพ lan-send จริง · ต่อไป รันซ้ำเพื่อเช็คความคงที่ 2 ครั้ง
+- be4dfb8 · 3.3 · 3.2 build.rs ตรวจ SHA256 และฝัง Noto Sans Thai พร้อม OFL ใช้ใน main และ mobile.css เพิ่มวิธี offline build ใน README · Windows cargo test --locked core 3/3 desktop 69 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบ hash ผิดและ offline สำเร็จ layout 4 สเกล Playwright โหลด OFL และฟอนต์ผ่าน 4 จอ และ 2 clients ส่งพร้อมกันผ่าน 2 รอบหลังรอเฟรมถัดไป · ต่อไป เพิ่ม multi-select และข้อมูลบอทใน Fleet

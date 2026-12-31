@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bbde842 fix: use system PowerShell for Windows dialogs and updates
-- Phase 3.2 · 3.1 theme.rs ปรับสีด้วย WCAG relative luminance และคงค่าผู้ใช้ shell ลด motion และ session/view เน้นค่า HP กับอาหารที่ต่ำ
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 68 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ผ่านทุก preset และสีเทา 256 ระดับ x 5 accent บน 9 พื้นผิว รวม RGB 135 และปุ่มหลัก เกณฑ์ 4.5
-- ถัดไป ใช้ฟอนต์ไทยและ license เดียวกันทั้ง Windows และเว็บ
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/session/view.rs, desktop/src/shell.rs, desktop/src/theme.rs ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก be4dfb8 style: enforce readable theme colors on interactive surfaces
+- Phase 3.3 · 3.2 build.rs ตรวจ SHA256 และฝัง Noto Sans Thai พร้อม OFL ใช้ใน main และ mobile.css เพิ่มวิธี offline build ใน README
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 69 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบ hash ผิดและ offline สำเร็จ layout 4 สเกล Playwright โหลด OFL และฟอนต์ผ่าน 4 จอ และ 2 clients ส่งพร้อมกันผ่าน 2 รอบหลังรอเฟรมถัดไป
+- ถัดไป เพิ่ม multi-select และข้อมูลบอทใน Fleet
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, README.md, desktop/build.rs, desktop/src/main.rs, desktop/src/mobile.rs, desktop/src/mobile/mobile.css, desktop/src/pages.rs, desktop/tests/lan_layout.py, desktop/build_font.ps1, desktop/licenses/ ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

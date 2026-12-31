@@ -1,5 +1,6 @@
+@font-face { font-family:'Noto Sans Thai'; src:url('/thai.ttf') format('truetype'); font-display:swap; font-weight:100 900 }
 * { box-sizing:border-box }
-:root { color-scheme:dark; font:15px/1.6 Tahoma,system-ui,sans-serif; color:#f0f6f5; background:#0e1819; --mint:#79e8ba; --edge:#314544 }
+:root { color-scheme:dark; font:15px/1.6 'Noto Sans Thai',system-ui,sans-serif; color:#f0f6f5; background:#0c121d; --mint:#63e8c1; --edge:#314544 }
 body,h1 { margin:0 }
 [hidden] { display:none!important }
 main { display:grid; place-items:center; min-height:100dvh; padding:20px; background:radial-gradient(85% 68% at 50% 0%,#173c34,transparent) }

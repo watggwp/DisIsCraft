@@ -320,6 +320,9 @@ impl Dashboard {
                 }
             });
             theme::hint(ui, "แสดงฉากเมื่อมีพื้นที่เพียงพอ หน้ากระเป๋าและรุ่นแอปใช้ภาพนิ่งเสมอ", p);
+            ui.collapsing("Noto Sans Thai · SIL Open Font License 1.1", |ui| {
+                ui.add(egui::Label::new(crate::NOTO_OFL).wrap());
+            });
         });
     }
 }

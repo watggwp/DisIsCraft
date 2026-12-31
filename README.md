@@ -86,6 +86,8 @@ Auto อ่านโปรโตคอลจาก Status และอาจล�
 
 ## บิลด์และทดสอบบน Windows
 
+ฟอนต์ Noto Sans Thai ใช้ [SIL OFL 1.1](desktop/licenses/NotoSansThai-OFL.txt) บิลด์ครั้งแรกดึงจาก [Google Fonts รุ่นที่ตรึงไว้](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notosansthai) ตรวจ SHA256 ใน `desktop/build_font.ps1` แล้วฝังใน EXE พร้อมใบอนุญาต เว็บโหลดจากเครื่องหลัก บิลด์แบบออฟไลน์ให้ตั้ง `$env:DISISCRAFT_THAI_FONT` เป็นพาธเต็มของไฟล์ TTF รุ่นเดียวกันก่อนใช้ Cargo
+
 ต้องมี Rust stable MSVC, Visual Studio Build Tools (Desktop development with C++ และ Windows SDK), Node.js 22 และ Git
 
 ```powershell

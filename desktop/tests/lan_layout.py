@@ -20,6 +20,7 @@ def parallel_tabs(browser, url, url_file, out):
             if (args[0] === '/frame' && r.status === 200) {
               const data = await r.clone().arrayBuffer();
               const size = new DataView(data).getUint32(0,true);
+              window.renderCount = (window.renderCount || 0) + 1;
               window.testTargets = JSON.parse(new TextDecoder().decode(
                 new Uint8Array(data,4,size))).targets;
             }
@@ -27,6 +28,11 @@ def parallel_tabs(browser, url, url_file, out):
           };
         """)
         page.goto(url)
+        assert page.evaluate("""async () => {
+            const faces=await document.fonts.load('16px "Noto Sans Thai"','หน้าควบคุม');
+            return faces.length>0 && faces[0].status==='loaded';
+        }""")
+        assert "SIL OPEN FONT LICENSE" in page.request.get(url.rstrip("/")+"/OFL.txt").text()
         tabs.append(page)
 
     def point(tab, label):
@@ -51,6 +57,11 @@ def parallel_tabs(browser, url, url_file, out):
         point(tab,draft)
     assert not left.evaluate("window.testTargets.some(t=>t[0]==='test-second')")
     assert not right.evaluate("window.testTargets.some(t=>t[0]==='test-first')")
+    # The first frame containing the draft still uses the previous hit-test map.
+    # Wait for the next rendered frame. Never retry a bot command.
+    frames = [tab.evaluate("window.renderCount") for tab in tabs]
+    for tab, n in zip(tabs,frames):
+        tab.wait_for_function("n=>window.renderCount>n",arg=n,timeout=8000)
     clicks = [point(tab,"ส่งแชต") for tab in tabs]
     for tab, (x,y) in zip(tabs,clicks):
         tab.mouse.click(x,y)
@@ -59,6 +70,7 @@ def parallel_tabs(browser, url, url_file, out):
         left.wait_for_timeout(50)
         if received.exists() and len(received.read_text().splitlines()) >= 2:
             break
+    assert received.exists(), f"Neither chat arrived from targets {clicks}"
     assert sorted(received.read_text().splitlines()) == ["test-first","test-second"]
     left.locator("#leave").click()
     right.wait_for_timeout(800)
