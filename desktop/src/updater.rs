@@ -72,7 +72,7 @@ fn compare(tag: &str) -> Option<Ordering> {
 }
 
 fn powershell(script: &str) -> std::process::Command {
-    let mut cmd = std::process::Command::new("powershell.exe");
+    let mut cmd = crate::system_powershell();
     // PowerShell treats the BOM as command text when passed through -Command.
     cmd.args([
         "-NoProfile",
@@ -82,11 +82,6 @@ fn powershell(script: &str) -> std::process::Command {
         "-Command",
         script.trim_start_matches('\u{feff}'),
     ]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
-    }
     cmd
 }
 impl Updater {

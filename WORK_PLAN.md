@@ -29,10 +29,10 @@
 - [x] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
 - [x] 2.4a แยก InventoryService และ inventory_ui จาก session
 - [x] 2.4b แยก ProfileRepository รักษาข้อมูลและ migration ย้อนกลับได้
-- [~] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
+- [x] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
 ## P3 • Pine UI
-- [ ] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
+- [~] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
 - [ ] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
 - [ ] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
 - [ ] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
@@ -114,3 +114,7 @@
 - 8596d56 · 2.4b · commit ก่อนหน้าผ่านการตรวจ · inventory.rs แยก InventoryService จาก session/transport แยก UI วาดไอเทมและเทสต์ใน inventory_ui/ ส่งเฉพาะการเปลี่ยนแปลงและตรวจซ้ำทุกวินาที · Windows desktop 64 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบเปลี่ยนเมนู 4 ครั้งและรับสถานะล่าสุดด้วย inventory จำลอง · ต่อไป แยก ProfileRepository โดยคง key เดิม
 - 8596d56 · 2.4b · profiles/repository.rs แยกข้อมูล local สี่ key จาก main.rs ไม่เพิ่มที่เก็บรหัส · เริ่ม regression โปรไฟล์เก่าและหลาย server · ต่อไป ตรวจ Windows dialogs และ metrics
 - 8596d56 · 2.5 · 2.4b profiles/repository.rs และ main.rs อ่านเขียน key เดิม 4 ชุด ไม่บันทึก login อัตโนมัติ · Windows cargo test --locked core 3/3 desktop 66 ผ่าน ข้าม 4 npm.cmd run build ผ่าน roundtrip 2 server ชื่อเดียวกันและค่ารุ่นเก่า ผิดรูปแบบ ข้อมูลไม่ครบ · ต่อไป ตรวจ Windows file dialogs metrics และสถานะ prototype
+- bb4b7cf · 2.5 · commit ก่อนหน้าผ่านการตรวจ · profiles/repository.rs และ main.rs อ่านเขียน key เดิม 4 ชุด ไม่บันทึก login อัตโนมัติ · Windows desktop 66 ผ่าน ข้าม 4 core 3 npm build ผ่าน roundtrip 2 server ชื่อเดียวกันและค่ารุ่นเก่า ผิดรูปแบบ ข้อมูลไม่ครบ · ต่อไป ตรวจ Windows file dialogs metrics และสถานะ prototype
+- bb4b7cf · 2.5 · ใช้ System32 สำหรับ PowerShell ทั้ง profiles และ updater แยกสคริปต์ dialog เพื่อทดสอบจริง บันทึกขอบเขต React/Tauri ใน README · เริ่ม Windows regression พร้อมตรวจ UTF-8 และ Win32 resources · ต่อไป เปิดและยกเลิกหน้าต่างไฟล์จริงสองแบบ ทวน updater ด้วย fixture
+- bb4b7cf · 2.5 · windows_dialogs.ps1 เปลี่ยนการนับ dialog ที่ยกเลิกเป็น object ร่วมระหว่าง scope · ครั้งแรกปิด dialog ได้แต่ตัวตรวจไม่ได้รับค่า seen ใน scope แม่ · ต่อไป ทวนทั้ง open/save และ updater
+- bb4b7cf · 3.1 · 2.5 main.rs, profiles.rs, file_dialog.ps1, updater.rs ใช้ PowerShell ใน System32 ตรวจ UTF-8 และแยกบทบาท React/Tauri ใน README เทสต์ inventory ปรับบรรทัดว่างจาก fmt · Windows cargo test --locked core 3/3 desktop 67 ผ่าน ข้าม 4 npm.cmd run build ผ่าน Win32 CPU/RSS จริง windows_dialogs.ps1 เปิดและยกเลิกจริง 2 แบบ updater.ps1 mock ดาวน์โหลด windows_restart.ps1 EXE fixture เปิดสองรุ่นและ rollback ผ่าน · ต่อไป เทียบภาพก่อนแก้และปรับ contrast ทุก preset ตาม WCAG

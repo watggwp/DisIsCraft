@@ -120,27 +120,10 @@ pub struct BackupUi {
     message: String,
 }
 fn dialog(save: bool) -> Result<Option<std::path::PathBuf>, String> {
-    let script = r#"
-$ErrorActionPreference='Stop'
-[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding
-Add-Type -AssemblyName System.Windows.Forms
-if ($env:DISISCRAFT_SAVE -eq '1') {
-    $d=New-Object System.Windows.Forms.SaveFileDialog
-    $d.FileName='DisIsCraft-profiles.json'
-    $d.OverwritePrompt=$true
-} else { $d=New-Object System.Windows.Forms.OpenFileDialog; $d.CheckFileExists=$true }
-$d.Filter='DisIsCraft profiles (*.json)|*.json'
-$d.DefaultExt='json'
-try { if ($d.ShowDialog() -eq 'OK') { [Console]::Write($d.FileName) } } finally { $d.Dispose() }
-"#;
-    let mut cmd = std::process::Command::new("powershell.exe");
+    let script = include_str!("file_dialog.ps1");
+    let mut cmd = crate::system_powershell();
     cmd.args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
         .env("DISISCRAFT_SAVE", if save { "1" } else { "0" });
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
-    }
     let out = cmd.output().map_err(|e| e.to_string())?;
     if !out.status.success() {
         return Err("เปิดหน้าต่างเลือกไฟล์ไม่สำเร็จ".into());

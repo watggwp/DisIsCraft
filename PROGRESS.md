@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 8596d56 refactor: publish inventory snapshots through a dedicated service
-- Phase 2.5 · 2.4b profiles/repository.rs และ main.rs อ่านเขียน key เดิม 4 ชุด ไม่บันทึก login อัตโนมัติ
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 66 ผ่าน ข้าม 4 npm.cmd run build ผ่าน roundtrip 2 server ชื่อเดียวกันและค่ารุ่นเก่า ผิดรูปแบบ ข้อมูลไม่ครบ
-- ถัดไป ตรวจ Windows file dialogs metrics และสถานะ prototype
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/inventory_ui/tests.rs, desktop/src/main.rs, desktop/src/profiles.rs, desktop/src/profiles/ ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bb4b7cf refactor: isolate profile persistence and preserve existing storage keys
+- Phase 3.1 · 2.5 main.rs, profiles.rs, file_dialog.ps1, updater.rs ใช้ PowerShell ใน System32 ตรวจ UTF-8 และแยกบทบาท React/Tauri ใน README เทสต์ inventory ปรับบรรทัดว่างจาก fmt
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 67 ผ่าน ข้าม 4 npm.cmd run build ผ่าน Win32 CPU/RSS จริง windows_dialogs.ps1 เปิดและยกเลิกจริง 2 แบบ updater.ps1 mock ดาวน์โหลด windows_restart.ps1 EXE fixture เปิดสองรุ่นและ rollback ผ่าน
+- ถัดไป เทียบภาพก่อนแก้และปรับ contrast ทุก preset ตาม WCAG
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, README.md, desktop/src/inventory_ui/tests.rs, desktop/src/main.rs, desktop/src/profiles.rs, desktop/src/updater.rs, desktop/src/file_dialog.ps1, desktop/tests/windows_dialogs.ps1 ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

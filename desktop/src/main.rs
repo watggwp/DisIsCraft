@@ -569,6 +569,33 @@ fn app_logo(ctx: &egui::Context) -> egui::TextureHandle {
     logo
 }
 
+// Use the system executable even when launched from a writable portable directory.
+fn system_powershell() -> std::process::Command {
+    let root = std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"));
+    let mut command =
+        std::process::Command::new(root.join("System32/WindowsPowerShell/v1.0/powershell.exe"));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    command
+}
+
+#[test]
+fn system_shell_is_absolute_and_reads_utf8_paths() {
+    let mut shell = system_powershell();
+    assert!(std::path::Path::new(shell.get_program()).is_absolute());
+    let output=shell.args(["-NoProfile","-NonInteractive","-STA","-Command",
+        "[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding\n[Console]::Write('ทดสอบ.json')"])
+        .output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout, "ทดสอบ.json".as_bytes());
+}
+
 fn configure_fonts(ctx: &egui::Context) {
     ctx.set_visuals(egui::Visuals::dark());
     #[cfg(windows)]

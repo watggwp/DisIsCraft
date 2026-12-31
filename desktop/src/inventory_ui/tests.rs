@@ -1,4 +1,3 @@
-
 use super::*;
 use ghast_inventory::{Inventory, Outgoing, Stack, Version};
 
