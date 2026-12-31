@@ -21,10 +21,10 @@
 - [x] 1.5b ให้ส่งออกรหัส เปิดปิดเว็บ และติดตั้งอัปเดตเฉพาะเครื่องหลัก แยก UI ต่อแท็บ รักษา shared bots
 - [x] 1.5c ตรวจพร้อมกันหลาย browser สั่งบอท พอร์ต 1–65535 พอร์ตชน ปิดและเปิดใหม่ ต้อง local commit แยก
 - [x] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
-- [~] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
+- [x] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
 
 ## P2 • โครงสร้างและประสิทธิภาพ
-- [ ] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
+- [~] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
 - [ ] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
 - [ ] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
 - [ ] 2.4 แยก InventoryService, inventory_ui, session และ ProfileRepository ให้เหมาะสม รักษาข้อมูลและ migration ย้อนกลับได้
@@ -91,3 +91,7 @@
 - `d8d9463` Phase 1.5c · ตรวจคำสั่งจากสอง browser — desktop/tests/lan_layout.py เปิดสอง browser contexts ส่งข้อความด้วย pointer และ keyboard ไปบอทจำลองตัวเดียว แยก draft และตรวจเครื่องหลัก · cargo test --locked core 3/3 desktop 58 ผ่าน ข้าม 4 npm.cmd run build ผ่าน · ต่อไป ทดสอบ Playwright 4 ขนาดและสองจอพร้อมกัน
 - `d8d9463` Phase 1.5c · แก้ Playwright fixture — สคริปต์รอ focus ด้วย locator แทนการประเมิน string คง CSP เดิม · Playwright 4 ขนาดผ่าน ส่วนทดสอบหลายแท็บครั้งแรกติด CSP ใน wait_for_function · ต่อไป รันซ้ำตรวจคำสั่ง 2 ชุด
 - `d8d9463` Phase 1.5c · หลาย browser ใช้ URL เดียวและบอทเดียว — session, auth, legacy, control, mobile tests และ lan_layout.py จำกัดคิวและตรวจสองจอ ไม่แตะเซิร์ฟเวอร์ภายนอก · Windows cargo test --locked core 3/3, desktop 58 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Playwright Chromium 4 ขนาดและ 2 contexts คลิกส่งจากคนละร่างถึงคิวบอทจำลองเดียวกันครบ 2 ข้อความ ตรวจแยกหน้า ภาพ desktop/target/review-multi ยังไม่ทดสอบข้ามอุปกรณ์จริง · ต่อไป ทำ readiness และ rollback ของ Windows updater ต่อจาก 648ebbc
+- `94038a0` Phase 1.6b · ทำ readiness และ rollback ของ Windows updater ต่อจาก 648ebbc — commit ก่อนหน้า หลาย browser ใช้ URL เดียวและบอทเดียว ตรวจ git status หลัง commit · ชุดก่อนผ่าน 58 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป ทำ readiness และ rollback ของ Windows updater ต่อจาก 648ebbc
+- `94038a0` Phase 1.6b · ทดสอบ readiness และ rollback — update_replace.ps1 ใช้ candidate ที่ตรวจในโฟลเดอร์เดียวกับ EXE ตรวจหน้าต่างตอบสนอง 12 รอบก่อนลบ backup ทดสอบกับ GUI จำลอง 2 รุ่นและ early exit · เริ่ม PowerShell Windows ใช้ test fixture ใน Temp เท่านั้น ไม่แตะ EXE ผู้ใช้ · ต่อไป ตรวจผลสคริปต์และรัน cargo/npm
+- `94038a0` Phase 1.6b · ปรับ fixture Windows — เปลี่ยนเงื่อนไข early exit ของ C# fixture เป็นตรวจค่ารุ่นที่ runtime · รอบแรก Add-Type ปฏิเสธ unreachable code ไม่มีการติดตั้งจริง · ต่อไป ทดสอบซ้ำทั้ง windows_restart และ updater.ps1
+- `94038a0` Phase 1.6b · พร้อมบันทึกจุดล่าสุดตามคำสั่ง — update_replace.ps1, update_install.ps1, updater.rs และ tests/{updater,windows_restart}.ps1 ตรวจ candidate, File.Replace, หน้าต่างใหม่ตอบสนอง 12 ครั้งใน 30 วินาที ก่อนลบ backup ทดสอบ early exit คืนไฟล์เดิม · Windows x64 cargo test --locked --manifest-path core/Cargo.toml ผ่าน 3/3, desktop/Cargo.toml 58 ผ่าน 4 ข้าม npm.cmd run build ผ่าน powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/windows_restart.ps1 และ desktop/tests/updater.ps1 ผ่าน Windows เปิด GUI fixture สองรุ่นและคืนไฟล์เมื่อรุ่นที่สามปิดก่อนพร้อม ตรวจ hash ตรง จำลอง network และ signature ของ fixture ไม่ได้ติดตั้ง DisIsCraft ที่เซ็นจริง · ต่อไป Phase 2.1 แยก lifecycle และ events จาก egui ใน session.rs ไม่มี push หลัง ba9586b

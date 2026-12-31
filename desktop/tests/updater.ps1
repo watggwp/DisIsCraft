@@ -69,10 +69,15 @@ $renamed = Join-Path $folder ("My Bot [1] " + [char]0x0E01 + '.exe')
 $stage = Join-Path $folder 'download.exe'
 $checksum = Join-Path $folder 'expected.sha256'
 $launchRecord = Join-Path $folder 'launched.txt'
+. "$root/src/update_replace.ps1"
 function Wait-Process { param($Id) }
 function Start-Process {
-    param($FilePath, $WorkingDirectory)
+    param($FilePath, $WorkingDirectory, [switch]$PassThru)
     [IO.File]::WriteAllLines($launchRecord, @($FilePath, $WorkingDirectory))
+    $mock = [pscustomobject]@{ HasExited = $false; Responding = $true; MainWindowHandle = [IntPtr]1 }
+    $mock | Add-Member ScriptMethod Refresh { }
+    $mock | Add-Member ScriptMethod Dispose { }
+    $mock
 }
 try {
     [IO.File]::WriteAllText($renamed, 'old')

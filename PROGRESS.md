@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `d8d9463 fix: bound LAN traffic and close all sockets with the listener` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.5c · หลาย browser ใช้ URL เดียวและบอทเดียว
-- งานและเหตุผล session, auth, legacy, control, mobile tests และ lan_layout.py จำกัดคิวและตรวจสองจอ ไม่แตะเซิร์ฟเวอร์ภายนอก
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 58 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Playwright Chromium 4 ขนาดและ 2 contexts คลิกส่งจากคนละร่างถึงคิวบอทจำลองเดียวกันครบ 2 ข้อความ ตรวจแยกหน้า ภาพ desktop/target/review-multi ยังไม่ทดสอบข้ามอุปกรณ์จริง
-- ถัดไป ทำ readiness และ rollback ของ Windows updater ต่อจาก 648ebbc
+- Branch `improvement/v2.2` · Git HEAD `94038a0 fix: bound bot queues shared by simultaneous LAN clients` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.6b · พร้อมบันทึกจุดล่าสุดตามคำสั่ง
+- งานและเหตุผล update_replace.ps1, update_install.ps1, updater.rs และ tests/{updater,windows_restart}.ps1 ตรวจ candidate, File.Replace, หน้าต่างใหม่ตอบสนอง 12 ครั้งใน 30 วินาที ก่อนลบ backup ทดสอบ early exit คืนไฟล์เดิม
+- ทดสอบ Windows x64 cargo test --locked --manifest-path core/Cargo.toml ผ่าน 3/3, desktop/Cargo.toml 58 ผ่าน 4 ข้าม npm.cmd run build ผ่าน powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/windows_restart.ps1 และ desktop/tests/updater.ps1 ผ่าน Windows เปิด GUI fixture สองรุ่นและคืนไฟล์เมื่อรุ่นที่สามปิดก่อนพร้อม ตรวจ hash ตรง จำลอง network และ signature ของ fixture ไม่ได้ติดตั้ง DisIsCraft ที่เซ็นจริง
+- ถัดไป Phase 2.1 แยก lifecycle และ events จาก egui ใน session.rs ไม่มี push หลัง ba9586b
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/control.rs, M desktop/src/legacy.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/tests.rs, M desktop/src/session.rs, M desktop/src/session/auth.rs, M desktop/tests/lan_layout.py, ?? CHANGELOG.md
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M CHANGELOG.md, M README.md, M desktop/src/update_install.ps1, M desktop/src/updater.rs, M desktop/tests/updater.ps1, ?? desktop/src/update_replace.ps1, ?? desktop/tests/windows_restart.ps1
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

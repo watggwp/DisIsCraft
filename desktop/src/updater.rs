@@ -14,6 +14,8 @@ const DOWNLOAD: &str = concat!(
 const INSTALL: &str = concat!(
     include_str!("update_verify.ps1"),
     "\n",
+    include_str!("update_replace.ps1"),
+    "\n",
     include_str!("update_install.ps1")
 );
 

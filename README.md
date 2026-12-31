@@ -114,6 +114,8 @@ $sha.Dispose()
 cargo build --locked --release --manifest-path desktop/Cargo.toml
 ~~~
 
+หลังผู้ใช้ยืนยัน โปรแกรมรอให้หน้าต่างใหม่ตอบสนองต่อเนื่องประมาณ 3 วินาที ภายใน 30 วินาที หากปิดก่อนพร้อมหรือไม่มีหน้าต่างตอบสนอง โปรแกรมพยายามคืนไฟล์เดิม ทดสอบแยกบน Windows ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/windows_restart.ps1` ใช้แอปทดสอบชั่วคราวและจำลองการตรวจลายเซ็น
+
 ลงนาม EXE ด้วยบริการของเจ้าของแล้วจึงสร้าง checksum สำหรับไฟล์ที่ลงนาม กำหนด repository variable ชื่อ DISISCRAFT_SIGNER_SHA256 เป็นค่า hex 64 ตัวเดียวกัน ห้ามใส่ private key ใน repo แอปรุ่นเดิมที่ตรวจเพียง checksum ต้องเริ่มจากไฟล์ที่ตรวจลายเซ็นด้วยตนเอง
 
 ## ออก Release เวอร์ชันใหม่
