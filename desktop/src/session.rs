@@ -199,6 +199,12 @@ impl Behavior for Reporter {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StopIntent {
+    Stop,
+    Restart,
+}
+
 pub struct Session {
     pub version: u16,
     selected: tokio::sync::watch::Receiver<u16>,
@@ -230,7 +236,7 @@ pub struct Session {
     pub player: String,
     pub address: String,
     readings: tokio::sync::watch::Receiver<Option<Reading>>,
-    restart: bool,
+    intent: Option<StopIntent>,
     stop: Option<oneshot::Sender<()>>,
     events: mpsc::Receiver<String>,
     status: String,
@@ -846,7 +852,7 @@ impl Session {
 
             readings,
             stop: None,
-            restart: false,
+            intent: None,
             reconnect: false,
             last_disconnect: None,
             online_since: None,
@@ -1026,7 +1032,7 @@ impl Session {
             version,
             selected,
             readings,
-            restart: false,
+            intent: None,
             reconnect: false,
             last_disconnect: None,
             online_since: None,
@@ -1077,8 +1083,7 @@ impl Session {
             match self.events.try_recv() {
                 Ok(message) => {
                     if message == crate::pacing::NOTICE {
-                        self.reconnect = false;
-                        self.restart = false;
+                        self.intent = Some(StopIntent::Stop);
                         self.retry_at = None;
                     }
                     if message == "เข้าเกมแล้ว" && self.online_since.is_none()
@@ -1098,7 +1103,8 @@ impl Session {
                 Err(mpsc::TryRecvError::Disconnected) => break true,
             }
         };
-        if !finished && self.status == "เข้าเกมแล้ว" {
+        if !finished && self.intent.is_none() && self.status == "เข้าเกมแล้ว"
+        {
             if self
                 .online_since
                 .is_some_and(|at| at.elapsed() >= std::time::Duration::from_secs(60))
@@ -1127,7 +1133,12 @@ impl Session {
             let can_retry = diagnosis.retry;
             self.last_disconnect = Some(diagnosis);
             self.online_since = None;
-            if !self.restart && self.reconnect {
+            // A terminal server response may race a restart request.
+            if self.intent == Some(StopIntent::Restart) && !can_retry && reason != "หยุดแล้ว"
+            {
+                self.intent = Some(StopIntent::Stop);
+            }
+            if self.intent.is_none() && self.reconnect {
                 if can_retry && self.attempts < crate::diagnostics::MAX_RETRIES {
                     let jitter = self.player.bytes().fold(0u64, |a, b| a + b as u64) % 4;
                     let delay = crate::diagnostics::delay(self.attempts)
@@ -1136,7 +1147,6 @@ impl Session {
                     ctx.request_repaint_after(delay);
                 } else {
                     self.retry_at = None;
-                    self.reconnect = false;
                     self.status.push_str(if can_retry {
                         " · หยุดลองหลังครบ 6 ครั้ง"
                     } else {
@@ -1157,7 +1167,7 @@ impl Session {
                 self.start_attempt(runtime, ctx);
                 return;
             }
-            if self.restart {
+            if self.intent.take() == Some(StopIntent::Restart) {
                 self.start(runtime, ctx);
             }
         }
@@ -1175,7 +1185,7 @@ impl Session {
         if !self.ended {
             return;
         }
-        self.restart = false;
+        self.intent = None;
         match Self::connect(
             runtime,
             crate::mobile::host(ctx),
@@ -1199,14 +1209,15 @@ impl Session {
         }
     }
     pub fn restart(&mut self) {
-        self.stop();
-        self.restart = true;
+        self.request_stop(StopIntent::Restart);
     }
     pub fn stop(&mut self) {
+        self.request_stop(StopIntent::Stop);
+    }
+    fn request_stop(&mut self, intent: StopIntent) {
         self.retry_at = None;
-        self.reconnect = false;
         self.attempts = 0;
-        self.restart = false;
+        self.intent = Some(intent);
         if let Some(cancel) = self.stop.take() {
             let _ = cancel.send(());
             self.status = "กำลังหยุด…".into();
@@ -1432,7 +1443,7 @@ mod tests {
         assert_eq!(network.retry_at, Some(retry_at));
         network.stop();
         assert!(network.retry_at.is_none());
-        assert!(!network.reconnect);
+        assert!(network.reconnect);
         for reason in [
             "You are banned",
             "Incorrect password",
@@ -1442,14 +1453,65 @@ mod tests {
             let mut s = create(reason, 0);
             s.refresh(&runtime, &ctx);
             assert!(s.retry_at.is_none(), "{reason}");
-            assert!(!s.reconnect);
+            assert!(s.reconnect);
         }
         let mut exhausted = create("Connection reset", crate::diagnostics::MAX_RETRIES);
         exhausted.refresh(&runtime, &ctx);
         assert!(exhausted.retry_at.is_none());
-        assert!(!exhausted.reconnect);
+        assert!(exhausted.reconnect);
         assert!(exhausted.status.contains("6"));
     }
+    #[test]
+    fn restart_preserves_preference_and_stop_or_terminal_failure_wins() {
+        let runtime = Runtime::new().unwrap();
+        let ctx = egui::Context::default();
+        for enabled in [false, true] {
+            for reason in ["Connection reset", crate::pacing::NOTICE, "You are banned"] {
+                let mut s = Session::saved("127.0.0.1:0".into(), "Bot".into(), 779);
+                s.sample_online();
+                s.reconnect = enabled;
+                let (events, rx) = mpsc::channel();
+                s.events = rx;
+                let (stop, mut cancel) = oneshot::channel();
+                s.stop = Some(stop);
+                s.restart();
+                assert_eq!(cancel.try_recv(), Ok(()));
+                assert_eq!(s.reconnect, enabled);
+                if reason == "Connection reset" {
+                    s.stop();
+                }
+                events.send(reason.into()).unwrap();
+                drop(events);
+                s.refresh(&runtime, &ctx);
+                assert_eq!(s.reconnect, enabled);
+                assert!(s.ended && s.retry_at.is_none() && s.intent.is_none());
+                assert_eq!(s.backup_profile(false)["reconnect"], enabled);
+            }
+        }
+    }
+
+    #[test]
+    fn restart_reopens_once_with_reconnect_still_enabled() {
+        let rt = Runtime::new().unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut s = Session::saved(
+            listener.local_addr().unwrap().to_string(),
+            "Bot".into(),
+            774,
+        );
+        s.sample_online();
+        s.reconnect = true;
+        let (tx, rx) = mpsc::channel();
+        s.events = rx;
+        s.stop = Some(oneshot::channel().0);
+        s.restart();
+        tx.send("หยุดแล้ว".into()).unwrap();
+        drop(tx);
+        s.refresh(&rt, &egui::Context::default());
+        assert!(!s.ended && s.stop.is_some() && s.reconnect && s.intent.is_none());
+        s.stop();
+    }
+
     #[test]
     fn brief_success_does_not_reset_retry_budget_and_password_is_redacted() {
         let runtime = Runtime::new().unwrap();

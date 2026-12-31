@@ -14,8 +14,8 @@
 ## P1 • ความปลอดภัยและบั๊ก
 - [x] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
 - [x] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
-- [~] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
-- [ ] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
+- [x] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
+- [~] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
 - [ ] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
 - [ ] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
 - [ ] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
@@ -54,3 +54,6 @@
 - `81b74ef` Phase 1.2 · แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต — commit ก่อนหน้า แยกข้อมูลล็อกอิน ตรวจ git status หลัง commit · ชุดก่อนผ่าน 49 desktop ข้าม 3 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต
 - `81b74ef` Phase 1.2 · Wire::recv — legacy.rs เก็บ progress ใน PartialFrame และคง deadline ขณะส่ง ทดสอบ TCP แบ่ง header/body, EOF และความยาวเกิน · เริ่ม full regression บน Windows ไม่มีการเปลี่ยน packet ID · ต่อไป ตรวจผลก่อน commit แล้วแก้ reconnect
 - `81b74ef` Phase 1.2 · อ่านเฟรม 774 ต่อได้ — legacy.rs Wire::recv ใช้ PartialFrame และ timeout_at ไม่รีเซ็ตตามแชต ไม่แก้ packet ID · Windows cargo test --locked core 3/3, desktop 51 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน TCP loopback แบ่ง header/body และ EOF/oversize ผ่าน · ต่อไป แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่
+- `f56ac1d` Phase 1.3 · แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่ — commit ก่อนหน้า อ่านเฟรม 774 ต่อได้ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 51 desktop ข้าม 3 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่
+- `f56ac1d` Phase 1.3 · StopIntent — session.rs เปลี่ยน stop/restart ให้เก็บค่าโปรไฟล์ ทดสอบ race กับ terminal, manual stop และ retry limit · เริ่ม regression Windows หลังแก้ · ต่อไป ตรวจผลแล้วตรวจหน้าต่างจริงและเว็บ
+- `f56ac1d` Phase 1.3 · เก็บ reconnect แยกจากการหยุด — session.rs StopIntent ป้องกัน retry หลัง user stop และไม่เริ่มซ้ำเมื่อ terminal/cooldown โปรไฟล์คงเดิม · Windows cargo test --locked core 3/3, desktop 53 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน ทดสอบ race, preference และ loopback · ต่อไป เก็บภาพ Windows และ LAN และตรวจ overflow ทุกหน้า

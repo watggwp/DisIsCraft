@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `81b74ef fix: redact manual and automatic login credentials` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.2 · อ่านเฟรม 774 ต่อได้
-- งานและเหตุผล legacy.rs Wire::recv ใช้ PartialFrame และ timeout_at ไม่รีเซ็ตตามแชต ไม่แก้ packet ID
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 51 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน TCP loopback แบ่ง header/body และ EOF/oversize ผ่าน
-- ถัดไป แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่
+- Branch `improvement/v2.2` · Git HEAD `f56ac1d fix: make legacy TCP reads cancellation-safe` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.3 · เก็บ reconnect แยกจากการหยุด
+- งานและเหตุผล session.rs StopIntent ป้องกัน retry หลัง user stop และไม่เริ่มซ้ำเมื่อ terminal/cooldown โปรไฟล์คงเดิม
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 53 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน ทดสอบ race, preference และ loopback
+- ถัดไป เก็บภาพ Windows และ LAN และตรวจ overflow ทุกหน้า
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/legacy.rs
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/session.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->
