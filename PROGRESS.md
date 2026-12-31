@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `d63e1f2 fix: fit control and maintenance layouts with fallback fonts` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.5a · สิทธิ์ LAN และอายุแท็บ
-- งานและเหตุผล mobile.rs, frame.rs, mobile.js, panel.rs, pages.rs ตรวจ role ก่อนแสดงหน้าและรับไฟล์ แยก viewer/controller/admin ต้องเทียบรหัสก่อนอนุมัติ คง 16 แท็บ
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน HTTP loopback และ Playwright ผ่าน 4 ขนาด ใช้ auto-approval เฉพาะ fixture ข้ามเครื่องจริงยังไม่ทดสอบ
-- ถัดไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์
+- Branch `improvement/v2.2` · Git HEAD `4508293 fix: require per-tab LAN approval and enforce dashboard roles` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.5b · แยกข้อมูลต่อจอ
+- งานและเหตุผล session/auth, control, selection_ui, main, pages, mobile/panel จำกัด auth และ export ต้องเลือกเอง ไม่บันทึกรหัสถาวรอัตโนมัติ
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน ตรวจ profile, script parser และขอบเขตข้อความ
+- ถัดไป เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/pages.rs
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/control.rs, M desktop/src/main.rs, M desktop/src/mobile/panel.rs, M desktop/src/pages.rs, M desktop/src/selection_ui.rs, M desktop/src/session.rs, M desktop/src/session/auth.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

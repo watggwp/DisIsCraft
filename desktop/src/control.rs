@@ -257,7 +257,11 @@ pub fn parse(text: &str) -> Result<Vec<Action>, String> {
         let (verb, arg) = raw.split_once(' ').unwrap_or((raw, ""));
         let arg = arg.trim();
         let action = match verb {
-            "say" if !arg.is_empty() && arg.chars().count() <= 256 => {
+            "say"
+                if !arg.is_empty()
+                    && !crate::session::auth::is_auth(arg)
+                    && arg.chars().count() <= 256 =>
+            {
                 Some(Action::Chat(arg.into()))
             }
             "slot" => arg
@@ -308,6 +312,8 @@ pub fn movement(dir: &str) -> Option<Controls> {
 fn sequence_validates_all_steps_before_execution() {
     assert!(parse("slot 1\nwait 2\nmove forward\nuse").is_ok());
     assert!(parse("slot 10").is_err());
+    assert!(parse("say /LOGIN hidden").is_err());
+    assert!(parse("say /register hidden hidden").is_err());
     assert!(parse("move forward\nunknown").is_err());
     assert!(parse(&"use\n".repeat(33)).is_err());
 }

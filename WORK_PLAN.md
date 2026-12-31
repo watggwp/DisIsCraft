@@ -17,8 +17,8 @@
 - [x] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [x] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
 - [x] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
-- [~] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
-- [ ] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
+- [x] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
+- [~] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
 - [ ] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
 
 ## P2 • โครงสร้างและประสิทธิภาพ
@@ -70,3 +70,6 @@
 - `d63e1f2` Phase 1.5a · แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame — commit ก่อนหน้า แก้ layout ที่ความกว้างแคบ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 53 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame
 - `d63e1f2` Phase 1.5a · LAN per-tab approval — mobile.rs, frame, panel, JS และ pages.rs บังคับอนุมัติต่อแท็บ มี 3 บทบาทและอายุสูงสุด 8 ชม. ไม่อนุญาตให้อัปเดต EXE ผ่านเว็บ · เริ่มชุดทดสอบ role, session expiry, revocation, upload, replay และ input bounds · ต่อไป ตรวจผลและทดสอบ Chromium อีกครั้ง
 - `d63e1f2` Phase 1.5a · สิทธิ์ LAN และอายุแท็บ — mobile.rs, frame.rs, mobile.js, panel.rs, pages.rs ตรวจ role ก่อนแสดงหน้าและรับไฟล์ แยก viewer/controller/admin ต้องเทียบรหัสก่อนอนุมัติ คง 16 แท็บ · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน HTTP loopback และ Playwright ผ่าน 4 ขนาด ใช้ auto-approval เฉพาะ fixture ข้ามเครื่องจริงยังไม่ทดสอบ · ต่อไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์
+- `4508293` Phase 1.5b · ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์ — commit ก่อนหน้า สิทธิ์ LAN และอายุแท็บ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 54 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์
+- `4508293` Phase 1.5b · ตรวจ credentials — รหัสไม่มีการบันทึกข้ามการเปิดแอป จึงไม่สร้าง credential store ใหม่ จำกัด auth เฉพาะ desktop แยก script draft ตามจอ จำกัด export ตามสิทธิ์และ opt-in เดิม · เริ่มทดสอบ parser, auth ข้ามจอ, input bounds และ export · ต่อไป ตรวจผลแล้วทำ updater
+- `4508293` Phase 1.5b · แยกข้อมูลต่อจอ — session/auth, control, selection_ui, main, pages, mobile/panel จำกัด auth และ export ต้องเลือกเอง ไม่บันทึกรหัสถาวรอัตโนมัติ · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน ตรวจ profile, script parser และขอบเขตข้อความ · ต่อไป เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ

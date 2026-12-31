@@ -134,7 +134,8 @@ impl Dashboard {
                 theme::card(p).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
                     let allow_export = !mobile::remote(ui.ctx())
-                        || this.mobile.as_ref().is_some_and(|web| web.export_secrets);
+                        || (mobile::role(ui.ctx()) == Some(mobile::Role::Admin)
+                            && this.mobile.as_ref().is_some_and(|web| web.export_secrets));
                     this.view.backup.ui(ui, &mut this.sessions, p, allow_export);
                 });
             },

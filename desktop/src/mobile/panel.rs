@@ -127,7 +127,7 @@ impl Dashboard {
                     ui.separator();
                     ui.checkbox(&mut web.export_secrets,"ให้เว็บสำรองรหัสเกมลงไฟล์ได้");
                     if web.export_secrets {
-                        ui.colored_label(p.gold,"ทุกเครื่องที่เข้าเว็บสามารถดาวน์โหลดรหัสเกมได้");
+                        ui.colored_label(p.gold,"แท็บผู้ดูแลที่เลือกรวมรหัสจะได้ไฟล์ที่ไม่เข้ารหัส");
                     }
                     ui.separator();
                     ui.strong("แท็บที่เชื่อมต่อ");

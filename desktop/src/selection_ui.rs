@@ -189,6 +189,7 @@ impl Dashboard {
                     let masked = crate::session::auth::is_auth(&self.view.broadcast_chat);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.view.broadcast_chat)
+                            .char_limit(256)
                             .password(masked)
                             .margin(egui::Margin::symmetric(10, 8))
                             .hint_text(RichText::new("ข้อความถึงกลุ่มที่เลือก").color(pal.muted))
@@ -204,7 +205,11 @@ impl Dashboard {
                         let msg = std::mem::take(&mut self.view.broadcast_chat);
                         let sent = targets
                             .iter()
-                            .filter(|&&i| self.sessions[i].send_chat(&msg).is_ok())
+                            .filter(|&&i| {
+                                self.sessions[i]
+                                    .send_from_display(&msg, mobile::remote(ctx))
+                                    .is_ok()
+                            })
                             .count();
                         self.notify(format!("เข้าคิวส่งข้อความ {sent}/{} ตัว", targets.len()));
                     }
@@ -234,6 +239,9 @@ impl Dashboard {
                     });
                 });
                 theme::hint(ui, "เลือกบอทหนึ่งตัวเพื่อดูแชต ล็อกอิน และใช้ชุดคำสั่ง", pal);
+            }
+            if mobile::role(ctx) == Some(mobile::Role::Controller) {
+                return;
             }
             ui.collapsing(
                 "เก็บแชตเซิร์ฟเวอร์",

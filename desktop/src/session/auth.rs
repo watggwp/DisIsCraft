@@ -59,6 +59,13 @@ impl Redaction {
 }
 
 impl Session {
+    pub(crate) fn send_from_display(&mut self, text: &str, remote: bool) -> Result<(), String> {
+        if remote && is_auth(text) {
+            return Err("ส่งคำสั่งยืนยันตัวตนที่เครื่องหลักเท่านั้น".into());
+        }
+        self.send_chat(text)
+    }
+
     pub fn send_chat(&mut self, text: &str) -> Result<(), String> {
         if is_auth(text) {
             return self.send_auth(text);

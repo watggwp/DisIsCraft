@@ -344,19 +344,23 @@ impl Dashboard {
                 );
 
                 ui.add_space(8.0);
-                ui.label(
-                    RichText::new("รหัส /login อัตโนมัติหลังเข้าเกม (ไม่บังคับ)")
-                        .size(13.5)
-                        .color(pal.muted),
-                );
-                ui.add(
-                    egui::TextEdit::singleline(&mut this.view.login_cmd)
-                        .password(true)
-                        .margin(egui::Margin::symmetric(10, 8))
-                        .hint_text(RichText::new("รหัสผ่านหรือ /login …").color(pal.muted))
-                        .desired_width(ui.available_width()),
-                );
-
+                if !mobile::remote(ctx) {
+                    ui.label(
+                        RichText::new("รหัส /login อัตโนมัติหลังเข้าเกม (ไม่บังคับ)")
+                            .size(13.5)
+                            .color(pal.muted),
+                    );
+                    ui.add(
+                        egui::TextEdit::singleline(&mut this.view.login_cmd)
+                            .char_limit(256)
+                            .password(true)
+                            .margin(egui::Margin::symmetric(10, 8))
+                            .hint_text(RichText::new("รหัสผ่านหรือ /login …").color(pal.muted))
+                            .desired_width(ui.available_width()),
+                    );
+                } else {
+                    theme::hint(ui, "ตั้งรหัสล็อกอินได้เฉพาะที่เครื่องหลัก", pal);
+                }
                 ui.add_space(12.0);
                 if ui
                     .add(
@@ -396,8 +400,12 @@ impl Dashboard {
                                 Ok(mut session) => {
                                     this.view.login_error.clear();
                                     let added_name = session.player.clone();
-                                    if !this.view.login_cmd.trim().is_empty() {
-                                        session.set_auto_login(this.view.login_cmd.clone());
+                                    if !mobile::remote(ctx)
+                                        && !this.view.login_cmd.trim().is_empty()
+                                    {
+                                        session.set_auto_login(std::mem::take(
+                                            &mut this.view.login_cmd,
+                                        ));
                                     }
                                     this.sessions.retain(|s| {
                                         !(s.address.eq_ignore_ascii_case(&session.address)

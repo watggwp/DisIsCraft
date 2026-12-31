@@ -225,7 +225,6 @@ pub struct Session {
     login_pass: String,
     auto_login: bool,
     sent_auto_login: bool,
-    script: String,
     feedback: String,
     combat: tokio::sync::watch::Sender<(bool, bool)>,
     bag: tokio::sync::watch::Receiver<BagSnapshot>,
@@ -360,6 +359,7 @@ impl Session {
                 let edit = ui.add_enabled(
                     online,
                     egui::TextEdit::singleline(&mut chat_draft)
+                        .char_limit(256)
                         .password(masked)
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text(egui::RichText::new("พิมพ์ข้อความหรือคำสั่ง").color(p.muted))
@@ -378,7 +378,7 @@ impl Session {
                     .clicked();
                 if (enter_pressed || send_clicked) && !chat_draft.trim().is_empty() {
                     let msg = std::mem::take(&mut chat_draft);
-                    match self.send_chat(&msg) {
+                    match self.send_from_display(&msg, crate::mobile::remote(ui.ctx())) {
                         Ok(()) => self.feedback = "เข้าคิวส่งข้อความแล้ว".into(),
                         Err(e) => self.feedback = e,
                     }
@@ -395,6 +395,7 @@ impl Session {
                 ui.label(egui::RichText::new("รหัสล็อกอิน:").size(12.5).color(p.muted));
                 ui.add(
                     egui::TextEdit::singleline(&mut self.login_pass)
+                        .char_limit(256)
                         .password(true)
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text(egui::RichText::new("รหัสผ่านหรือ /login …").color(p.muted))
@@ -586,6 +587,10 @@ impl Session {
         }
 
         ui.add_space(8.0);
+        let key = egui::Id::new(("script-draft", &self.address, &self.player));
+        let mut script = ui
+            .data_mut(|data| data.remove_temp::<String>(key))
+            .unwrap_or_default();
         ui.collapsing(
             "ชุดคำสั่งอัตโนมัติ",
             |ui| {
@@ -604,15 +609,16 @@ impl Session {
                         ("+ close", "close"),
                     ] {
                         if ui.small_button(chip).clicked() {
-                            if !self.script.is_empty() && !self.script.ends_with('\n') {
-                                self.script.push('\n');
+                            if !script.is_empty() && !script.ends_with('\n') {
+                                script.push('\n');
                             }
-                            self.script.push_str(snippet);
+                            script.push_str(snippet);
                         }
                     }
                 });
                 ui.add(
-                    egui::TextEdit::multiline(&mut self.script)
+                    egui::TextEdit::multiline(&mut script)
+                        .char_limit(8448)
                         .desired_rows(4)
                         .desired_width(ui.available_width())
                         .hint_text("slot 1\nwait 2\nmove forward\nuse"),
@@ -620,17 +626,18 @@ impl Session {
                 ui.horizontal_wrapped(|ui| {
                     if theme::primary_button(ui, "เรียกใช้ชุดคำสั่ง", p).clicked()
                     {
-                        match crate::control::parse(&self.script) {
+                        match crate::control::parse(&script) {
                             Ok(actions) => input = Some(Input::Run(actions)),
                             Err(e) => self.feedback = e,
                         }
                     }
                     if ui.button("ล้างข้อความ").clicked() {
-                        self.script.clear();
+                        script.clear();
                     }
                 });
             },
         );
+        ui.data_mut(|data| data.insert_temp(key, script));
         if let Some(msg) = input {
             self.feedback = if self.input.try_send(msg).is_ok() {
                 "ส่งคำสั่งแล้ว".into()
@@ -734,6 +741,7 @@ impl Session {
                         ui.horizontal_wrapped(|ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut draft)
+                                    .char_limit(256)
                                     .password(masked)
                                     .margin(egui::Margin::symmetric(10, 8))
                                     .hint_text(
@@ -844,7 +852,6 @@ impl Session {
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
-            script: String::new(),
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
@@ -1052,7 +1059,6 @@ impl Session {
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
-            script: String::new(),
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
@@ -1559,6 +1565,12 @@ mod tests {
             s.send_chat(cmd).unwrap();
             assert_eq!(wire.try_recv().unwrap(), cmd);
         }
+        assert!(s
+            .send_from_display("/reg hidden-web hidden-web", true)
+            .is_err());
+        assert!(s.send_chat(&"a".repeat(257)).is_err());
+        assert!(s.send_chat("text\n/login hidden-web").is_err());
+        assert!(wire.try_recv().is_err());
         s.set_auto_login("hidden-four".into());
         s.refresh(&runtime, &ctx);
         s.refresh(&runtime, &ctx);
