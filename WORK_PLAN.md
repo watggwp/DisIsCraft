@@ -48,9 +48,9 @@
 - [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [x] 4.3b ทวนผล benchmark บน test binary โหมด release หลังแก้ dependency แยกจากผล debug เดิม
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
-- [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
+- [~] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
 - [x] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
-- [~] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
+- [x] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -196,3 +196,7 @@
 - c6c2473 · 4.3b 4.5 · ยืนยันสถานะไฟล์ด้วย Get-AuthenticodeSignature เป็น NotSigned และมี ZIP เฉพาะทดสอบใน desktop/target/DisIsCraft-Windows-x64-local-unsigned-c6c2473.zip · ตรวจ hash ใน ZIP ตรงกับ EXE และ git diff 509c3d1..HEAD ไม่มีไฟล์ binary หรือ target ใหม่ · ต่อไป รอ test mode release แล้วอ่าน desktop/target/benchmark-release.json หลังครบ 8 รายการ
 - c6c2473 · 4.3b 4.5 · ชุดทดสอบโหมด release หลังแก้ dependency เปิดหน้าต่าง Windows จริง เริ่มวัด 8 กรณี · cargo test --release --locked --manifest-path desktop/Cargo.toml ผ่าน 71 ข้าม 5 เวลา 6.06s · ต่อไป รอการวัด release จบ แล้วตรวจจำนวน echo, byte, memory และระยะเวลา
 - c6c2473 · 4.5 · 4.3b เพิ่ม --release ใน desktop/tests/bench_windows.py และตาราง BENCHMARK.md แยกผลจากโหมด debug · python desktop/tests/bench_windows.py --release วัด 8 กรณีบน Windows จริงกับ TCP mock ครบ 3,200 echo และ 163,200 ไบต์ เงื่อนไขระยะเวลาและ RSS ผ่าน · ต่อไป commit เฉพาะ benchmark แล้วทวนเอกสารรอบสุดท้าย
+- 7c73673 · 4.5 · บันทึก benchmark แบบ release และข้อจำกัดเรื่อง RSS ใน BENCHMARK.md แล้ว · ตรวจ echo และ payload ครบ 8 กรณีที่ 0, 1, 5 และ 10 บอท · ต่อไป ตรวจ README, CHANGELOG, hash และหลักฐานทั้งหมดก่อนปิดงานเอกสาร
+- 7c73673 · 4.5 · เพิ่มหลักฐาน Windows จริง ขอบเขตข้อมูลจำลอง ลิงก์ภาพและ benchmark ใน README, CHANGELOG, PROGRESS · ยืนยัน hash ชุด benchmark และไฟล์ผล 8 กรณีหลัง commit 7c73673 · ต่อไป ทวนภาพ 64 คู่ ลิงก์ภายใน hash และเนื้อหา ZIP แล้วตรวจ staged diff เฉพาะเอกสาร
+- 7c73673 · 4.5 · ทวนเอกสารและไฟล์ทดสอบ พบโปรไฟล์เก่าในตำแหน่งจัดเก็บจริงของ eframe จึงใช้หน้าต่าง native ของชุดทดสอบเพื่อไม่ให้เซสชันเดิมเริ่มทำงานหรือบันทึกทับ · ลิงก์ภายใน 32 จุด hash 31 รายการ PNG ผ่าน CRC และขนาดตรงกัน 64 คู่ ตรวจ checksum และ license ใน ZIP แล้ว git diff --check ผ่าน · ต่อไป รัน regression ตอนจบสำหรับเอกสารคำสั่ง build และตรวจ staged diff
+- 7c73673 · 4.4b · 4.5 สรุปหลักฐานและข้อจำกัดใน README.md, CHANGELOG.md, PROGRESS.md และ WORK_PLAN.md ครบแล้ว คงสถานะรอทดสอบรุ่นที่เซ็นจริง · cargo test --locked ทั้งสอง manifest รอบท้าย core 3/3 desktop 71 ผ่าน ข้าม 5 npm.cmd run build ผ่าน ตรวจ ZIP และภาพ 64 คู่แล้ว · ต่อไป เมื่อมีไฟล์รุ่นที่เจ้าของเซ็นและ pin ที่ตรวจแล้ว ให้ทดสอบการอัปเดตและ rollback ในโปรไฟล์ Windows แยกบนเครื่องทดสอบ ห้ามสร้างกุญแจเอง

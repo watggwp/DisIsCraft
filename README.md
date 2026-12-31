@@ -8,17 +8,19 @@
 
 ## ดาวน์โหลดและเริ่มใช้งาน
 
-ตารางเลือกไฟล์ตาม OS และวิธีติดตั้ง: [คู่มือไฟล์ Release](.github/release-notes.md)
+การเปลี่ยนแปลงใน branch ปรับปรุงยังไม่เผยแพร่ หน้า Releases มีเฉพาะรุ่นที่เจ้าของปล่อยแล้ว ไฟล์ทดสอบใน desktop/target ไม่ได้เซ็นด้วยใบรับรองของผู้เผยแพร่
+
+ดูชื่อไฟล์และวิธีติดตั้งใน [คู่มือไฟล์ Release](.github/release-notes.md)
 
 ดาวน์โหลด **DisIsCraft-2.1.0-Windows-x64-Native-Portable.exe** จาก [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases/latest) แล้วเปิดใช้งาน รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 
 1. เปิดหน้า **เพิ่มบอท** ใส่เซิร์ฟเวอร์ พอร์ต ชื่อผู้เล่น และรุ่น Minecraft
-2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode; การลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
+2. กดเริ่มบอท รองรับเซิร์ฟเวอร์ที่เปิด offline-mode ส่วนการลงชื่อเข้าใช้บัญชี Microsoft ยังไม่พร้อม
 3. หน้า **ควบคุมบอท** เลือกเซิร์ฟเวอร์และบอทด้วย dropdown เลือกทั้งหมดเพื่อเริ่ม/หยุด ส่งแชต และสั่งเคลื่อนไหวเป็นกลุ่มได้
 4. เลือกบอทหนึ่งตัวเพื่อดูแชตและเครื่องมือรายตัว กด **เปิดกระเป๋า** แล้วเลือกบอทใน dropdown คลิกซ้ายเพื่อหยิบ/วางทั้งกอง คลิกขวาเพื่อแบ่งครึ่ง/วางหนึ่งชิ้น และ Shift+คลิกเพื่อย้ายด่วน
 5. ใน **การเก็บข้อความเซิร์ฟเวอร์** เลือกบอทที่ต้องการเก็บข้อความได้หลายตัว จำกัด 1–500 ข้อความต่อตัว ค่าเริ่มต้นไม่เก็บ ปิดแล้วล้างประวัติในหน่วยความจำทันที ค่าที่เลือกบันทึกข้ามการเปิดแอป แต่ตัวข้อความไม่ได้บันทึกลงดิสก์
 
-ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ การอัปเดตรุ่น native บน Windows: เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้; กรณีติดตั้งล้มเหลวดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
+ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ หากต้องการอัปเดตรุ่น native บน Windows ให้เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้ หากติดตั้งล้มเหลวให้ดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
 ### หน้าต่างใหม่ในรุ่น 2.0.0
 
@@ -58,11 +60,10 @@
 - สำรอง/นำเข้าโปรไฟล์ JSON ในเมนู “สำรอง / ดูแลโปรแกรม” ไม่รวมรหัสผ่านเป็นค่าเริ่มต้น นำเข้าแบบเพิ่มและข้ามรายการซ้ำ ไม่เชื่อมต่อเอง
 - RAM/CPU จริงของแอปทั้งโปรเซสบนแถบข้าง อัปเดตทุก 2 วินาที CPU ปรับเทียบกับ logical processor ทั้งหมด RAM คือ working set
 
-
 - อัปเดต native Windows จากในแอป พร้อมแจ้งเตือนทุกหน้าและตรวจซ้ำทุกชั่วโมง
 - ชื่อแพ็กเกจ Release ระบุรุ่น, OS, สถาปัตยกรรม, native/Tauri และวิธีติดตั้ง
 
-ฟีเจอร์เดิมจาก 0.2.0:
+### ฟีเจอร์เดิมจาก 0.2.0
 
 - โลโก้ D แบบ voxel และไอคอน EXE/หน้าต่างใหม่
 - แดชบอร์ดแบบ 3 ธีมเทศกาล พร้อมปีใหม่ คริสต์มาส และซันเซ็ต
@@ -88,6 +89,14 @@ Auto อ่านโปรโตคอลจาก Status และอาจล�
 
 โปรแกรมหลักอยู่ใน `desktop/` ใช้หน้าต่าง egui และ Tokio ในโปรเซสเดียวกัน เมื่อปิดหน้าต่างจะปิดเว็บและหยุดเซสชัน เว็บ LAN ใช้บอทชุดเดียวกันและมีหน้าจอของแต่ละเบราว์เซอร์แยกกัน ส่วน `src/` และ `src-tauri/` เป็น React/Tauri ต้นแบบสำหรับสอบถามสถานะเซิร์ฟเวอร์ผ่านคำสั่ง `status` เท่านั้น การบิลด์ด้วย npm ตรวจเฉพาะต้นแบบนี้ การทดสอบหน้าเว็บควบคุมจริงใช้ `desktop/tests/lan_layout.py`
 
+## สิ่งที่เปลี่ยนใน branch ปรับปรุง
+
+- ในแดชบอร์ด เลือกเซิร์ฟเวอร์ ค้นหาชื่อ หรือกดตัวเลขสถานะเพื่อกรองรายชื่อ เลือกหลายบอทแล้วเริ่มหรือหยุดพร้อมกัน การเปลี่ยนตัวกรองจะเอารายการที่ซ่อนออกจากกลุ่ม กด **ข้อมูล** เพื่อดู HP อาหาร เวลาออนไลน์ และเหตุผลหลุด
+- ข้อความในคิวรอให้ไคลเอนต์ส่ง เมื่อส่งแล้วต้องรอผลจากเซิร์ฟเวอร์จึงจะทราบว่าคำสั่งสำเร็จหรือไม่ ในกระเป๋าให้ดูผลซิงค์และตรวจสถานะล่าสุดเมื่อเซิร์ฟเวอร์แก้รายการ แตะข้อความเพื่ออ่านรายละเอียด
+- บนหน้าจอสัมผัส กด **คำสั่ง** เพื่อคลิกขวาในการแตะถัดไป ใช้ **ลาก** หรือ **Shift** เมื่อต้องการย้ายของ แถบคำสั่งและคีย์บอร์ดเป็น DOM ส่วนหน้าหลักยังใช้ WebGL 2 เพื่อคงการควบคุมและ server menu ชุดเดียวกับ desktop การเข้าถึงเนื้อหาบน canvas ด้วยโปรแกรมอ่านหน้าจอยังมีข้อจำกัด
+- บนเครื่อง Windows ที่มี Python พร้อม Playwright และ Chromium รัน `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/review_windows.ps1` จากนั้นเปิด [หน้าเทียบภาพ](desktop/tests/review.html) ภาพจะอยู่ใต้ desktop/target ภาพก่อนแก้มีเฉพาะ workspace ที่บันทึกรอบนี้
+- ดู [benchmark](BENCHMARK.md) และ [checkpoint](PROGRESS.md) สำหรับผลทดสอบและข้อจำกัดต่อรุ่น
+
 ## บิลด์และทดสอบบน Windows
 
 ฟอนต์ Noto Sans Thai ใช้ [SIL OFL 1.1](desktop/licenses/NotoSansThai-OFL.txt) บิลด์ครั้งแรกดึงจาก [Google Fonts รุ่นที่ตรึงไว้](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notosansthai) ตรวจ SHA256 ใน `desktop/build_font.ps1` แล้วฝังใน EXE พร้อมใบอนุญาต เว็บโหลดจากเครื่องหลัก บิลด์แบบออฟไลน์ให้ตั้ง `$env:DISISCRAFT_THAI_FONT` เป็นพาธเต็มของไฟล์ TTF รุ่นเดียวกันก่อนใช้ Cargo
@@ -102,11 +111,7 @@ npm.cmd run build
 cargo build --locked --release --manifest-path desktop/Cargo.toml
 ```
 
-ตรวจว่าทุกคำสั่งสำเร็จ ก่อนปิดแอปและคัดลอกไฟล์ใหม่:
-
-```powershell
-Copy-Item desktop/target/release/disiscraft-native.exe DisIsCraft.exe -Force
-```
+สำหรับทดสอบในเครื่อง เปิด `desktop/target/release/disiscraft-native.exe` ตรวจว่ามีโปรไฟล์ที่ตั้งให้เริ่มอัตโนมัติไว้หรือไม่ก่อนเปิดไฟล์ทดสอบ อย่าเขียนทับ EXE หลักหรือไฟล์ .update-backup ที่มีอยู่
 
 โลโก้ต้นฉบับอยู่ที่ assets/logo.png สร้างชุดไอคอนใหม่ด้วย `powershell -File assets/Generate-Icons.ps1`
 
@@ -136,52 +141,26 @@ cargo build --locked --release --manifest-path desktop/Cargo.toml
 - งาน publish ตรวจ SHA256 ของ artifact ที่ build ก่อนลงนามด้วย [Set-AuthenticodeSignature](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-authenticodesignature) ตรวจเวลา ลายเซ็น pin ชื่อและรุ่น คำนวณ SHA256 ของไฟล์ที่เซ็นแล้วใหม่ และตรวจอีกครั้งก่อนสร้าง tag หรือ release ส่วน artifact สำหรับทดสอบที่ออกจากงาน build ยังไม่ได้เซ็น
 - ดาวน์โหลดไฟล์จากหน้า Releases สาธารณะได้โดยไม่ต้องฝัง GitHub token ในแอป การทดลองในเครื่องไม่ต้องตั้ง secret ใช้ `desktop/tests/release.ps1` หลัง build debug เพื่อตรวจว่าการเตรียมแพ็กเกจที่ขาดข้อมูลถูกปฏิเสธ
 
-## ออก Release เวอร์ชันใหม่
+## ออก Release เมื่อเจ้าของสั่ง
 
-Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) ออก Release ได้จากหน้า GitHub Actions หรือด้วยการ push tag `v*` เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่งเผยแพร่
-
-1. เลือกเลขใหม่ที่ยังไม่มี tag เช่น 0.2.1
-2. แก้ version ให้ตรงกันใน package.json, core/Cargo.toml, desktop/Cargo.toml, src-tauri/Cargo.toml และ src-tauri/tauri.conf.json ห้ามแก้เลขโปรโตคอลตามเลขแอป
-3. อัปเดต lockfile โดยรัน `npm.cmd install --package-lock-only`, `cargo check --manifest-path core/Cargo.toml`, `cargo check --manifest-path desktop/Cargo.toml` และ `cargo check --manifest-path src-tauri/Cargo.toml` (Tauri ต้องมี dependency ของแพลตฟอร์มด้วย)
-4. รันทดสอบและบิลด์ข้างต้น แก้ README/บันทึกการเปลี่ยนแปลง ตรวจ staged files ว่าไม่มีข้อมูลส่วนตัวหรือกุญแจ
-5. Commit และ push เวอร์ชันใหม่เข้า `main` แล้วเปิด [Actions → DisIsCraft](https://github.com/watggwp/DisIsCraft/actions/workflows/release.yml) กด **Run workflow** เลือก `main` และเปิด **Publish a Windows Release from main** เมื่อบิลด์และตรวจ SHA256 ผ่าน ระบบจะสร้าง tag ตามเลขเวอร์ชันแอปและเผยแพร่ Release ให้ หากต้องการแค่ EXE สำหรับทดลอง ให้ปล่อยตัวเลือกนี้ปิดไว้แล้วดาวน์โหลดจาก **Artifacts**
-
-ถ้าใช้ Git ส่ง tag แทน ตัวอย่างเมื่อเตรียม 0.2.1 แล้ว:
-
-```powershell
-git status --short
-git add README.md PROGRESS.md package.json package-lock.json core desktop src src-tauri .github assets .gitignore
-git diff --cached --stat
-git commit -m "Release 0.2.1: describe changes here"
-git push origin main
-# รันต่อเมื่อ push main สำเร็จ และตรวจว่าเลขรุ่นในไฟล์ตรงกับ tag
-git tag -a v0.2.1 -m "DisIsCraft 0.2.1"
-git push origin v0.2.1
-```
-
-เปิด [Actions](https://github.com/watggwp/DisIsCraft/actions) ดู workflow ของ tag นั้น งาน native-windows สร้าง Windows EXE และ checksum จากซอร์สล่าสุด งาน publish ตรวจ checksum แล้วแนบไฟล์และเผยแพร่ Release
-
-หากเลขรุ่นมี tag แล้ว การสั่งเผยแพร่จากหน้าเว็บจะหยุดโดยไม่ย้าย tag เดิม ให้เพิ่มเลขเวอร์ชันก่อนออก Release ใหม่
-
-### ตั้งค่า GitHub ครั้งแรก
-
-เปิด GitHub Actions ใน repository แล้วใช้ workflow ปกติได้เลย ระบบใช้ token ที่ GitHub ออกให้ตอนเผยแพร่ จึงไม่ต้องตั้ง signing key หรือ secret เพิ่ม ผู้ใช้แอปอ่าน Release สาธารณะโดยไม่ต้องลงชื่อเข้าใช้
-
-Release ปัจจุบันเป็น Windows native portable พร้อมไฟล์ SHA256 และชื่อไฟล์คู่เดิมสำหรับแอปที่มีตัวอัปเดตรุ่นเก่า ซอร์สแอป Tauri อยู่ใน src-tauri สำหรับการบิลด์แยก
+1. ตรวจประวัติและสถานะไฟล์ เลือกรุ่นที่ยังไม่มี tag เฉพาะเมื่อเจ้าของอนุมัติ เปลี่ยนรุ่นแอปใน package.json, Cargo.toml ของ core, desktop, src-tauri และ src-tauri/tauri.conf.json พร้อม lockfile ที่เกี่ยวข้อง เลขโปรโตคอลเกมแยกต่างหาก
+2. ตรวจ [Windows CI](.github/workflows/windows-ci.yml), [รายการสิทธิ์](THIRD_PARTY.md), ชุดประกาศจาก `python desktop/tests/windows_notices.py` และ release notes ให้ตรงรุ่น ตรวจทั้ง SHA256 ลายเซ็น การอัปเดต และ rollback ด้วยไฟล์ที่เซ็นจริง
+3. เมื่อได้รับคำสั่งจากเจ้าของให้เผยแพร่ [workflow ออก release](.github/workflows/release.yml) รองรับการส่ง tag ที่ตรงกับเลขรุ่น หรือสั่งจาก main ผ่าน GitHub Actions เลือก **Publish a Windows Release from main** โดยระบบจะตรวจ tag ที่มีอยู่และไม่ย้าย tag เดิม ต้องตั้งค่าการลงนามด้านบนก่อนเสมอ
+4. งาน build สร้างไฟล์ทดสอบ งาน publish ตรวจและเซ็นไฟล์ก่อนแนบ EXE และ checksum ทั้งชื่อระบุรุ่นกับชื่อเดิม รวมทั้ง DisIsCraft-LICENSE.txt และ THIRD-PARTY-NOTICES.txt ถ้าไม่เลือกเผยแพร่จะมีเฉพาะ artifact ของงาน build เท่านั้น
 
 หลังดาวน์โหลด คุณตั้งชื่อไฟล์ `.exe` ในเครื่องได้เอง เวลาอัปเดตแอปจะใช้ชื่อและตำแหน่งของไฟล์ที่กำลังเปิดอยู่
 
 ## ขอบเขตผลทดสอบ
 
-ผลก่อนเผยแพร่ 1.1.0: core 3 เทสต์, desktop 22 เทสต์, frontend build และ native release build การทดสอบเครือข่ายอัตโนมัติใช้ mock/local server ไม่ได้ยืนยันทุกฟีเจอร์บนเซิร์ฟเวอร์ Minecraft จริง ดูรายละเอียดและข้อจำกัดใน [PROGRESS.md](PROGRESS.md)
+บน Windows x64 ก่อนแก้มี core ผ่าน 3 และ desktop ผ่าน 48 ข้าม 3 จาก working tree ที่มีงาน LAN เดิม ผลหลังแก้ core ผ่าน 3 และ desktop ผ่าน 71 ข้าม 5 ทั้ง debug และ release ทดสอบแยกด้วยหน้าต่าง Windows จริง, mock TCP, Playwright และ EXE จำลองสำหรับอัปเดต ยังไม่ได้ทดสอบกับเซิร์ฟเวอร์เกมจริง อุปกรณ์ LAN ข้ามเครื่อง หรือ DisIsCraft ที่เซ็นโดยผู้เผยแพร่จริง ดู [รายละเอียดการตรวจ](WORK_PLAN.md)
 
-ตัวอัปเดต native ดาวน์โหลดผ่าน HTTPS และตรวจไฟล์ EXE กับ SHA256 ที่แนบใน Release เดียวกัน ทดสอบสคริปต์ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1` (mock เครือข่าย)
+ตัวอัปเดตตรวจ HTTPS, SHA256, Authenticode, pin และข้อมูลผลิตภัณฑ์ก่อนแทนที่ไฟล์ ทดสอบผ่าน `desktop/tests/updater.ps1`, `desktop/tests/release.ps1` และ `desktop/tests/windows_restart.ps1` ในเครื่อง เครือข่ายสำหรับการทดสอบอัปเดตใช้ข้อมูลจำลอง
 
 เมื่อมีรุ่นใหม่ native Windows จะแสดงแถบแจ้งเตือนด้านบนทุกหน้า พร้อมปุ่ม “ดูอัปเดต” ตรวจตอนเปิดแอปและทุก 1 ชั่วโมง ปุ่ม “ไว้ภายหลัง” ซ่อนเฉพาะรุ่นนั้นจนปิดแอป โดยยังแจ้งรุ่นที่ใหม่กว่าได้ การดาวน์โหลดและติดตั้งยังต้องกดเอง
 
+## การใช้งานและการสำรองข้อมูล
 
-รุ่นนี้บิลด์และเผยแพร่เฉพาะ Windows EXE เท่านั้น หยุดบิลด์ Linux/macOS เพิ่มปุ่มย่อ/แสดงบอทแยกรายเซิร์ฟเวอร์และจำสถานะข้ามเปิดแอป
-
+หน้ารายชื่อบอทจำสถานะย่อหรือแสดงบอทแยกรายเซิร์ฟเวอร์เมื่อเปิดแอปครั้งถัดไป
 
 การสำรองเก็บเซิร์ฟเวอร์ ชื่อบอท รุ่น Minecraft การต่อใหม่และการเก็บแชต หากต้องการรหัสผ่านให้เลือก checkbox ก่อนเลือกไฟล์ (JSON ไม่เข้ารหัส) ไฟล์ต้องไม่เกิน 5 MiB และ 1000 โปรไฟล์ จะตรวจทั้งไฟล์ก่อนนำเข้า และให้ยืนยันจำนวนที่จะเพิ่ม/ข้ามรายการซ้ำ ไม่เปลี่ยนโปรไฟล์ที่ใช้อยู่และไม่เริ่มบอทอัตโนมัติ
 

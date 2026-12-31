@@ -1,14 +1,39 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก c6c2473 build: include verified third-party notices in Windows packages
-- Phase 4.5 · 4.3b เพิ่ม --release ใน desktop/tests/bench_windows.py และตาราง BENCHMARK.md แยกผลจากโหมด debug
-- ผลตรวจ python desktop/tests/bench_windows.py --release วัด 8 กรณีบน Windows จริงกับ TCP mock ครบ 3,200 echo และ 163,200 ไบต์ เงื่อนไขระยะเวลาและ RSS ผ่าน
-- ถัดไป commit เฉพาะ benchmark แล้วทวนเอกสารรอบสุดท้าย
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, BENCHMARK.md, CHANGELOG.md, README.md, desktop/tests/bench_windows.py, DisIsCraft-Updated.exe.update-backup ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 7c73673 test: measure optimized Windows builds with the loopback fleet
+- Phase 4.4b · 4.5 สรุปหลักฐานและข้อจำกัดใน README.md, CHANGELOG.md, PROGRESS.md และ WORK_PLAN.md ครบแล้ว คงสถานะรอทดสอบรุ่นที่เซ็นจริง
+- ผลตรวจ cargo test --locked ทั้งสอง manifest รอบท้าย core 3/3 desktop 71 ผ่าน ข้าม 5 npm.cmd run build ผ่าน ตรวจ ZIP และภาพ 64 คู่แล้ว
+- ถัดไป เมื่อมีไฟล์รุ่นที่เจ้าของเซ็นและ pin ที่ตรวจแล้ว ให้ทดสอบการอัปเดตและ rollback ในโปรไฟล์ Windows แยกบนเครื่องทดสอบ ห้ามสร้างกุญแจเอง
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, CHANGELOG.md, README.md, DisIsCraft-Updated.exe.update-backup ตรวจ git log และ git status จริงเสมอ
 - คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->
+
+## ผลตรวจรอบ Windows x64 และเว็บ LAN ใน branch ปรับปรุง
+
+ฐาน main v2.1.0 ที่ 509c3d1 รายการไฟล์และ commit ดู [บันทึกงาน](WORK_PLAN.md) กับ [การเปลี่ยนแปลง](CHANGELOG.md) ส่วนด้านล่างเป็นประวัติเดิมตามเวลา หากผลต่างกันให้ตรวจจาก HEAD และคำสั่งจริง
+
+| หัวข้อ | หลักฐานและขอบเขต |
+| --- | --- |
+| ก่อนแก้บน Windows | จาก working tree ที่มีการแก้ LAN อยู่แล้ว core ผ่าน 3 รายการ desktop ผ่าน 48 ข้าม 3 และ npm build ผ่าน พบ layout ล้นเมื่อใช้ฟอนต์สำรองที่ 360, 480 และ 810 จุดในการตรวจแยก |
+| โค้ดและโครงสร้าง | แก้ session, legacy TCP, reconnect และ mobile แยกงานใน desktop/src/session, inventory_ui และ profiles ออกจากการวาดหน้าจอ อ่านรายละเอียดคำสั่งและการป้องกันรหัสผ่านใน [README](README.md) |
+| หลังแก้บน Windows | cargo test --locked ผ่าน core 3/3 และ desktop 71 ข้าม 5 ทั้ง debug และ release ของ desktop การตรวจ fmt, clippy -D warnings, check, build, npm ci ในโฟลเดอร์แยก และ npm.cmd run build ผ่าน การทดสอบที่ต้องเปิดหน้าต่างหรือเริ่ม listener รันแยกตาม WORK_PLAN.md |
+| Windows จริงพร้อมข้อมูลจำลอง | เปิดหน้าต่าง egui และทดสอบยกเลิก dialog เปิดและบันทึกไฟล์ ภาพ native ก่อนและหลังรอบละ 56 ภาพที่จอ 125% ครบ 7 หน้า 4 ความกว้างทั้ง Pine และ Cloud ตรวจ layout แยกที่สเกล 100%, 125%, 150%, 200% |
+| เว็บ LAN บนเครื่องเดียวกัน | Playwright Chromium ใช้ 360@2, 480@1.5, 810@1.25 และ 1440@1 รวมสองแท็บสั่งบอทเดียวผ่าน TCP จำลอง ตรวจการแยกร่างข้อความ คีย์บอร์ด Shift ลากและคลิกขวา ทดสอบพอร์ตชน ปิดและเปิดใหม่ด้วย socket ในเครื่อง |
+| ภาพหน้าจอ | เปิด [หน้าเทียบภาพก่อนและหลัง](desktop/tests/review.html) บนเครื่องนี้ รูปอยู่ใน desktop/target/review-before, review-after และ review-cloud ภาพก่อนแก้ของเว็บมีเฉพาะ Pine ไม่มีภาพหรือไฟล์ผู้ใช้ใน commit |
+| ประสิทธิภาพ | [ตารางรายกรณี](BENCHMARK.md) ใน 0f0d2d3 และ 7c73673 ใช้หน้าต่างจริงและ TCP loopback จำลอง 0, 1, 5, 10 บอท ทดสอบเปิดและย่อ 10 วินาทีต่อกรณี ตรวจครบ 3,200 คำตอบต่อชุด ยังไม่มีผลระยะยาว |
+| Dependencies และสิทธิ์ | [LICENSE](LICENSE) จำกัดการใช้เชิงพาณิชย์เฉพาะส่วนของเจ้าของ ตรวจ [ข้อกำหนดบุคคลอื่น](THIRD_PARTY.md) ด้วย cargo tree และ metadata รวมประกาศ 205 แพ็กเกจกับ Noto ในชุด Windows หลังแพตช์ ghast-auth ที่ 8c37f44 ผล cargo audit ทั้ง 3 lockfiles และ npm audit ไม่พบช่องโหว่ที่รายงาน ยังมีคำเตือน unmaintained สำหรับ paste และ ttf-parser |
+| การอัปเดต | updater.ps1 ใช้เครือข่ายจำลอง release.ps1 ตรวจการปฏิเสธไฟล์ที่ไม่ผ่าน windows_restart.ps1 เปิด Windows EXE ทดสอบผ่านสองรุ่นและคืนไฟล์เดิมเมื่อเปิดล้มเหลว จำลองการยืนยันผู้ลงนาม |
+| ชุดทดสอบในเครื่อง | บิลด์จาก c6c2473 เป็น PE AMD64 รุ่น 2.1.0 ยังไม่ได้เซ็น ZIP อยู่ใน desktop/target/DisIsCraft-Windows-x64-local-unsigned-c6c2473.zip พร้อม checksum, LICENSE และ THIRD-PARTY-NOTICES ค่า SHA256 ของ EXE คือ `39ab51f6f4ffd41b9a68d0d419724df9aad816c9f9bc219f93fcff5cbbd1f90c` |
+
+ไม่ได้เปิด EXE ใน ZIP กับโปรไฟล์จริงของผู้ใช้ เพราะ eframe ใช้โฟลเดอร์ Roaming ของ Windows และแอปอาจเริ่มบอทที่ตั้งไว้โดยอัตโนมัติ
+
+ก่อนแจกยังต้องยืนยันสิทธิ์โลโก้และชุดประกาศ ทดสอบไฟล์จริงที่เจ้าของลงนามพร้อม pin ตรงกันตาม [วิธีตั้งค่า](README.md) และรัน CI บน GitHub เมื่อได้รับคำสั่ง ยังไม่ได้ทดลองโทรศัพท์ข้ามเครื่องหรือเชื่อมต่อเซิร์ฟเวอร์เกมจริง ห้ามนำ ZIP ทดสอบนี้ไปใช้แทน release ที่เซ็นแล้ว
+
+---
+
+## ประวัติเดิม
 
 # สถานะ DisIsCraft
 
