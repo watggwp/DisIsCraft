@@ -10,10 +10,9 @@ $file = [IO.Path]::Combine($dir, 'NotoSansThai.ttf')
 $bad = [IO.Path]::Combine($dir, 'bad.ttf')
 [void][IO.Directory]::CreateDirectory($dir)
 try {
-    # Match runners where the file cmdlets work but Get-FileHash is missing.
-    Remove-Module Microsoft.PowerShell.Utility -ErrorAction SilentlyContinue
-    $PSModuleAutoLoadingPreference = 'None'
-    if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) { throw 'Expected no Get-FileHash' }
+    # The runner can preload Utility in a parent scope. Trap calls here only.
+    function Stop-UnexpectedFontHashCommand { throw 'Font build called Get-FileHash' }
+    Set-Alias -Scope Local -Name Get-FileHash -Value Stop-UnexpectedFontHashCommand
     $env:OUT_DIR = $dir
     $env:DISISCRAFT_THAI_FONT = $font.FullName
     & $script

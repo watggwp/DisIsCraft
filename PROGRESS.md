@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bed55ac docs: save local Windows release checkpoint
-- Phase 4.7 · 4.6 แก้การตรวจ SHA256 ใน desktop/build_font.ps1 เพิ่ม desktop/tests/build_font.ps1 และปรับ shell ของขั้นตอนทดสอบใน workflow Windows และ release
-- ผลตรวจ ดาวน์โหลดใหม่และตรวจ SHA256 อิสระตรงค่าเดิม 5A1C559B…9EF8 เทสต์ 4 กรณีเมื่อไม่มี Get-FileHash ผ่าน Windows fmt, clippy -D warnings, check, cargo test --locked core 3 desktop 71 ข้าม 5, build debug, npm.cmd run build, updater.ps1, release.ps1 และ parse YAML ผ่าน
-- ถัดไป ส่งเฉพาะแพตช์ขึ้นสาขาเดิมของ PR #1 แล้วตรวจ checks ของ commit ใหม่บน GitHub โดยไม่ merge หรือเผยแพร่
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, desktop/build_font.ps1, desktop/tests/build_font.ps1 ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 592bcef fix: verify Thai font SHA256 without Get-FileHash on Windows runners
+- Phase 4.7 · test แยกผลของ Get-FileHash ออกจากโมดูลของ shell หลักด้วย alias เฉพาะสคริปต์
+- ผลตรวจ desktop/tests/build_font.ps1 ผ่านใน Windows PowerShell รวมกรณีโหลด Utility ล่วงหน้า cargo test --locked core 3 desktop 71 ผ่าน ข้าม 5 และ npm.cmd run build ผ่าน
+- ถัดไป ตรวจ run ใหม่ของ PR #1 ให้ผ่านทั้งงาน windows และ rustsec
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/tests/build_font.ps1 ตรวจ git log และ git status จริงเสมอ
 - คง main และเลขแอป 2.1.0 ผู้ใช้สั่ง push และเปิด PR #1 จาก improvement/v2.2 ไว้แล้ว ยังไม่อนุญาต merge, tag หรือเผยแพร่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
