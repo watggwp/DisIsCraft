@@ -1,4 +1,5 @@
 use crate::server_menu::{Choice, Screen, UseReport};
+use crate::session::queue::{ChatPacer, ACTION_CAPACITY, INPUT_CAPACITY};
 use ghast_client::{Button, Buttons, ClickRefused, Controls, PressOutcome, TickContext};
 use ghast_inventory::{Click, ClickError};
 use std::{collections::VecDeque, sync::mpsc};
@@ -47,10 +48,15 @@ impl Driver {
         }
     }
 
-    pub fn tick(&mut self, ctx: &mut TickContext<'_>) {
+    pub fn tick(&mut self, ctx: &mut TickContext<'_>, pacer: &mut ChatPacer) {
         let changed = self.screen.observe(ctx, false);
+        if let Some(result) = ctx.events().inventory.clicks.last() {
+            self.screen.notify(click_feedback(result.outcome));
+        }
         self.report.update(ctx.tick(), changed, &mut self.screen);
-        while let Ok(input) = self.rx.try_recv() {
+        // A producer refilling the channel cannot monopolize a game tick.
+        for _ in 0..INPUT_CAPACITY {
+            let Ok(input) = self.rx.try_recv() else { break };
             match input {
                 Input::Stop => {
                     self.queue.clear();
@@ -74,6 +80,11 @@ impl Driver {
                     self.queue.extend(actions.into_iter().map(|a| (None, a)));
                 }
                 Input::Queue(generation, actions) => {
+                    if self.queue.len() + actions.len() > ACTION_CAPACITY {
+                        self.screen
+                            .notify("คิวกระเป๋าเต็ม รอให้รายการก่อนหน้าทำงานแล้วลองอีกครั้ง");
+                        continue;
+                    }
                     self.queue
                         .extend(actions.into_iter().map(|a| (Some(generation), a)));
                 }
@@ -106,6 +117,7 @@ impl Driver {
             return;
         };
         if screen.is_some_and(|generation| generation != self.screen.generation) {
+            self.screen.notify("เมนูเปลี่ยนแล้ว เลือกช่องใหม่อีกครั้ง");
             self.retry_wait = 0;
             return;
         }
@@ -194,7 +206,15 @@ impl Driver {
             }
             Action::InvClick(click) => self.execute_click(ctx, screen, click),
             Action::Slot(n) => ctx.select_slot(n),
-            Action::Chat(text) => ctx.chat(text),
+            Action::Chat(text) => {
+                let now = std::time::Instant::now();
+                if pacer.ready(now) {
+                    ctx.chat(text);
+                    pacer.sent(now);
+                } else {
+                    self.queue.push_front((screen, Action::Chat(text)));
+                }
+            }
             Action::Wait(ticks) => self.remaining = ticks,
             Action::Close => {
                 if ctx.close_window().is_err() {
@@ -209,6 +229,7 @@ impl Driver {
     fn execute_click(&mut self, ctx: &mut TickContext<'_>, screen: Option<u64>, click: Click) {
         let (slot, _, _) = click.wire();
         if slot >= 0 && (slot as usize) >= ctx.inventory().slot_count() {
+            self.screen.notify("ไม่พบช่องเดิม เปิดกระเป๋าแล้วเลือกใหม่");
             self.retry_wait = 0;
             return;
         }
@@ -219,6 +240,7 @@ impl Driver {
                 return;
             }
             self.retry_wait = 0;
+            self.screen.notify("เปิดกระเป๋าไม่ได้ รอให้บอทพร้อมแล้วลองใหม่");
             return;
         }
         match ctx.can_click() {
@@ -226,8 +248,8 @@ impl Driver {
                 self.retry_wait = 0;
                 if ctx.click(click).is_err() {
                     self.screen.notify("เลือกช่องนี้ไม่ได้ · ลองอีกครั้ง");
-                } else if self.screen.window.is_some() {
-                    self.screen.notify("ส่งคลิกในเมนูแล้ว");
+                } else {
+                    self.screen.notify("ส่งคลิกแล้ว · รอซิงค์กระเป๋า");
                 }
             }
             Err(
@@ -247,6 +269,26 @@ impl Driver {
     }
 }
 
+fn click_feedback(outcome: ghast_inventory::ClickOutcome) -> &'static str {
+    use ghast_inventory::ClickOutcome;
+    // Modern protocols settle predictions after quiet ticks. No explicit server ACK.
+    match outcome {
+        ClickOutcome::Accepted => "ซิงค์กระเป๋าแล้ว · ไม่พบการแก้ไขจากเซิร์ฟเวอร์",
+        ClickOutcome::Rejected => "เซิร์ฟเวอร์แก้ไขรายการ ตรวจช่องล่าสุดก่อนย้ายอีกครั้ง",
+        ClickOutcome::TimedOut => "หมดเวลารอผล เปิดกระเป๋าใหม่เพื่อตรวจสอบ",
+        _ => "ไม่ทราบผล ตรวจช่องล่าสุดก่อนทำต่อ",
+    }
+}
+
+#[test]
+fn inventory_feedback_distinguishes_settled_correction_and_timeout() {
+    use ghast_inventory::ClickOutcome::*;
+    assert!(click_feedback(Accepted).contains("ไม่พบการแก้ไข"));
+    assert!(!click_feedback(Accepted).contains("ยืนยัน"));
+    assert!(click_feedback(Rejected).contains("ตรวจช่อง"));
+    assert!(click_feedback(TimedOut).contains("หมดเวลา"));
+}
+
 pub fn parse(text: &str) -> Result<Vec<Action>, String> {
     let mut actions = Vec::new();
     for (line, raw) in text.lines().enumerate() {
@@ -257,7 +299,11 @@ pub fn parse(text: &str) -> Result<Vec<Action>, String> {
         let (verb, arg) = raw.split_once(' ').unwrap_or((raw, ""));
         let arg = arg.trim();
         let action = match verb {
-            "say" if !arg.is_empty() && arg.chars().count() <= 256 => {
+            "say"
+                if !arg.is_empty()
+                    && !crate::session::auth::is_auth(arg)
+                    && arg.chars().count() <= 256 =>
+            {
                 Some(Action::Chat(arg.into()))
             }
             "slot" => arg
@@ -308,6 +354,8 @@ pub fn movement(dir: &str) -> Option<Controls> {
 fn sequence_validates_all_steps_before_execution() {
     assert!(parse("slot 1\nwait 2\nmove forward\nuse").is_ok());
     assert!(parse("slot 10").is_err());
+    assert!(parse("say /LOGIN hidden").is_err());
+    assert!(parse("say /register hidden hidden").is_err());
     assert!(parse("move forward\nunknown").is_err());
     assert!(parse(&"use\n".repeat(33)).is_err());
 }

@@ -1,0 +1,144 @@
+[package]
+edition = "2024"
+rust-version = "1.89"
+name = "ghast-auth"
+version = "0.9.4"
+authors = ["Crefax"]
+publish = false
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Authentication and connection setup for the ghast Minecraft client library: offline identities, SOCKS5 proxies, login encryption and Microsoft accounts"
+homepage = "https://ghast.rs"
+documentation = "https://docs.rs/ghast-auth"
+readme = "README.md"
+keywords = [
+    "minecraft",
+    "socks5",
+    "authentication",
+    "bot",
+]
+categories = [
+    "authentication",
+    "network-programming",
+]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Crefax/Ghast"
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = []
+dns-over-https = [
+    "dep:reqwest",
+    "reqwest/socks",
+]
+microsoft = [
+    "dep:reqwest",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:log",
+    "reqwest/socks",
+    "tokio/fs",
+    "uuid/serde",
+]
+
+[lib]
+name = "ghast_auth"
+path = "src/lib.rs"
+
+[dependencies.hkdf]
+version = "0.13"
+
+[dependencies.hmac]
+version = "0.13"
+
+[dependencies.log]
+version = "0.4.29"
+optional = true
+
+[dependencies.md-5]
+version = "0.10.6"
+
+[dependencies.rand_core]
+version = "0.6.4"
+features = ["getrandom"]
+
+[dependencies.reqwest]
+version = "0.12.28"
+features = [
+    "json",
+    "rustls-tls",
+]
+optional = true
+default-features = false
+
+[dependencies.rsa]
+version = "0.10.0"
+features = ["pkcs1v15"]
+
+[dependencies.getrandom]
+version = "0.4"
+features = ["sys_rng"]
+
+[dependencies.serde]
+version = "1.0.228"
+features = ["derive"]
+optional = true
+
+[dependencies.serde_json]
+version = "1"
+optional = true
+
+[dependencies.sha1]
+version = "0.10.6"
+
+[dependencies.sha2]
+version = "0.11"
+features = ["oid"]
+
+[dependencies.thiserror]
+version = "2"
+
+[dependencies.tokio]
+version = "1.54"
+features = [
+    "net",
+    "io-util",
+    "time",
+]
+default-features = false
+
+[dependencies.uuid]
+version = "1"
+
+[dependencies.x25519-dalek]
+version = "2.0.1"
+features = [
+    "static_secrets",
+    "zeroize",
+]
+default-features = false
+
+[dev-dependencies.serde_json]
+version = "1"
+
+[dev-dependencies.tokio]
+version = "1.54"
+features = [
+    "macros",
+    "rt",
+    "rt-multi-thread",
+    "net",
+    "io-util",
+    "time",
+    "fs",
+]
+default-features = false
+
+[dev-dependencies.wiremock]
+version = "0.6.5"

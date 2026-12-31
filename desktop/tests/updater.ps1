@@ -5,6 +5,34 @@ foreach ($file in Get-ChildItem "$root/src/update_*.ps1") {
     [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
     if ($errors.Count) { throw "$($file.Name): $errors" }
 }
+. "$root/src/update_verify.ps1"
+function Expect-Rejected {
+    param([scriptblock]$Action, [string]$Expected)
+    try { & $Action } catch { if ($_ -notmatch $Expected) {throw}; return }
+    throw "Expected rejection: $Expected"
+}
+$node = (Get-Command node.exe).Source
+$signature = Get-AuthenticodeSignature -LiteralPath $node
+$env:DISISCRAFT_SIGNER_SHA256 = ''
+Expect-Rejected { Assert-ReleaseSignature $node 'v99.0.0' } 'Missing trusted'
+$env:DISISCRAFT_SIGNER_SHA256 = '0' * 64
+Expect-Rejected { Assert-ReleaseSignature "$root/src/update_download.ps1" 'v99.0.0' } 'Invalid Authenticode'
+if ($signature.Status -eq 'Valid' -and $signature.SignatureType -eq 'Authenticode') {
+    Expect-Rejected { Assert-ReleaseSignature $node 'v99.0.0' } 'Unexpected signing key'
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $env:DISISCRAFT_SIGNER_SHA256 = [BitConverter]::ToString($sha.ComputeHash($signature.SignerCertificate.GetPublicKey())).Replace('-','')
+    $sha.Dispose()
+    Expect-Rejected { Assert-ReleaseSignature $node 'v99.0.0' } 'product or version mismatch'
+    Write-Output 'PASS: real signed Node executable rejected for wrong pin and product'
+}
+# Exercise network, staging and recovery independently from the certificate chain.
+$global:verified = 0
+function Assert-ReleaseSignature {
+    param($Path,$Tag)
+    if (!(Test-Path -LiteralPath $Path) -or $Tag -cne 'v99.0.0') { throw 'Invalid verification inputs' }
+    $global:verified++
+}
+$env:DISISCRAFT_RELEASE_TAG = 'v99.0.0'
 function Invoke-RestMethod { [pscustomobject]@{tag_name='v99.0.0';body='mock release';assets=@();draft=$false;prerelease=$false} }
 $r = (& "$root/src/update_check.ps1") | ConvertFrom-Json
 if ($r.tag_name -ne 'v99.0.0') { throw 'Check failed' }
@@ -41,10 +69,15 @@ $renamed = Join-Path $folder ("My Bot [1] " + [char]0x0E01 + '.exe')
 $stage = Join-Path $folder 'download.exe'
 $checksum = Join-Path $folder 'expected.sha256'
 $launchRecord = Join-Path $folder 'launched.txt'
+. "$root/src/update_replace.ps1"
 function Wait-Process { param($Id) }
 function Start-Process {
-    param($FilePath, $WorkingDirectory)
+    param($FilePath, $WorkingDirectory, [switch]$PassThru)
     [IO.File]::WriteAllLines($launchRecord, @($FilePath, $WorkingDirectory))
+    $mock = [pscustomobject]@{ HasExited = $false; Responding = $true; MainWindowHandle = [IntPtr]1 }
+    $mock | Add-Member ScriptMethod Refresh { }
+    $mock | Add-Member ScriptMethod Dispose { }
+    $mock
 }
 try {
     [IO.File]::WriteAllText($renamed, 'old')
@@ -58,6 +91,7 @@ try {
     $launch = [IO.File]::ReadAllLines($launchRecord)
     if ($launch[0] -cne $renamed -or $launch[1] -cne $folder) { throw 'Renamed EXE path did not survive restart' }
     if ([IO.File]::Exists($renamed + '.update-backup') -or [IO.File]::Exists($stage)) { throw 'Install files were not cleaned up' }
+    if ($global:verified -ne 2) {throw 'Missing signature checks'}
     Write-Output 'PASS: renamed EXE replaced and same path passed for restart (mock launch)'
 } finally {
     foreach ($path in @($renamed, $stage, $checksum, $launchRecord, ($renamed + '.update-backup'), (Join-Path $folder 'install.log'))) {

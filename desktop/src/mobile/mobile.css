@@ -1,5 +1,6 @@
+@font-face { font-family:'Noto Sans Thai'; src:url('/thai.ttf') format('truetype'); font-display:swap; font-weight:100 900 }
 * { box-sizing:border-box }
-:root { color-scheme:dark; font:15px/1.6 Tahoma,system-ui,sans-serif; color:#f0f6f5; background:#0e1819; --mint:#79e8ba; --edge:#314544 }
+:root { color-scheme:dark; font:15px/1.6 'Noto Sans Thai',system-ui,sans-serif; color:#f0f6f5; background:#0c121d; --mint:#63e8c1; --edge:#314544 }
 body,h1 { margin:0 }
 [hidden] { display:none!important }
 main { display:grid; place-items:center; min-height:100dvh; padding:20px; background:radial-gradient(85% 68% at 50% 0%,#173c34,transparent) }
@@ -21,10 +22,17 @@ nav button { font-weight:normal; padding:4px 9px; white-space:nowrap }
 #live { margin-right:auto; color:var(--mint); font:bold 12px monospace }
 #live::before { content:""; display:inline-block; width:7px; height:7px; background:var(--mint); border-radius:50%; margin-right:6px }
 .touch { display:none }
-@media (any-pointer:coarse) { .touch { display:block } nav button { min-height:34px } }
+@media (any-pointer:coarse) { .touch { display:block } nav button { min-height:44px; min-width:44px } }
 @media (max-width:380px) { nav { gap:3px; padding-inline:4px } nav button { padding-inline:6px } }
 #input { position:fixed; bottom:1px; left:1px; width:1px; height:1px; opacity:0; font-size:16px; pointer-events:none }
 dialog { width:min(400px,92vw); color:inherit }
 dialog::backdrop { background:#020707aa }
 #copy { display:block; width:100%; margin-bottom:12px }
 a { display:inline-block; text-decoration:none; margin-right:6px }
+
+#actions { margin:auto auto 0; width:min(100%,480px); border-radius:18px 18px 0 0; background:#171e29; padding-bottom:calc(20px + env(safe-area-inset-bottom)) }
+dialog button { min-height:44px }
+#actions button { width:100%; margin-top:8px }
+#secondary { background:var(--mint); color:#0c121d }
+button:focus-visible { outline:3px solid var(--mint); outline-offset:2px }
+@media (max-width:340px) { #live { display:none } nav { justify-content:space-evenly } }

@@ -2,6 +2,7 @@
 mod control;
 mod diagnostics;
 mod fleet;
+mod inventory;
 mod inventory_ui;
 mod item_icons;
 mod landscape;
@@ -37,7 +38,8 @@ enum Page {
     Version,
 }
 
-const SIDEBAR_SECTIONS: &[(&str, &[(Page, NavIcon, &str)])] = &[
+type NavigationItem = (Page, NavIcon, &'static str);
+const SIDEBAR_SECTIONS: &[(&str, &[NavigationItem])] = &[
     (
         "ภาพรวม",
         &[
@@ -71,6 +73,7 @@ struct View {
     backup: profiles::BackupUi,
     version: u16,
     filter: fleet::Filter,
+    selection: fleet::Selection,
     log_search: String,
     sidebar_collapsed: bool,
     collapsed_servers: std::collections::BTreeSet<String>,
@@ -94,6 +97,7 @@ impl Default for View {
             backup: Default::default(),
             version: 0,
             filter: Default::default(),
+            selection: Default::default(),
             log_search: String::new(),
             sidebar_collapsed: false,
             collapsed_servers: Default::default(),
@@ -122,7 +126,8 @@ struct Dashboard {
     started_at: std::time::Instant,
     motion: bool,
 
-    ops: operations::Operations,
+    changes: std::sync::Arc<tokio::sync::Notify>,
+    wake: session::Wake,
     mobile: Option<mobile::Mobile>,
     mobile_error: String,
     background: [u8; 3],
@@ -130,13 +135,15 @@ struct Dashboard {
     scene: usize,
     weather: usize,
     auto: bool,
-    history: std::collections::VecDeque<String>,
+    engine: session::SessionManager,
     runtime: tokio::runtime::Runtime,
-    sessions: Vec<session::Session>,
 }
 
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
+        let changes = std::sync::Arc::new(tokio::sync::Notify::new());
+        let signal = changes.clone();
+        let wake: session::Wake = std::sync::Arc::new(move || signal.notify_one());
         Self {
             view: View::default(),
             updater: Default::default(),
@@ -146,7 +153,8 @@ impl Dashboard {
             started_at: std::time::Instant::now(),
             motion: true,
 
-            ops: Default::default(),
+            changes,
+            wake,
             mobile: None,
             mobile_error: String::new(),
             runtime,
@@ -155,8 +163,7 @@ impl Dashboard {
             scene: 5,
             weather: 0,
             auto: false,
-            history: Default::default(),
-            sessions: Vec::new(),
+            engine: Default::default(),
         }
     }
 
@@ -182,6 +189,7 @@ impl Dashboard {
 
     fn connect_form(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, pal: &theme::Palette) {
         let existing_servers: Vec<String> = self
+            .engine
             .sessions
             .iter()
             .map(|s| s.address.clone())
@@ -237,6 +245,9 @@ impl Dashboard {
                                 .desired_width((ui.available_width() - 129.).max(112.)),
                         );
                     });
+                    if ui.max_rect().width() < 340. {
+                        ui.end_row();
+                    }
                     ui.vertical(|ui| {
                         ui.label(RichText::new("พอร์ต").size(13.5).color(pal.muted));
                         ui.add(
@@ -341,19 +352,23 @@ impl Dashboard {
                 );
 
                 ui.add_space(8.0);
-                ui.label(
-                    RichText::new("รหัส /login อัตโนมัติหลังเข้าเกม (ไม่บังคับ)")
-                        .size(13.5)
-                        .color(pal.muted),
-                );
-                ui.add(
-                    egui::TextEdit::singleline(&mut this.view.login_cmd)
-                        .password(true)
-                        .margin(egui::Margin::symmetric(10, 8))
-                        .hint_text(RichText::new("รหัสผ่านหรือ /login …").color(pal.muted))
-                        .desired_width(ui.available_width()),
-                );
-
+                if !mobile::remote(ctx) {
+                    ui.label(
+                        RichText::new("รหัส /login อัตโนมัติหลังเข้าเกม (ไม่บังคับ)")
+                            .size(13.5)
+                            .color(pal.muted),
+                    );
+                    ui.add(
+                        egui::TextEdit::singleline(&mut this.view.login_cmd)
+                            .char_limit(256)
+                            .password(true)
+                            .margin(egui::Margin::symmetric(10, 8))
+                            .hint_text(RichText::new("รหัสผ่านหรือ /login …").color(pal.muted))
+                            .desired_width(ui.available_width()),
+                    );
+                } else {
+                    theme::hint(ui, "ตั้งรหัสล็อกอินได้เฉพาะที่เครื่องหลัก", pal);
+                }
                 ui.add_space(12.0);
                 if ui
                     .add(
@@ -380,12 +395,17 @@ impl Dashboard {
                         } else {
                             format!("{host}:{port}")
                         };
-                        if this.sessions.iter().any(|s| s.active(player, &address)) {
+                        if this
+                            .engine
+                            .sessions
+                            .iter()
+                            .any(|s| s.active(player, &address))
+                        {
                             this.view.login_error = "ชื่อนี้กำลังเชื่อมต่ออยู่".into();
                         } else {
                             match session::Session::connect(
-                                &this.runtime,
-                                mobile::host(ctx),
+                                this.runtime.handle(),
+                                this.wake.clone(),
                                 address,
                                 player.into(),
                                 this.view.version,
@@ -393,16 +413,20 @@ impl Dashboard {
                                 Ok(mut session) => {
                                     this.view.login_error.clear();
                                     let added_name = session.player.clone();
-                                    if !this.view.login_cmd.trim().is_empty() {
-                                        session.set_auto_login(this.view.login_cmd.clone());
+                                    if !mobile::remote(ctx)
+                                        && !this.view.login_cmd.trim().is_empty()
+                                    {
+                                        session.set_auto_login(std::mem::take(
+                                            &mut this.view.login_cmd,
+                                        ));
                                     }
-                                    this.sessions.retain(|s| {
+                                    this.engine.sessions.retain(|s| {
                                         !(s.address.eq_ignore_ascii_case(&session.address)
                                             && s.player.eq_ignore_ascii_case(&session.player))
                                     });
                                     this.view.filter = Default::default();
                                     this.view.collapsed_servers.remove(&session.address);
-                                    this.sessions.push(session);
+                                    this.engine.sessions.push(session);
                                     this.view.page = Page::Fleet;
                                     this.notify(format!("เริ่มเชื่อมต่อบอท {added_name} แล้ว"));
                                 }
@@ -441,7 +465,7 @@ impl Dashboard {
     }
 }
 
-impl eframe::App for Dashboard {
+impl Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         if let Some(port) = mobile::port(&self.lan_port) {
             storage.set_string("lan_port", port.to_string());
@@ -452,21 +476,13 @@ impl eframe::App for Dashboard {
             "collapsed_servers",
             serde_json::json!(self.view.collapsed_servers).to_string(),
         );
-        let chat: Vec<_> = self
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.keep_chat, s.chat_limit))
-            .collect();
-        storage.set_string("chat_retention", serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
-        let reconnect: Vec<_> = self
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.reconnect))
-            .collect();
-        storage.set_string(
-            "reconnect_settings",
-            serde_json::json!(reconnect).to_string(),
+        profiles::ProfileRepository::save(
+            &self.engine.sessions,
+            self.scene,
+            self.weather,
+            self.auto,
+            |key, value| storage.set_string(key, value),
         );
         storage.set_string(
             "colors",
@@ -474,71 +490,66 @@ impl eframe::App for Dashboard {
         );
         storage.set_string(
             "operations",
-            serde_json::json!([self.ops.jobs, self.ops.entries]).to_string(),
-        );
-        let versions: Vec<_> = self
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player, s.version))
-            .collect();
-        storage.set_string("profile_versions", serde_json::json!(versions).to_string());
-        let profiles: Vec<_> = self
-            .sessions
-            .iter()
-            .map(|s| (&s.address, &s.player))
-            .collect();
-        storage.set_string(
-            "fleet_settings".into(),
-            serde_json::json!([self.scene, self.weather, self.auto, profiles]).to_string(),
+            serde_json::json!([self.engine.scheduler.jobs, self.engine.scheduler.entries])
+                .to_string(),
         );
     }
 
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn draw(&mut self, ctx: &egui::Context) {
         self.resources.tick(ctx);
         self.updater.tick(ctx);
         if self.view.page != Page::Version && self.updater.notification(ctx) {
             self.view.page = Page::Version;
         }
-        let mut counts = [self.sessions.len(), 0, 0, 0];
-        for session in &mut self.sessions {
-            let before = session.metric();
-            let before_status = session.status().to_owned();
-            session.refresh(&self.runtime, ctx);
-            if before != session.metric() || before_status != session.status() {
-                self.history.push_back(format!(
-                    "{}  ·  {}  ·  {}",
-                    session.address,
-                    session.player,
-                    session.status()
-                ));
-                if self.history.len() > 300 {
-                    self.history.pop_front();
-                }
-            }
-            counts[session.metric()] += 1;
-        }
-
-        let now = operations::now();
-        self.ops.jobs.sort_by_key(|(time, _)| *time);
-        self.ops.jobs.retain(|(time, start)| {
-            if *time > now {
-                ctx.request_repaint_after(std::time::Duration::from_secs(time - now));
-                return true;
-            }
-            for s in &mut self.sessions {
-                if *start {
-                    s.start(&self.runtime, ctx);
-                } else {
-                    s.stop();
-                }
-            }
-            false
-        });
-
+        let counts = self.engine.counts();
         self.poll_status();
         self.browser_access(ctx);
         self.render(ctx, counts);
         self.pump_browser(ctx, counts);
+    }
+}
+
+// The window borrows the manager only while rendering or saving. Socket tasks
+// never acquire this lock. Tokio also drives the engine when the window is idle.
+struct Desktop {
+    dashboard: Dashboard,
+    engine: Option<session::Engine>,
+}
+impl Desktop {
+    fn new(mut dashboard: Dashboard, ctx: egui::Context) -> Self {
+        let engine = session::Engine::spawn(
+            dashboard.runtime.handle(),
+            std::mem::take(&mut dashboard.engine),
+            dashboard.changes.clone(),
+            std::sync::Arc::new(move || ctx.request_repaint()),
+        );
+        Self {
+            dashboard,
+            engine: Some(engine),
+        }
+    }
+    fn with_manager(&mut self, render: impl FnOnce(&mut Dashboard)) {
+        let Some(engine) = &self.engine else { return };
+        let mut manager = engine.state.blocking_lock();
+        // Keep the transition local to this call so no observer ever sees the
+        // temporary empty manager. This also covers LAN and persistence frames.
+        std::mem::swap(&mut self.dashboard.engine, &mut manager);
+        render(&mut self.dashboard);
+        std::mem::swap(&mut self.dashboard.engine, &mut manager);
+    }
+}
+impl eframe::App for Desktop {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.with_manager(|app| app.save(storage));
+    }
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.with_manager(|app| app.draw(ctx));
+    }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.dashboard.mobile.take();
+        if let Some(engine) = self.engine.take() {
+            self.dashboard.runtime.block_on(engine.shutdown());
+        }
     }
 }
 
@@ -561,24 +572,72 @@ fn app_logo(ctx: &egui::Context) -> egui::TextureHandle {
     logo
 }
 
+// Use the system executable even when launched from a writable portable directory.
+fn system_powershell() -> std::process::Command {
+    let root = std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"));
+    let mut command =
+        std::process::Command::new(root.join("System32/WindowsPowerShell/v1.0/powershell.exe"));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    command
+}
+
+#[test]
+fn system_shell_is_absolute_and_reads_utf8_paths() {
+    let mut shell = system_powershell();
+    assert!(std::path::Path::new(shell.get_program()).is_absolute());
+    let output=shell.args(["-NoProfile","-NonInteractive","-STA","-Command",
+        "[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding\n[Console]::Write('ทดสอบ.json')"])
+        .output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout, "ทดสอบ.json".as_bytes());
+}
+
+const NOTO_THAI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/NotoSansThai.ttf"));
+const NOTO_OFL: &str = include_str!("../licenses/NotoSansThai-OFL.txt");
+
 fn configure_fonts(ctx: &egui::Context) {
     ctx.set_visuals(egui::Visuals::dark());
-    #[cfg(windows)]
-    if let Some(bytes) = std::env::var_os("WINDIR")
-        .and_then(|dir| std::fs::read(std::path::PathBuf::from(dir).join("Fonts/tahoma.ttf")).ok())
-    {
-        let mut fonts = egui::FontDefinitions::default();
-        fonts
-            .font_data
-            .insert("tahoma".into(), egui::FontData::from_owned(bytes).into());
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "Noto Sans Thai".into(),
+        egui::FontData::from_static(NOTO_THAI).into(),
+    );
+    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
         fonts
             .families
-            .entry(egui::FontFamily::Proportional)
+            .entry(family)
             .or_default()
-            .insert(0, "tahoma".into());
-        ctx.set_fonts(fonts);
+            .insert(1, "Noto Sans Thai".into());
     }
+    ctx.set_fonts(fonts);
 }
+
+#[test]
+fn thai_text_has_glyphs_in_both_font_families() {
+    let ctx = egui::Context::default();
+    configure_fonts(&ctx);
+    let _ = ctx.run(Default::default(), |ctx| {
+        ctx.fonts(|fonts| {
+            for font in [
+                egui::FontId::proportional(14.),
+                egui::FontId::monospace(14.),
+            ] {
+                for c in "ผู้ใช้กำลังเชื่อมต่อเซิร์ฟเวอร์".chars()
+                {
+                    assert!(fonts.has_glyph(&font, c), "missing {c}");
+                }
+            }
+        })
+    });
+}
+
 fn main() -> eframe::Result<()> {
     eframe::run_native(
         "DisIsCraft",
@@ -616,65 +675,13 @@ fn main() -> eframe::Result<()> {
                 .and_then(|s| s.get_string("collapsed_servers"))
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or_default();
-            if let Some((scene, weather, auto, profiles)) = cc
-                .storage
-                .and_then(|s| s.get_string("fleet_settings"))
-                .and_then(|s| {
-                    serde_json::from_str::<(usize, usize, bool, Vec<(String, String)>)>(&s).ok()
-                })
+            if let Some(fleet) =
+                profiles::ProfileRepository::load(|key| cc.storage.and_then(|s| s.get_string(key)))
             {
-                app.scene = scene.min(theme::SCENES.len() - 1);
-                app.weather = weather.min(theme::WEATHER.len() - 1);
-                app.auto = auto;
-                let versions = cc
-                    .storage
-                    .and_then(|s| s.get_string("profile_versions"))
-                    .and_then(|v| serde_json::from_str::<Vec<(String, String, u16)>>(&v).ok())
-                    .unwrap_or_default();
-                for (address, player) in profiles {
-                    let mode = versions
-                        .iter()
-                        .find(|(a, p, _)| a == &address && p == &player)
-                        .map(|v| v.2)
-                        .filter(|v| matches!(v, 0 | 774 | 776 | 778 | 779))
-                        .unwrap_or(0);
-                    let mut s = session::Session::saved(address, player, mode);
-                    if auto {
-                        s.start(&app.runtime, &cc.egui_ctx);
-                    }
-                    app.sessions.push(s);
-                }
-            }
-            if let Some(settings) = cc
-                .storage
-                .and_then(|s| s.get_string("chat_retention"))
-                .and_then(|s| serde_json::from_str::<Vec<(String, String, bool, usize)>>(&s).ok())
-            {
-                for (a, p, keep, limit) in settings {
-                    if let Some(s) = app
-                        .sessions
-                        .iter_mut()
-                        .find(|s| s.address == a && s.player == p)
-                    {
-                        s.keep_chat = keep;
-                        s.chat_limit = limit.clamp(1, 500);
-                    }
-                }
-            }
-            if let Some(settings) = cc
-                .storage
-                .and_then(|s| s.get_string("reconnect_settings"))
-                .and_then(|s| serde_json::from_str::<Vec<(String, String, bool)>>(&s).ok())
-            {
-                for (address, player, enabled) in settings {
-                    if let Some(s) = app
-                        .sessions
-                        .iter_mut()
-                        .find(|s| s.address == address && s.player == player)
-                    {
-                        s.reconnect = enabled;
-                    }
-                }
+                app.scene = fleet.scene.min(theme::SCENES.len() - 1);
+                app.weather = fleet.weather.min(theme::WEATHER.len() - 1);
+                app.auto = fleet.auto;
+                app.engine.sessions = fleet.sessions;
             }
             if let Some(colors) = cc
                 .storage
@@ -702,18 +709,23 @@ fn main() -> eframe::Result<()> {
                     serde_json::from_str::<(Vec<(u64, bool)>, Vec<(String, i64)>)>(&s).ok()
                 })
             {
-                app.ops.jobs = jobs
+                app.engine.scheduler.jobs = jobs
                     .into_iter()
-                    .filter(|(t, _)| *t > operations::now())
+                    .filter(|(t, _)| *t > session::now())
                     .collect();
-                app.ops.entries = entries;
+                app.engine.scheduler.entries = entries;
             }
             app.motion = cc
                 .storage
                 .and_then(|s| s.get_string("motion"))
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(true);
-            Ok(Box::new(app))
+            if app.auto {
+                for bot in &mut app.engine.sessions {
+                    bot.start(app.runtime.handle(), &app.wake);
+                }
+            }
+            Ok(Box::new(Desktop::new(app, cc.egui_ctx.clone())))
         }),
     )
 }

@@ -14,7 +14,17 @@ impl Dashboard {
             Page::Connect => self.connect_form(ui, ctx, p),
             Page::Manual => self.compact_manual(ui, ctx, p),
             Page::Log => self.log_view(ui, p),
-            Page::Schedule => self.ops.schedule(ui, p),
+            Page::Schedule => {
+                let before = self.engine.scheduler.jobs.len();
+                self.engine.scheduler.schedule(ui, p);
+                if before != self.engine.scheduler.jobs.len() {
+                    (self.wake)();
+                }
+            }
+            Page::Version if mobile::remote(ctx) => {
+                ui.label(format!("DisIsCraft {}", env!("CARGO_PKG_VERSION")));
+                theme::hint(ui, "ตรวจและติดตั้งอัปเดตได้ที่เครื่องหลักเท่านั้น", p);
+            }
             Page::Version => self.updater.ui(ui, p),
             Page::Maintenance => self.maintenance(ui, p),
             Page::Mobile => self.mobile_view(ui, ctx, p),
@@ -40,7 +50,7 @@ impl Dashboard {
     }
 
     fn bot_tools(&mut self, ui: &mut Ui, p: &Palette) {
-        if self.sessions.is_empty() {
+        if self.engine.sessions.is_empty() {
             self.no_bots(ui, p);
             return;
         }
@@ -53,7 +63,7 @@ impl Dashboard {
                 theme::hint(ui, "เปิดได้ทีละตัวเมื่อบอทเข้าเกมแล้ว", p);
                 ui.horizontal_wrapped(|ui| {
                     for i in self.selected_indices() {
-                        let bot = &self.sessions[i];
+                        let bot = &self.engine.sessions[i];
                         let button = format!("{}  ·  {}", bot.player, bot.address);
                         if ui.add(egui::Button::new(button).wrap()).clicked() {
                             self.view.selected_bot =
@@ -65,7 +75,7 @@ impl Dashboard {
             return;
         }
         for i in self.selected_indices() {
-            let s = &mut self.sessions[i];
+            let s = &mut self.engine.sessions[i];
             ui.push_id((s.address.clone(), s.player.clone()), |ui| {
                 if bag && s.metric() == 1 {
                     s.tools(ui, true, p);
@@ -75,7 +85,7 @@ impl Dashboard {
                         s.tools(ui, bag, p);
                         if s.metric() == 3 && theme::primary_button(ui, "เริ่มบอท", p).clicked()
                         {
-                            s.start(&self.runtime, ui.ctx());
+                            s.start(self.runtime.handle(), &self.wake);
                         }
                     });
                 }
@@ -90,7 +100,7 @@ impl Dashboard {
             |this, ui| {
                 theme::card(p).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    this.view.backup.ui(ui, &mut this.sessions, p);
+                    this.view.backup.ui(ui, &mut this.engine.sessions, p);
                 });
             },
             |this, ui| this.system_actions(ui, p),
@@ -100,29 +110,36 @@ impl Dashboard {
         theme::card(p).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             theme::section(ui, NavIcon::Manual, "ดูแลโปรแกรม", p);
-            let online = self.sessions.iter().filter(|s| s.metric() == 1).count();
+            let online = self
+                .engine
+                .sessions
+                .iter()
+                .filter(|s| s.metric() == 1)
+                .count();
             theme::hint(
                 ui,
                 format!(
                     "บอทออนไลน์ {online} ตัว  ·  บันทึกระบบ {} รายการ",
-                    self.history.len()
+                    self.engine.history.len()
                 ),
                 p,
             );
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 ui.add_enabled_ui(online > 0, |ui| {
-                    if ui.button("เริ่มบอทที่ออนไลน์ใหม่").clicked()
+                    if ui
+                        .add(egui::Button::new("เริ่มบอทที่ออนไลน์ใหม่").wrap())
+                        .clicked()
                     {
-                        for s in self.sessions.iter_mut().filter(|s| s.metric() == 1) {
+                        for s in self.engine.sessions.iter_mut().filter(|s| s.metric() == 1) {
                             s.restart();
                         }
                         self.notify("สั่งเริ่มบอทที่ออนไลน์ใหม่แล้ว");
                     }
                 });
-                ui.add_enabled_ui(!self.history.is_empty(), |ui| {
+                ui.add_enabled_ui(!self.engine.history.is_empty(), |ui| {
                     if theme::danger_button(ui, "ล้างบันทึกระบบ", p).clicked()
                     {
-                        self.history.clear();
+                        self.engine.history.clear();
                         self.notify("ล้างบันทึกระบบแล้ว");
                     }
                 });
@@ -146,14 +163,16 @@ impl Dashboard {
                 {
                     self.view.log_search.clear();
                 }
-                if !self.history.is_empty() && theme::danger_button(ui, "ล้างบันทึก", p).clicked()
+                if !self.engine.history.is_empty()
+                    && theme::danger_button(ui, "ล้างบันทึก", p).clicked()
                 {
-                    self.history.clear();
+                    self.engine.history.clear();
                     self.notify("ล้างบันทึกแล้ว");
                 }
             });
             let query = self.view.log_search.trim().to_lowercase();
             let mut lines = self
+                .engine
                 .history
                 .iter()
                 .rev()
@@ -162,7 +181,7 @@ impl Dashboard {
             if lines.peek().is_none() {
                 theme::hint(
                     ui,
-                    if self.history.is_empty() {
+                    if self.engine.history.is_empty() {
                         "ยังไม่มีเหตุการณ์ในรอบนี้ เมื่อบอทเปลี่ยนสถานะจะปรากฏที่นี่"
                     } else {
                         "ไม่พบเหตุการณ์ที่ตรงกับคำค้น"
@@ -301,6 +320,9 @@ impl Dashboard {
                 }
             });
             theme::hint(ui, "แสดงฉากเมื่อมีพื้นที่เพียงพอ หน้ากระเป๋าและรุ่นแอปใช้ภาพนิ่งเสมอ", p);
+            ui.collapsing("Noto Sans Thai · SIL Open Font License 1.1", |ui| {
+                ui.add(egui::Label::new(crate::NOTO_OFL).wrap());
+            });
         });
     }
 }

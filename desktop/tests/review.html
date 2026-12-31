@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DisIsCraft · เปรียบเทียบภาพทดสอบ</title>
+<style>
+* {box-sizing:border-box} body {margin:0 auto; padding:22px; background:#0c121d; color:#f3f7fa; font:16px/1.6 system-ui,sans-serif}
+h1 {font-size:24px} h1 span {color:#63e8c1} header,main {display:flex; gap:16px; flex-wrap:wrap}
+label {display:grid; gap:5px} select {min-height:44px; font:inherit; color:inherit; background:#192638; border:1px solid #617588; border-radius:8px; padding:4px 14px}
+figure {min-width:0; margin:16px 0; flex:1 1 380px} img {display:block; max-width:100%; border:1px solid #3c5269}
+figcaption {padding-block:8px} a {color:#63e8c1} p {color:#bbcddd}
+</style>
+<h1><span>DisIsCraft</span> · เปรียบเทียบภาพทดสอบ</h1>
+<header>
+<label>หน้าจอ<select id="screen"><option>Windows</option><option>LAN</option></select></label>
+<label>ความกว้าง (จุด)<select id="width"><option>360</option><option>480</option><option>810</option><option>1440</option></select></label>
+<label>ธีม<select id="theme"><option>Pine</option><option>Cloud</option></select></label>
+<label>หน้า<select id="page"><option>Fleet</option><option>Manual</option><option>Inventory</option><option>Automation</option><option>Connect</option><option>Mobile</option><option>Maintenance</option></select></label>
+</header>
+<p>กดภาพเพื่อดูขนาดจริง ข้อมูลบอทเป็นข้อมูลจำลอง ภาพก่อนแก้เก็บเฉพาะเครื่องที่ใช้ตรวจรอบนี้ เว็บ LAN ก่อนแก้มีเฉพาะธีม Pine</p>
+<main></main>
+<script>
+const select = id => document.getElementById(id);
+function display() {
+  const web=select("screen").value==="LAN", width=select("width").value, theme=select("theme").value;
+  select("page").disabled=web;
+  if(web) select("page").value="Fleet";
+  const main=document.querySelector("main");
+  main.replaceChildren();
+  for(const before of [true,false]) {
+    const folder=before?"review-before":web&&theme==="Cloud"?"review-cloud":"review-after";
+    const file=web?"lan-"+width:"native-"+width+"-"+theme+"-"+select("page").value;
+    const figure=document.createElement("figure"), caption=document.createElement("figcaption");
+    const link=document.createElement("a"), image=new Image();
+    caption.textContent=(before?"ก่อนแก้":"หลังแก้")+" · "+(before&&web?"Pine":theme);
+    image.alt="ยังไม่มีภาพ "+file+" บนเครื่องนี้";
+    link.href=image.src="../target/"+folder+"/"+file+".png";
+    link.append(image);
+    figure.append(caption,link);
+    main.append(figure);
+  }
+}
+document.querySelector("header").onchange=display;
+display();
+</script>
+</html>

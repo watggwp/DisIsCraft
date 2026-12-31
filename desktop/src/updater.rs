@@ -6,7 +6,24 @@ use std::sync::mpsc::{self, Receiver};
 
 const INSTALLED: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 const CHECK: &str = include_str!("update_check.ps1");
-const DOWNLOAD: &str = include_str!("update_download.ps1");
+const DOWNLOAD: &str = concat!(
+    include_str!("update_verify.ps1"),
+    "\n",
+    include_str!("update_download.ps1")
+);
+const INSTALL: &str = concat!(
+    include_str!("update_verify.ps1"),
+    "\n",
+    include_str!("update_replace.ps1"),
+    "\n",
+    include_str!("update_install.ps1")
+);
+
+fn signer_pin() -> Result<&'static str, String> {
+    option_env!("DISISCRAFT_SIGNER_SHA256")
+        .filter(|v| v.len() == 64 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| "รุ่นนี้ยังไม่มีคีย์ผู้เผยแพร่ที่เชื่อถือได้ กรุณาตรวจสอบหน้า Releases".into())
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Job {
@@ -55,7 +72,7 @@ fn compare(tag: &str) -> Option<Ordering> {
 }
 
 fn powershell(script: &str) -> std::process::Command {
-    let mut cmd = std::process::Command::new("powershell.exe");
+    let mut cmd = crate::system_powershell();
     // PowerShell treats the BOM as command text when passed through -Command.
     cmd.args([
         "-NoProfile",
@@ -65,11 +82,6 @@ fn powershell(script: &str) -> std::process::Command {
         "-Command",
         script.trim_start_matches('\u{feff}'),
     ]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
-    }
     cmd
 }
 impl Updater {
@@ -106,7 +118,8 @@ impl Updater {
                     CHECK
                 });
                 if let Some(r) = release {
-                    cmd.env("DISISCRAFT_RELEASE", r.to_string());
+                    cmd.env("DISISCRAFT_RELEASE", r.to_string())
+                        .env("DISISCRAFT_SIGNER_SHA256", signer_pin()?);
                 }
                 let out = cmd.output().map_err(|e| e.to_string())?;
                 if !out.status.success() {
@@ -199,13 +212,12 @@ impl Updater {
     fn install(&self) -> Result<(), String> {
         let staged = self.staged.as_ref().ok_or("ยังไม่ได้ดาวน์โหลด")?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let helper = staged
-            .parent()
-            .ok_or("Invalid staging path")?
-            .join("install.ps1");
-        std::fs::write(&helper, include_str!("update_install.ps1")).map_err(|e| e.to_string())?;
-        let mut cmd = powershell("& $env:DISISCRAFT_HELPER");
-        cmd.env("DISISCRAFT_HELPER", helper)
+        let mut cmd = powershell(INSTALL);
+        cmd.env("DISISCRAFT_SIGNER_SHA256", signer_pin()?)
+            .env(
+                "DISISCRAFT_RELEASE_TAG",
+                self.available().ok_or("ไม่มีรุ่นใหม่")?,
+            )
             .env("DISISCRAFT_STAGE", staged)
             .env("DISISCRAFT_TARGET", exe)
             .env("DISISCRAFT_PID", std::process::id().to_string());

@@ -1,7 +1,7 @@
 //! Wire format for the egui renderer. A little-endian JSON byte count, padded
 //! JSON, RGBA texture patches, then each mesh's packed vertices and u32 indices.
 use super::{host_id, StatusCode, Uuid};
-use crate::{Dashboard, Page, View};
+use crate::{Dashboard, View};
 use eframe::egui::{self, epaint::Primitive, pos2, vec2, Event, Modifiers, TextureId};
 use serde::Deserialize;
 use serde_json::json;
@@ -53,7 +53,18 @@ impl Input {
             }
             _ => false,
         };
-        if input.events.len() > 128 || !input.scale.is_finite() || input.events.iter().any(too_long)
+        if input.width == 0
+            || input.height == 0
+            || input.width > 4096
+            || input.height > 3072
+            || input.mods > 7
+            || input
+                .upload
+                .as_ref()
+                .is_some_and(|text| text.len() > 5 * 1024 * 1024)
+            || input.events.len() > 128
+            || !input.scale.is_finite()
+            || input.events.iter().any(too_long)
         {
             return Err(StatusCode::BAD_REQUEST);
         }
@@ -116,7 +127,6 @@ impl Input {
 }
 
 pub(super) struct Browser {
-    pub id: Uuid,
     ctx: egui::Context,
     view: View,
     since: Instant,
@@ -127,8 +137,8 @@ impl Browser {
         crate::configure_fonts(&ctx);
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
         ctx.data_mut(|d| d.insert_temp(host_id(), host.clone()));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-session"), id));
         Self {
-            id,
             ctx,
             view: View::default(),
             since: Instant::now(),
@@ -144,9 +154,6 @@ impl Browser {
         std::mem::swap(&mut self.view, &mut app.view);
         app.poll_status();
         let output = self.ctx.run(raw, |ctx| {
-            if app.view.page != Page::Version && app.updater.notification(ctx) {
-                app.view.page = Page::Version;
-            }
             app.render(ctx, counts);
         });
         std::mem::swap(&mut self.view, &mut app.view);
@@ -192,6 +199,35 @@ fn encode(
             }
         }
     }
+    // The loopback browser test clicks the rendered labels at their actual
+    // positions. Never serialize free-form text, credentials or metadata in release.
+    #[cfg(test)]
+    let targets: Vec<_> = out
+        .shapes
+        .iter()
+        .filter_map(|shape| {
+            let egui::Shape::Text(t) = &shape.shape else {
+                return None;
+            };
+            let caption = t.galley.text();
+            if !matches!(
+                caption,
+                "ควบคุม"
+                    | "กระเป๋า"
+                    | "พิมพ์ข้อความหรือคำสั่ง"
+                    | "ส่งแชต"
+                    | "test-first"
+                    | "test-second"
+            ) {
+                return None;
+            }
+            let center = t.pos + t.galley.size() * 0.5;
+            shape
+                .clip_rect
+                .contains(center)
+                .then_some((caption.to_owned(), center.x, center.y))
+        })
+        .collect();
     for clipped in ctx.tessellate(out.shapes, out.pixels_per_point) {
         let Primitive::Mesh(mesh) = clipped.primitive else {
             continue;
@@ -241,6 +277,12 @@ fn encode(
     };
     let meta = json!({"textures":textures,"meshes":meshes,"free":free,"copy":copy,
         "link":link,"cursor":cursor,"editing":out.platform_output.ime.is_some(),"file":file});
+    #[cfg(test)]
+    let meta = {
+        let mut meta = meta;
+        meta["targets"] = json!(targets);
+        meta
+    };
     let mut packet = vec![0; 4];
     serde_json::to_writer(&mut packet, &meta).unwrap();
     while packet.len() % 4 != 0 {
@@ -255,7 +297,7 @@ fn encode(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{layout_tests::sample, SIDEBAR_SECTIONS};
+    use crate::{layout_tests::sample, Page, SIDEBAR_SECTIONS};
     fn input(width: u16, events: serde_json::Value) -> Input {
         let bytes =
             serde_json::to_vec(&json!({"seq":1,"width":width,"height":790,"events":events}))
@@ -272,8 +314,8 @@ mod tests {
             for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, items)| *items) {
                 browser.view.page = page;
                 browser.view.selected_bot = Some((
-                    app.sessions[0].address.clone(),
-                    app.sessions[0].player.clone(),
+                    app.engine.sessions[0].address.clone(),
+                    app.engine.sessions[0].player.clone(),
                 ));
                 let packet = browser.render(&mut app, [2, 2, 0, 0], input(width, json!([])));
                 let len = u32::from_le_bytes(packet[..4].try_into().unwrap()) as usize;
@@ -295,6 +337,52 @@ mod tests {
         assert_eq!(app.view.login_cmd, "private draft");
         assert!(crate::mobile::remote(&browser.ctx));
     }
+    #[test]
+    fn rejects_unbounded_input() {
+        for invalid in [
+            json!({"width":0,"height":320,"seq":1,"events":[]}),
+            json!({"width":4097,"height":320,"seq":1,"events":[]}),
+            json!({"width":360,"height":320,"seq":1,"events":vec!["leave";129]}),
+            json!({"width":360,"height":320,"seq":1,"events":[{"text":"x".repeat(32769)}]}),
+        ] {
+            assert!(Input::parse(&serde_json::to_vec(&invalid).unwrap()).is_err());
+        }
+    }
+
+    #[test]
+    fn web_never_offers_installation_or_host_controls() {
+        let mut app = sample();
+        let browser = Browser::new(&egui::Context::default(), Uuid::new_v4());
+        for page in [Page::Manual, Page::Maintenance, Page::Version, Page::Mobile] {
+            let output = browser.ctx.run(input(810, json!([])).raw(1.), |ctx| {
+                app.view.page = page;
+                app.render(ctx, [2, 2, 0, 0]);
+            });
+            let labels = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+            match page {
+                Page::Maintenance => {
+                    assert!(labels.contains("สำรองเป็นไฟล์") && !labels.contains("รวมรหัสผ่านในไฟล์"))
+                }
+                Page::Manual => assert!(labels.contains("เริ่มที่เลือก")),
+                Page::Version => assert!(labels.contains("เครื่องหลักเท่านั้น")),
+                Page::Mobile => assert!(
+                    !labels.contains("เปิดเว็บ")
+                        && !labels.contains("ปิดเว็บ")
+                        && !labels.contains("กำหนด IP")
+                ),
+                _ => unreachable!(),
+            }
+        }
+    }
+
     #[test]
     fn browser_maps_thai_text_and_shift_right_click() {
         let raw = input(

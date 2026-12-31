@@ -13,11 +13,16 @@ permissions:
 jobs:
   native-windows:
     runs-on: windows-2022
+    env:
+      DISISCRAFT_SIGNER_SHA256: ${{ vars.DISISCRAFT_SIGNER_SHA256 }}
     outputs:
       filename: ${{ steps.package.outputs.filename }}
       tag: ${{ steps.version.outputs.tag }}
+      build_pin: ${{ steps.version.outputs.build_pin }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - name: Validate app version and release target
         id: version
@@ -25,6 +30,9 @@ jobs:
         env:
           PUBLISH_REQUESTED: ${{ inputs.publish_release }}
         run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -or $env:PUBLISH_REQUESTED -eq 'true') {
+            if ($env:DISISCRAFT_SIGNER_SHA256 -notmatch '\A[0-9a-fA-F]{64}\z') { throw 'Configure the trusted public key pin before a release' }
+          }
           $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path desktop/Cargo.toml | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = ($metadata.packages | Where-Object name -eq 'disiscraft-native').version
@@ -37,11 +45,18 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if ($existingTag) { throw "Tag $tag already exists. Bump the app version before publishing." }
           }
+          if ($env:DISISCRAFT_SIGNER_SHA256 -match '\A[0-9a-fA-F]{64}\z') { "build_pin=$env:DISISCRAFT_SIGNER_SHA256" >> $env:GITHUB_OUTPUT }
           "tag=$tag" >> $env:GITHUB_OUTPUT
       - run: cargo test --locked --manifest-path core/Cargo.toml
       - run: cargo test --locked --manifest-path desktop/Cargo.toml
-      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1
+      - name: Test Windows updater
+        shell: powershell
+        run: ./desktop/tests/updater.ps1
       - run: cargo build --locked --release --manifest-path desktop/Cargo.toml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python desktop/tests/windows_notices.py
       - name: Package Windows EXE and checksum
         id: package
         shell: pwsh
@@ -51,6 +66,8 @@ jobs:
           $version = $env:RELEASE_TAG.Substring(1)
           $name = "DisIsCraft-$version-Windows-x64-Native-Portable.exe"
           Copy-Item desktop/target/release/disiscraft-native.exe $name
+          Copy-Item desktop/target/third-party/THIRD-PARTY-NOTICES.txt THIRD-PARTY-NOTICES.txt
+          Copy-Item LICENSE DisIsCraft-LICENSE.txt
           (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant() | Set-Content "$name.sha256" -Encoding ascii
           "filename=$name" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
@@ -59,28 +76,46 @@ jobs:
           path: |
             ${{ steps.package.outputs.filename }}
             ${{ steps.package.outputs.filename }}.sha256
+            THIRD-PARTY-NOTICES.txt
+            DisIsCraft-LICENSE.txt
           if-no-files-found: error
   publish:
     needs: native-windows
     if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main')
     runs-on: windows-2022
+    environment: windows-release
+    env:
+      DISISCRAFT_SIGNER_SHA256: ${{ needs.native-windows.outputs.build_pin }}
+      PACKAGE_NAME: ${{ needs.native-windows.outputs.filename }}
+      RELEASE_TAG: ${{ needs.native-windows.outputs.tag }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: DisIsCraft-native-windows-x64
+      - name: Sign the checked Windows artifact
+        shell: powershell
+        env:
+          WINDOWS_SIGNING_PFX: ${{ secrets.WINDOWS_SIGNING_PFX }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          WINDOWS_TIMESTAMP_SERVER: ${{ vars.WINDOWS_TIMESTAMP_SERVER }}
+        run: |
+          . ./desktop/src/update_verify.ps1
+          . ./.github/windows-package.ps1
+          Protect-WindowsPackage -Path $env:PACKAGE_NAME -Tag $env:RELEASE_TAG
       - name: Publish Windows EXE and checksum
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGE_NAME: ${{ needs.native-windows.outputs.filename }}
-          RELEASE_TAG: ${{ needs.native-windows.outputs.tag }}
         run: |
+          . ./desktop/src/update_verify.ps1
+          . ./.github/windows-package.ps1
           $name = $env:PACKAGE_NAME
-          $expected = (Get-Content -LiteralPath "$name.sha256" -Raw).Trim()
-          if ((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash -ne $expected) { throw 'Native checksum mismatch' }
+          Assert-WindowsPackage -Path $name -Tag $env:RELEASE_TAG
           # Older clients require the fixed names. Both pairs contain identical bytes.
           Copy-Item -LiteralPath $name -Destination DisIsCraft.exe
           Copy-Item -LiteralPath "$name.sha256" -Destination DisIsCraft.exe.sha256
@@ -92,5 +127,5 @@ jobs:
           }
           gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --verify-tag `
             --title "DisIsCraft $env:RELEASE_TAG" --notes-file .github/release-notes.md `
-            $name "$name.sha256" 'DisIsCraft.exe#DisIsCraft.exe (legacy updater)' 'DisIsCraft.exe.sha256#DisIsCraft.exe.sha256 (legacy updater)'
+            DisIsCraft-LICENSE.txt THIRD-PARTY-NOTICES.txt $name "$name.sha256" 'DisIsCraft.exe#DisIsCraft.exe (legacy updater)' 'DisIsCraft.exe.sha256#DisIsCraft.exe.sha256 (legacy updater)'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

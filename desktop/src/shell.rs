@@ -36,7 +36,9 @@ fn paint_text(ui: &Ui, at: egui::Pos2, align: Align2, text: &str, size: f32, ink
 impl Dashboard {
     fn nav(&mut self, ui: &mut Ui, p: &Palette, mini: bool, popup: bool) {
         ui.spacing_mut().item_spacing.y = 2.;
-        let height = if ui.ctx().screen_rect().height() < 780. {
+        let height = if popup && crate::mobile::remote(ui.ctx()) {
+            44.
+        } else if ui.ctx().screen_rect().height() < 780. {
             32.
         } else {
             38.
@@ -112,9 +114,9 @@ impl Dashboard {
                         if active { p.accent } else { p.text },
                     );
                     let n = match id {
-                        Page::Fleet => self.sessions.len(),
-                        Page::Log => self.history.len(),
-                        Page::Schedule => self.ops.jobs.len(),
+                        Page::Fleet => self.engine.sessions.len(),
+                        Page::Log => self.engine.history.len(),
+                        Page::Schedule => self.engine.scheduler.jobs.len(),
                         _ => 0,
                     };
                     if n > 0 {
@@ -398,7 +400,16 @@ impl Dashboard {
             r.left_center() + vec2(55., if small { 0. } else { -11. }),
             Align2::LEFT_CENTER,
             title,
-            if small { 21. } else { 24. },
+            if small {
+                let w = ui
+                    .painter()
+                    .layout_no_wrap(title.to_owned(), FontId::proportional(21.), p.text)
+                    .size()
+                    .x;
+                21. * ((r.width() - 60.) / w).min(1.)
+            } else {
+                24.
+            },
             p.text,
         );
         if !small {
@@ -416,6 +427,7 @@ impl Dashboard {
     pub(super) fn render(&mut self, ctx: &egui::Context, counts: [usize; 4]) {
         let p = Palette::from_rgb(self.background, self.accent);
         theme::apply_visuals(ctx, &p);
+        ctx.style_mut(|s| s.animation_time = if self.motion { 0.12 } else { 0.0 });
         let compact = ctx.screen_rect().width() < 810.;
         if !compact {
             self.sidebar(ctx, &p, counts);
@@ -462,6 +474,9 @@ impl Dashboard {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 11.;
+                        if ui.available_width() < 420. {
+                            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                        }
                         self.content(ui, ctx, &p, counts);
                         ui.add_space(6.);
                     });

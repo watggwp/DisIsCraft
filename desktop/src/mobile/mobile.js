@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector("canvas");
 const dialog = document.querySelector("dialog");
+const touchSheet=$("actions");
 const input = $("input");
 $("address").textContent = location.host;
 
@@ -98,7 +99,7 @@ function renderer() {
 
 let painter, ticket="", epoch=0, seq=0, connected=false, busy=false, timer;
 let events=[], upload, lastEvent=0, mods=0, objectURL;
-let pointer=null, shift=false, drag=false;
+let pointer=null, shift=false, drag=false, secondary=false;
 function viewport(){
   return {
     width:Math.min(4096,Math.max(360,canvas.clientWidth||innerWidth)),
@@ -123,6 +124,8 @@ function stop(reason) {
   upload=undefined;
   pointer=null;
   shift=drag=false;
+  setSecondary(false);
+  touchSheet.close();
   $("shift").setAttribute("aria-pressed","false");
   $("drag").setAttribute("aria-pressed","false");
   mods=0;
@@ -133,35 +136,34 @@ function stop(reason) {
   painter?.clear();
   $("app").hidden=true;
   $("welcome").hidden=false;
-  $("join").disabled=false;
-  $("join").textContent="ขอเชื่อมต่อ";
+  $("join").hidden=false;
   $("status").textContent=reason;
   if(old) post("/disconnect","",old).catch(()=>{});
 }
-function leave(){stop("ตัดการเชื่อมต่อแล้ว หากต้องการใช้อีกครั้งให้ขออนุญาตใหม่")}
-$("join").onclick=async()=>{
-  if(ticket) return leave();
+function leave(){stop("ตัดการเชื่อมต่อแท็บนี้แล้ว")}
+async function connect(){
+  if(ticket)return;
   const run=++epoch;
-  $("join").disabled=true;
+  $("join").hidden=true;
+  $("status").textContent="กำลังเปิดแดชบอร์ดผ่าน LAN…";
   try {
     painter??=renderer();
     const response=await post("/connect","");
     if(!response.ok && run!==epoch)return;
-    if(!response.ok) return stop(response.status===409?
-      "มีอุปกรณ์อื่นกำลังใช้งานหรือรออนุญาตอยู่ กรุณาตัดการเชื่อมต่อที่เครื่องหลักแล้วลองใหม่":
+    if(!response.ok) return stop(response.status===429?
+      "จำนวนการเชื่อมต่อเต็มแล้ว ปิดแท็บที่ไม่ใช้งานแล้วลองใหม่":
       "เชื่อมต่อไม่ได้ โปรดใช้ที่อยู่ LAN ที่แสดงในแอป");
     const newTicket=await response.text();
     if(run!==epoch){post("/disconnect","",newTicket).catch(()=>{});return}
     ticket=newTicket;
     seq=0;
-    $("status").textContent="รอเจ้าของเครื่องกดอนุญาตในแอป DisIsCraft…";
-    $("join").textContent="ยกเลิก";
-    $("join").disabled=false;
     schedule(0);
   }catch(e){if(run===epoch)stop(e.message)}
-};
+}
+$("join").onclick=connect;
 $("leave").onclick=leave;
 window.addEventListener("pagehide",leave);
+window.addEventListener("pageshow",e=>{if(e.persisted)connect()});
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();painter=null;stop("การแสดงผลหยุดลง กรุณาเชื่อมต่อใหม่")});
 function schedule(ms){
   clearTimeout(timer);
@@ -181,8 +183,16 @@ async function poll(){
     upload=undefined;
     const response=await post("/frame",JSON.stringify(request),ticket,request.upload!==undefined);
     if(run!==epoch)return;
-    if(response.status===202)return;
-    if(!response.ok)return stop(response.status===401?"ไม่ได้รับอนุญาต หรือสิ้นสุดการเชื่อมต่อแล้ว":"ขาดการเชื่อมต่อ กรุณาขอเชื่อมต่อใหม่");
+    // 429 is emitted only before admission. Retain input in order, including
+    // pointer-up, and never replay an accepted or ambiguous request.
+    if(response.status===429) {
+      events.unshift(...list);
+      if(events.length>500) return stop("คิวเต็ม กรุณาเชื่อมต่อใหม่");
+      if(request.upload!==undefined)upload=request.upload;
+      delay=100;
+      return;
+    }
+    if(!response.ok)return stop(response.status===401?"สิ้นสุดการเชื่อมต่อแท็บนี้แล้ว":"ขาดการเชื่อมต่อ กรุณาลองอีกครั้ง");
     const packet=await response.arrayBuffer();
     if(run!==epoch)return;
     seq++;
@@ -196,7 +206,7 @@ async function poll(){
     const meta=painter.draw(packet,request);
     canvas.style.cursor=meta.cursor;
     if(!meta.editing && document.activeElement===input) input.blur();
-    if(meta.editing && !matchMedia("(pointer:coarse)").matches && !dialog.open) input.focus({preventScroll:true});
+    if(meta.editing && !matchMedia("(pointer:coarse)").matches && !dialog.open && !touchSheet.open) input.focus({preventScroll:true});
     actions(meta);
     delay=document.hidden?3000:performance.now()-lastEvent<450?32:550;
   }catch(e){
@@ -204,7 +214,7 @@ async function poll(){
   }finally{
     if(run===epoch){
       busy=false;
-      schedule(events.length||upload!==undefined?0:delay);
+      schedule(delay===100?delay:events.length||upload!==undefined?0:delay);
     }
   }
 }
@@ -269,7 +279,26 @@ dialog.onclose=()=>{
   $("link").hidden=$("copy").hidden=$("file").hidden=true;
   $("copy").value=$("file").value="";
 };
-$("tip").onclick=()=>show("แตะเพื่อคลิกซ้าย · แตะค้างเพื่อคลิกขวา\nปัดขึ้นลงเพื่อเลื่อนหน้า\nเปิด “ลาก” เพื่อย้ายไอเทมหรือปรับแถบเลื่อน\nเปิด Shift เพื่อย้ายของด่วน\nเลือกช่องข้อความ แล้วกด “พิมพ์”");
+function setSecondary(enabled){
+  secondary=enabled;
+  $("tip").textContent=enabled?"ขวา":"คำสั่ง";
+  $("tip").setAttribute("aria-pressed",String(enabled));
+}
+$("tip").onclick=()=>{
+  if(pointer)cancelPointer();
+  touchSheet.showModal();
+};
+$("secondary").onclick=()=>{
+  setSecondary(true);
+  touchSheet.close();
+};
+$("reset").onclick=()=>{
+  if(shift)$("shift").click();
+  if(drag)$("drag").click();
+  setSecondary(false);
+  touchSheet.close();
+};
+$("dismiss").onclick=()=>touchSheet.close();
 
 // Touch uses scroll by default. Explicit dragging avoids moving an item
 // when the user is simply swiping through a long inventory.
@@ -297,7 +326,7 @@ canvas.onpointerdown=e=>{
   mods=flags(e);
   const xy=coords(e);
   const down=e.pointerType!=="touch"||drag;
-  pointer={xy,start:performance.now(),down,right:e.button===2,scroll:false};
+  pointer={xy,start:performance.now(),down,right:secondary||e.button===2,scroll:false};
   queue({move:xy});
   if(down)queue({button:[...xy,pointer.right,true,mods]});
 };
@@ -317,6 +346,7 @@ canvas.onpointerup=e=>{
   if(!pointer||!e.isPrimary)return;
   const xy=coords(e);
   if(!pointer.scroll) {
+    if(secondary)setSecondary(false);
     const right=pointer.right||(!pointer.down&&performance.now()-pointer.start>460);
     queue({move:xy});
     if(!pointer.down)queue({button:[...xy,right,true,mods]});
@@ -346,7 +376,7 @@ $("keyboard").onclick=()=>{
 };
 const keys=["Backspace","Delete","Enter","Escape","Tab","Home","End","PageUp","PageDown","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"];
 function key(e,down) {
-  if(!connected||dialog.open||e.isComposing)return;
+  if(!connected||dialog.open||touchSheet.open||e.isComposing||e.target.closest?.("button"))return;
   mods=flags(e);
   const command=e.ctrlKey||e.metaKey;
   if(command&&["v","c","x"].includes(e.key.toLowerCase()))return;
@@ -392,3 +422,4 @@ window.addEventListener("resize",resize);
 window.addEventListener("blur",()=>{mods=0;cancelPointer()});
 document.addEventListener("visibilitychange",()=>schedule(0));
 resize();
+connect();

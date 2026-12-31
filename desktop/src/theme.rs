@@ -110,20 +110,58 @@ pub fn alpha(c: C, a: u8) -> C {
     C::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
 }
 
-fn luma(c: C) -> f32 {
-    0.299 * (c.r() as f32) + 0.587 * (c.g() as f32) + 0.114 * (c.b() as f32)
+const BODY: f32 = 14.;
+const RADIUS: u8 = 8;
+const SPACING: Vec2 = Vec2::new(10., 8.);
+const MIN_CONTRAST: f32 = 4.5;
+
+fn luminance(c: C) -> f32 {
+    let linear = |byte: u8| {
+        let v = byte as f32 / 255.;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(c.r()) + 0.7152 * linear(c.g()) + 0.0722 * linear(c.b())
+}
+
+fn ratio(a: f32, b: f32) -> f32 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+fn adjust(color: C, target: C, valid: impl Fn(f32) -> bool) -> C {
+    if valid(luminance(color)) {
+        return color;
+    }
+    let (mut lo, mut hi) = (0., 1.);
+    for _ in 0..9 {
+        let mid = (lo + hi) * 0.5;
+        if valid(luminance(mix(color, target, mid))) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    mix(color, target, hi)
+}
+
+fn ink(color: C, bg: f32) -> C {
+    let target = if bg > 0.179 { C::BLACK } else { C::WHITE };
+    adjust(color, target, |v| ratio(v, bg) >= MIN_CONTRAST)
 }
 
 impl Palette {
     pub fn from_rgb(bg: [u8; 3], accent: [u8; 3]) -> Self {
         let canvas = C::from_rgb(bg[0], bg[1], bg[2]);
         let accent = C::from_rgb(accent[0], accent[1], accent[2]);
-        let light_bg = luma(canvas) > 135.0;
-        // Preserve the user's chosen RGB values in settings, adjust only rendered ink.
-        let accent = match (light_bg, luma(accent)) {
-            (true, x) if x > 105.0 => mix(accent, C::BLACK, 1.0 - 100.0 / x),
-            (false, x) if x < 145.0 => mix(accent, C::WHITE, (155.0 - x) / (255.0 - x)),
-            _ => accent,
+        let light_bg = luminance(canvas) > 0.179;
+        // Leave room for hover/selection tints. Never rewrite stored custom RGB.
+        let canvas = if light_bg {
+            adjust(canvas, C::WHITE, |v| v >= 0.28)
+        } else {
+            adjust(canvas, C::BLACK, |v| v <= 0.045)
         };
         let (sidebar, surface, surface_alt, input_bg, border, border_soft, text, muted) =
             if light_bg {
@@ -149,11 +187,29 @@ impl Palette {
                     C::from_rgb(159, 175, 197),
                 )
             };
+        // Bound hover, active and danger fills using the most extreme possible tint.
+        // This is independent of the adjusted accent, including RGB byte rounding.
+        let tint = if light_bg { C::BLACK } else { C::WHITE };
+        let edge = [
+            canvas,
+            sidebar,
+            surface,
+            input_bg,
+            surface_alt,
+            mix(surface, tint, 0.14),
+            mix(surface_alt, tint, 0.12),
+        ]
+        .into_iter()
+        .map(luminance)
+        .reduce(if light_bg { f32::min } else { f32::max })
+        .unwrap();
+        let readable = |color| ink(color, edge);
+        let accent = readable(accent);
         let accent_soft = mix(surface, accent, 0.14);
-        let accent_ink = if luma(accent) > 140.0 {
-            C::from_rgb(8, 22, 22)
-        } else {
+        let accent_ink = if light_bg {
             C::WHITE
+        } else {
+            ink(C::from_rgb(8, 22, 22), luminance(accent))
         };
         Self {
             canvas,
@@ -166,40 +222,41 @@ impl Palette {
             accent,
             accent_soft,
             accent_ink,
-            violet: if light_bg {
+            violet: readable(if light_bg {
                 C::from_rgb(97, 59, 177)
             } else {
                 C::from_rgb(188, 160, 255)
-            },
-            mint: if light_bg {
+            }),
+            mint: readable(if light_bg {
                 C::from_rgb(6, 115, 83)
             } else {
                 C::from_rgb(86, 226, 171)
-            },
-            gold: if light_bg {
+            }),
+            gold: readable(if light_bg {
                 C::from_rgb(148, 83, 12)
             } else {
                 C::from_rgb(255, 195, 102)
-            },
-            coral: if light_bg {
+            }),
+            coral: readable(if light_bg {
                 C::from_rgb(180, 44, 67)
             } else {
                 C::from_rgb(255, 134, 146)
-            },
-            sky: if light_bg {
+            }),
+            sky: readable(if light_bg {
                 C::from_rgb(18, 95, 153)
             } else {
                 C::from_rgb(116, 186, 255)
-            },
-            text,
-            muted,
+            }),
+            text: readable(text),
+            muted: readable(muted),
         }
     }
 }
 
 pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
+    let touch = crate::mobile::remote(ctx) && ctx.screen_rect().width() < 810.;
     ctx.style_mut(|s| {
-        s.spacing.item_spacing = egui::vec2(10.0, 8.0);
+        s.spacing.item_spacing = SPACING;
         s.spacing.icon_width = 17.0;
         s.spacing.icon_spacing = 7.0;
         s.visuals.hyperlink_color = p.sky;
@@ -209,12 +266,12 @@ pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
         s.visuals.text_cursor.stroke = Stroke::new(2.0_f32, p.accent);
         for style in [egui::TextStyle::Body, egui::TextStyle::Button] {
             if let Some(font) = s.text_styles.get_mut(&style) {
-                font.size = 14.0;
+                font.size = BODY;
             }
         }
         s.spacing.button_padding = egui::vec2(12.0, 6.0);
-        s.spacing.interact_size.y = 34.0;
-        s.visuals.dark_mode = luma(p.canvas) <= 135.0;
+        s.spacing.interact_size.y = if touch { 44.0 } else { 34.0 };
+        s.visuals.dark_mode = luminance(p.canvas) < 0.179;
         s.visuals.panel_fill = p.canvas;
         s.visuals.window_fill = p.surface;
         s.visuals.extreme_bg_color = p.input_bg;
@@ -227,25 +284,25 @@ pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
         s.visuals.widgets.noninteractive.bg_fill = p.surface;
         s.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.border_soft);
         s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
-        s.visuals.widgets.noninteractive.corner_radius = 8.into();
+        s.visuals.widgets.noninteractive.corner_radius = RADIUS.into();
 
         s.visuals.widgets.inactive.bg_fill = p.surface_alt;
         s.visuals.widgets.inactive.weak_bg_fill = p.surface_alt;
         s.visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border);
         s.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
-        s.visuals.widgets.inactive.corner_radius = 8.into();
+        s.visuals.widgets.inactive.corner_radius = RADIUS.into();
 
-        s.visuals.widgets.hovered.bg_fill = mix(p.surface_alt, p.accent, 0.14);
-        s.visuals.widgets.hovered.weak_bg_fill = mix(p.surface_alt, p.accent, 0.14);
+        s.visuals.widgets.hovered.bg_fill = mix(p.surface_alt, p.accent, 0.08);
+        s.visuals.widgets.hovered.weak_bg_fill = mix(p.surface_alt, p.accent, 0.08);
         s.visuals.widgets.hovered.bg_stroke = Stroke::new(1.2_f32, p.accent);
         s.visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
-        s.visuals.widgets.hovered.corner_radius = 8.into();
+        s.visuals.widgets.hovered.corner_radius = RADIUS.into();
 
-        s.visuals.widgets.active.bg_fill = mix(p.surface_alt, p.accent, 0.26);
-        s.visuals.widgets.active.weak_bg_fill = mix(p.surface_alt, p.accent, 0.26);
+        s.visuals.widgets.active.bg_fill = mix(p.surface_alt, p.accent, 0.12);
+        s.visuals.widgets.active.weak_bg_fill = mix(p.surface_alt, p.accent, 0.12);
         s.visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, p.accent);
         s.visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.text);
-        s.visuals.widgets.active.corner_radius = 8.into();
+        s.visuals.widgets.active.corner_radius = RADIUS.into();
     });
 }
 
@@ -266,6 +323,7 @@ pub fn inner_card(p: &Palette) -> egui::Frame {
 }
 
 pub fn pill(ui: &mut Ui, text: impl Into<String>, fg: C, bg: C, border: Option<C>) {
+    let fg = ink(fg, luminance(bg));
     // Reserve the whole badge before wrapping a horizontal row.
     let galley = ui.painter().layout(
         text.into(),
@@ -292,7 +350,7 @@ pub fn status_dot(ui: &mut Ui, color: C, pulse: bool) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
     let center = rect.center();
     let painter = ui.painter();
-    if pulse {
+    if pulse && ui.style().animation_time > 0. {
         let t = ui.input(|i| i.time) as f32;
         let wave = (t * 2.2).fract();
         painter.circle_stroke(
@@ -707,4 +765,46 @@ pub fn search(ui: &mut Ui, value: &mut String, placeholder: &str, width: f32, p:
         [center + Vec2::splat(3.5), center + Vec2::splat(7.)],
         stroke,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn wcag_text_on_presets_and_custom_surfaces() {
+        assert!((ratio(luminance(C::WHITE), luminance(C::BLACK)) - 21.).abs() < 0.0001);
+        let check = |bg, accent| {
+            let p = Palette::from_rgb(bg, accent);
+            let verify = |fg, b| {
+                let r = ratio(luminance(fg), luminance(b));
+                assert!(r >= 4.5, "{bg:?} {accent:?} {fg:?} on {b:?} = {r}");
+            };
+            for surface in [
+                p.canvas,
+                p.surface,
+                p.surface_alt,
+                p.sidebar,
+                p.input_bg,
+                p.accent_soft,
+                mix(p.surface_alt, p.accent, 0.08),
+                mix(p.surface_alt, p.accent, 0.12),
+                mix(p.surface, p.coral, 0.08),
+            ] {
+                for fg in [
+                    p.text, p.muted, p.accent, p.sky, p.mint, p.gold, p.coral, p.violet,
+                ] {
+                    verify(fg, surface);
+                }
+            }
+            verify(p.accent_ink, p.accent);
+        };
+        for preset in PRESETS {
+            check(preset.bg, preset.accent);
+        }
+        for gray in 0..=255 {
+            for accent in [DEFAULT_ACCENT, [gray; 3], [0; 3], [255; 3], [255, 0, 0]] {
+                check([gray; 3], accent);
+            }
+        }
+    }
 }

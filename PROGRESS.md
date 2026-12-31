@@ -1,3 +1,40 @@
+# CURRENT CHECKPOINT
+
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 64b3af7 test: isolate the font hash regression from preloaded PowerShell modules
+- Phase 4.4b · 4.6 และ 4.7 ผ่านแล้ว แก้ desktop/build_font.ps1 ที่ 592bcef และทดสอบโดยดักการเรียก Get-FileHash ที่ 64b3af7 ใน [PR #1](https://github.com/watggwp/DisIsCraft/pull/1)
+- ผลตรวจ [GitHub Actions 52957416104](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104) ผ่านทั้ง windows และ rustsec บน 64b3af7 รวม Rust checks, build, SHA256 ฟอนต์, updater, packaging, notices และ Playwright
+- ถัดไป เหลือทดสอบการอัปเดตและ rollback ด้วยไฟล์ DisIsCraft สองรุ่นที่เจ้าของเซ็นจริงบน Windows แยก ตรวจ public key pin ตาม README โดยไม่สร้างกุญแจเอง
+- ก่อน commit ปิด checkpoint มีเพียง WORK_PLAN.md, PROGRESS.md และ CHANGELOG.md ที่แก้จาก 64b3af7 ตรวจ hash ล่าสุดด้วย `git log -1 --oneline` และสถานะไฟล์ด้วย `git status --short --branch`
+- คง main และเลขแอป 2.1.0 ผู้ใช้สั่ง push และเปิด PR #1 จาก improvement/v2.2 ไว้แล้ว ยังไม่อนุญาต merge, tag หรือเผยแพร่
+- ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
+
+<!-- checkpoint end -->
+
+## ผลตรวจรอบ Windows x64 และเว็บ LAN ใน branch ปรับปรุง
+
+ฐาน main v2.1.0 ที่ 509c3d1 รายการไฟล์และ commit ดู [บันทึกงาน](WORK_PLAN.md) กับ [การเปลี่ยนแปลง](CHANGELOG.md) ส่วนด้านล่างเป็นประวัติเดิมตามเวลา หากผลต่างกันให้ตรวจจาก HEAD และคำสั่งจริง
+
+| หัวข้อ | หลักฐานและขอบเขต |
+| --- | --- |
+| ก่อนแก้บน Windows | จาก working tree ที่มีการแก้ LAN อยู่แล้ว core ผ่าน 3 รายการ desktop ผ่าน 48 ข้าม 3 และ npm build ผ่าน พบ layout ล้นเมื่อใช้ฟอนต์สำรองที่ 360, 480 และ 810 จุดในการตรวจแยก |
+| โค้ดและโครงสร้าง | แก้ session, legacy TCP, reconnect และ mobile แยกงานใน desktop/src/session, inventory_ui และ profiles ออกจากการวาดหน้าจอ อ่านรายละเอียดคำสั่งและการป้องกันรหัสผ่านใน [README](README.md) |
+| หลังแก้บน Windows | cargo test --locked ผ่าน core 3/3 และ desktop 71 ข้าม 5 ทั้ง debug และ release ของ desktop การตรวจ fmt, clippy -D warnings, check, build, npm ci ในโฟลเดอร์แยก และ npm.cmd run build ผ่าน การทดสอบที่ต้องเปิดหน้าต่างหรือเริ่ม listener รันแยกตาม WORK_PLAN.md |
+| Windows จริงพร้อมข้อมูลจำลอง | เปิดหน้าต่าง egui และทดสอบยกเลิก dialog เปิดและบันทึกไฟล์ ภาพ native ก่อนและหลังรอบละ 56 ภาพที่จอ 125% ครบ 7 หน้า 4 ความกว้างทั้ง Pine และ Cloud ตรวจ layout แยกที่สเกล 100%, 125%, 150%, 200% |
+| เว็บ LAN บนเครื่องเดียวกัน | Playwright Chromium ใช้ 360@2, 480@1.5, 810@1.25 และ 1440@1 รวมสองแท็บสั่งบอทเดียวผ่าน TCP จำลอง ตรวจการแยกร่างข้อความ คีย์บอร์ด Shift ลากและคลิกขวา ทดสอบพอร์ตชน ปิดและเปิดใหม่ด้วย socket ในเครื่อง |
+| ภาพหน้าจอ | เปิด [หน้าเทียบภาพก่อนและหลัง](desktop/tests/review.html) บนเครื่องนี้ รูปอยู่ใน desktop/target/review-before, review-after และ review-cloud ภาพก่อนแก้ของเว็บมีเฉพาะ Pine ไม่มีภาพหรือไฟล์ผู้ใช้ใน commit |
+| ประสิทธิภาพ | [ตารางรายกรณี](BENCHMARK.md) ใน 0f0d2d3 และ 7c73673 ใช้หน้าต่างจริงและ TCP loopback จำลอง 0, 1, 5, 10 บอท ทดสอบเปิดและย่อ 10 วินาทีต่อกรณี ตรวจครบ 3,200 คำตอบต่อชุด ยังไม่มีผลระยะยาว |
+| Dependencies และสิทธิ์ | [LICENSE](LICENSE) จำกัดการใช้เชิงพาณิชย์เฉพาะส่วนของเจ้าของ ตรวจ [ข้อกำหนดบุคคลอื่น](THIRD_PARTY.md) ด้วย cargo tree และ metadata รวมประกาศ 205 แพ็กเกจกับ Noto ในชุด Windows หลังแพตช์ ghast-auth ที่ 8c37f44 ผล cargo audit ทั้ง 3 lockfiles และ npm audit ไม่พบช่องโหว่ที่รายงาน ยังมีคำเตือน unmaintained สำหรับ paste และ ttf-parser |
+| การอัปเดต | updater.ps1 ใช้เครือข่ายจำลอง release.ps1 ตรวจการปฏิเสธไฟล์ที่ไม่ผ่าน windows_restart.ps1 เปิด Windows EXE ทดสอบผ่านสองรุ่นและคืนไฟล์เดิมเมื่อเปิดล้มเหลว จำลองการยืนยันผู้ลงนาม |
+| ชุดทดสอบในเครื่อง | บิลด์จาก c6c2473 เป็น PE AMD64 รุ่น 2.1.0 ยังไม่ได้เซ็น ZIP อยู่ใน desktop/target/DisIsCraft-Windows-x64-local-unsigned-c6c2473.zip พร้อม checksum, LICENSE และ THIRD-PARTY-NOTICES ค่า SHA256 ของ EXE คือ `39ab51f6f4ffd41b9a68d0d419724df9aad816c9f9bc219f93fcff5cbbd1f90c` |
+
+ไม่ได้เปิด EXE ใน ZIP กับโปรไฟล์จริงของผู้ใช้ เพราะ eframe ใช้โฟลเดอร์ Roaming ของ Windows และแอปอาจเริ่มบอทที่ตั้งไว้โดยอัตโนมัติ
+
+ก่อนแจกยังต้องยืนยันสิทธิ์โลโก้และชุดประกาศ ทดสอบไฟล์จริงที่เจ้าของลงนามพร้อม pin ตรงกันตาม [วิธีตั้งค่า](README.md) ยังไม่ได้ทดลองโทรศัพท์ข้ามเครื่องหรือเชื่อมต่อเซิร์ฟเวอร์เกมจริง ห้ามนำ ZIP ทดสอบนี้ไปใช้แทน release ที่เซ็นแล้ว
+
+---
+
+## ประวัติเดิม
+
 # สถานะ DisIsCraft
 
 Windows ใน workspace นี้คอมไพล์แกน Rust ได้ มี CLI status และ GUI เรียกฟังก์ชันเดียวกัน เทสต์ mock TCP เปิด listener ได้แต่เชื่อมต่อ loopback ไม่สำเร็จ ยังไม่ได้ตรวจเซิร์ฟเวอร์ Minecraft จริง
@@ -242,3 +279,13 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - ผู้ใช้สั่ง git push และ git tag สำหรับงาน LAN เลือกเลขแอป 2.1.0 ให้แท็กเดิม v2.0.0 คงอยู่ ปรับ manifest, lockfile, README และรายละเอียด Release เฉพาะรุ่นแอป ไม่เปลี่ยนเลขโปรโตคอล Minecraft
 - ผลในเครื่อง npm.cmd run build ผ่าน ตรวจ metadata ของ desktop เป็น 2.1.0 และทดสอบ installed_icons ผ่าน 2/2 พบไอคอนจากไฟล์เกมที่ติดตั้ง 1,685/1,685 รายการ
 - ผลอัตโนมัติและจำลอง cargo test --manifest-path core/Cargo.toml ผ่าน 3/3 และ cargo test --locked --release --manifest-path desktop/Cargo.toml ผ่าน 48 รายการ ข้ามตามค่าเริ่มต้น 3 รายการ (ไอคอน 2 รายการรันแยกข้างต้น และ Edge loopback ที่ตรวจไว้ก่อนเปลี่ยนเลขรุ่น) เทสต์ updater.ps1 ผ่านด้วยเครือข่ายและการเปิดโปรแกรมจำลอง ยังไม่ได้ทดสอบกับมือถือผ่าน LAN หรือเซิร์ฟเวอร์ Minecraft จริง
+
+- เมื่อผู้ใช้ยืนยันการส่ง main และแท็ก v2.1.0 แล้ว ตรวจ refs บน GitHub ตรงกับ 509c3d1 ทั้งคู่ งาน GitHub Actions 52873281281 สำเร็จ เผยแพร่ไฟล์ Windows และตรวจไฟล์ SHA256 ทั้งสองชื่อตรงกับ digest บน GitHub
+
+## เปิด LAN หลายเครื่องโดยไม่ต้องขออนุญาต (31 ธันวาคม 2026 หลัง v2.1.0)
+
+- ผู้ใช้ขอให้เปิด URL แล้วเข้าได้ทันทีหลายเครื่อง แอปยังปิดเว็บเมื่อเริ่มใหม่ เมื่อเปิดเว็บจะแยกเซสชันตามแท็บแม้ IP เดียวกัน จำกัด 16 แท็บพร้อมกันเพื่อจำกัดหน่วยความจำที่ใช้เก็บภาพของแต่ละหน้า แยกคิวคำสั่ง ร่างแชต คำสั่งตามรอบที่ยังไม่ส่ง และค่าเวลาที่ยังไม่ได้ยืนยัน ดู IP กับเลขแท็บและตัดแยกได้ที่เครื่องหลัก ตัดแล้วเปิด URL ใหม่ได้ ปิดเว็บเพื่อหยุดทั้งหมด
+- ทุกเครื่องที่เข้าถึงพอร์ต LAN สามารถสั่งบอทได้ผ่าน HTTP ไม่เข้ารหัส ใช้เฉพาะ LAN ที่ไว้ใจได้ ปิดการส่งออกรหัสเกมจากเว็บเป็นค่าเริ่มต้น เครื่องหลักเลือกเปิดสำหรับรอบนั้นได้ ไม่เปลี่ยนรุ่นแอปหรือเลขโปรโตคอล ไม่ push/tag งานนี้
+- ผลในเครื่อง npm.cmd run build และ cargo build --locked --release --manifest-path desktop/Cargo.toml ผ่าน ไฟล์ DisIsCraft-LAN-Multi.exe ขนาด 18,743,808 ไบต์ เลขแอป 2.1.0 SHA256 ตรงกับไฟล์บิลด์ 2477233845D6E328FB274FA9C725B74772CABD92AEDB2246070622D0D4C1E9E1 ทดสอบ installed_icons ผ่าน 2/2 พบรูปจากเกมที่ติดตั้ง 1,685/1,685 รายการ
+- ผลอัตโนมัติและจำลอง พบข้อจำกัดเดิม HTTP 409 ที่แท็บที่สองก่อนแก้ หลังแก้ cargo test --manifest-path core/Cargo.toml ผ่าน 3/3 และ cargo test --locked --release --manifest-path desktop/Cargo.toml ผ่าน 48 รายการ ข้าม 3 รายการที่รันแยก (ไอคอน 2 และ Edge loopback 1) ทดสอบขอบเขต 16 เซสชัน การหมดเวลา การส่งเฟรมพร้อมกัน และการตัดเฉพาะแท็บรวมถึงคำสั่งที่รอคิว
+- ทดสอบ Edge แยกสองแท็บพร้อมกันบน 127.0.0.1 ในเครื่องเดียวด้วยบอทจำลอง เปิด URL โดยไม่ต้องคลิกทั้งสองแท็บ หนึ่งแท็บหน้า LAN 1250×830 อีกแท็บหน้าบันทึกระบบจำลองจอมือถือ 390×800 ตัดแท็บหลังแล้วแท็บแรกทำงานต่อ ตัวนับเปลี่ยนจาก 2 เป็น 1 ภาพอยู่ใน desktop/target/lan-multi-*.png ยังไม่ได้ทดสอบข้ามเครื่องจริงหรือเชื่อมต่อเซิร์ฟเวอร์ Minecraft จริง

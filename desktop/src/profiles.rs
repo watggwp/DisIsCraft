@@ -1,4 +1,6 @@
+mod repository;
 use crate::session::Session;
+pub use repository::ProfileRepository;
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -118,27 +120,10 @@ pub struct BackupUi {
     message: String,
 }
 fn dialog(save: bool) -> Result<Option<std::path::PathBuf>, String> {
-    let script = r#"
-$ErrorActionPreference='Stop'
-[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding
-Add-Type -AssemblyName System.Windows.Forms
-if ($env:DISISCRAFT_SAVE -eq '1') {
-    $d=New-Object System.Windows.Forms.SaveFileDialog
-    $d.FileName='DisIsCraft-profiles.json'
-    $d.OverwritePrompt=$true
-} else { $d=New-Object System.Windows.Forms.OpenFileDialog; $d.CheckFileExists=$true }
-$d.Filter='DisIsCraft profiles (*.json)|*.json'
-$d.DefaultExt='json'
-try { if ($d.ShowDialog() -eq 'OK') { [Console]::Write($d.FileName) } } finally { $d.Dispose() }
-"#;
-    let mut cmd = std::process::Command::new("powershell.exe");
+    let script = include_str!("file_dialog.ps1");
+    let mut cmd = crate::system_powershell();
     cmd.args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
         .env("DISISCRAFT_SAVE", if save { "1" } else { "0" });
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
-    }
     let out = cmd.output().map_err(|e| e.to_string())?;
     if !out.status.success() {
         return Err("เปิดหน้าต่างเลือกไฟล์ไม่สำเร็จ".into());
@@ -175,6 +160,16 @@ impl BackupUi {
             }
             Err(error) => self.message = error,
         }
+    }
+
+    fn export(&mut self, sessions: &[Session], ctx: &eframe::egui::Context) {
+        self.begin(
+            Some(encode(
+                sessions,
+                self.secrets && !crate::mobile::remote(ctx),
+            )),
+            ctx,
+        );
     }
 
     fn begin(&mut self, export: Option<Value>, ctx: &eframe::egui::Context) {
@@ -265,12 +260,16 @@ impl BackupUi {
         ui.add_enabled_ui(self.pending.is_none() && self.imported.is_none(), |ui| {
             ui.checkbox(
                 &mut self.secrets,
-                "รวม/อนุญาตนำเข้ารหัสผ่าน (ไฟล์ JSON ไม่เข้ารหัส)",
+                if !crate::mobile::remote(ui.ctx()) {
+                    "รวมรหัสผ่านในไฟล์ JSON (ไม่เข้ารหัส)"
+                } else {
+                    "นำเข้ารหัสผ่าน (ไฟล์สำรองจากเว็บจะไม่รวมรหัส)"
+                },
             );
             ui.horizontal_wrapped(|ui| {
                 if crate::theme::primary_button(ui, "สำรองเป็นไฟล์…", p).clicked()
                 {
-                    self.begin(Some(encode(sessions, self.secrets)), ui.ctx())
+                    self.export(sessions, ui.ctx())
                 }
                 if ui.button("นำเข้าจากไฟล์…").clicked() {
                     self.begin(None, ui.ctx())
@@ -330,20 +329,23 @@ mod tests {
         let mut backup = BackupUi::default();
         let ctx = egui::Context::default();
         ctx.data_mut(|data| data.insert_temp(egui::Id::new("lan-host"), egui::Context::default()));
-        app.sessions[0].set_auto_login("test-password".into());
-        backup.begin(Some(encode(&app.sessions, false)), &ctx);
+        app.engine.sessions[0].set_auto_login("test-password".into());
+        // Import opt-in must never grant secret export on the web.
+        backup.secrets = true;
+        backup.export(&app.engine.sessions, &ctx);
         let Some(WebFile::Export(text)) = backup.web_file.take() else {
             panic!("expected JSON export")
         };
         assert!(!text.contains("test-password"));
         assert!(backup.pending.is_none());
+        backup.secrets = false;
         backup.receive_web_file(&text);
         assert!(backup.imported.is_none());
         backup.begin(None, &ctx);
         assert!(matches!(backup.web_file, Some(WebFile::Import)));
         backup.receive_web_file(&text);
         assert_eq!(backup.imported.as_ref().unwrap().len(), 2);
-        assert_eq!(app.sessions.len(), 2);
+        assert_eq!(app.engine.sessions.len(), 2);
     }
     #[test]
     fn secrets_require_opt_in_on_export_and_import() {
