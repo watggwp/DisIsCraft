@@ -396,10 +396,11 @@ fn protocols(ui: &mut Ui, p: &Palette) {
         ui.set_min_width(ui.available_width());
         theme::section(ui, theme::NavIcon::Info, "Minecraft Java ที่รองรับ", p);
         ui.separator();
-        for protocol in [774, 776, 778, 779] {
+        for version in disiscraft::version::SUPPORTED {
+            let protocol = version.protocol;
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(crate::legacy::label(protocol))
+                    RichText::new(disiscraft::version::label(protocol))
                         .strong()
                         .size(14.0),
                 );

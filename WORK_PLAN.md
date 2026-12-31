@@ -7,6 +7,20 @@
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้ามเปลี่ยนรุ่นนอกเหนือจากที่เจ้าของเลือก รุ่นอื่นต้องตั้งค่าลงนามก่อนปล่อย
 
+## Phase A • รุ่นเกมทั้งหมดในสาย 1.20.x, 1.21.x และ 26.x
+
+ทุกงานที่ทดสอบผ่านให้แยก commit ตามหน้าที่ รวมเอกสารและ checkpoint เก็บเฉพาะไฟล์ที่เกี่ยวข้อง
+
+ฐาน main 804289b (v2.2.0 ที่ 02abddf) สาขา feature/phase-a เจ้าของเลือก v2.3.0 แบบ EXE พร้อม SHA256 ไม่เซ็น และให้ push/tag/ปล่อยหลังทดสอบผ่านเท่านั้น ขอบเขต Windows x64 และ LAN
+- [x] A1 ตรวจ Mojang และ minecraft-data แยกแต่ละ state และกลุ่มโปรโตคอล ออกแบบทะเบียนรุ่นกลาง
+- [x] A2 รองรับ 26.1.x, 26.3 ด้วย Ghast ตรวจ auto/manual, fallback, profiles, desktop, LAN และรุ่นเดิม
+- [~] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
+- [ ] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
+- [ ] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
+- [ ] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
+- [ ] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
+- [ ] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
+
 ## P0 • เริ่มต่อได้
 - [x] 0.1 ตรวจประวัติ เอกสาร โครงสร้าง baseline และ dirty files แยก branch
 - [x] 0.2 วาง checklist, checkpoint, AGENTS และตรวจ staged diff/commit
@@ -236,3 +250,7 @@
 - 02abddf · 4.11 · ผ่าน CI 52994098154 และขั้น native-windows ของ tag 52994098506 งาน publish อัตโนมัติถูกข้ามตามที่ตั้งไว้ · artifact 18342720525 SHA256 ของ ZIP ตรงกับ GitHub ยืนยัน PE AMD64 2.2.0 ไม่เซ็น ขนาด 19499520 SHA256 477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330 ตรวจ license และทดสอบแทนที่สำเนา EXE 2.1.0 จริงในโฟลเดอร์แยก โดยจำลองการดาวน์โหลดและเปิดแอปแล้ว · ต่อไป อัปโหลดเป็น draft ให้ครบ 6 รายการและเทียบ digest จาก GitHub ก่อนเผยแพร่
 - 02abddf · 4.11 · เผยแพร่ Release ปกติ https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0 จาก tag 02abddf แล้ว · GitHub ยืนยัน draft=false และ prerelease=false ตรวจ SHA256 ของไฟล์บน GitHub ทั้ง 6 รายการตรงกับไฟล์ที่ตรวจแล้วก่อนและหลังเผยแพร่ · ต่อไป ตรวจ /releases/latest กับตัวอัปเดต 2.1.0 และดาวน์โหลดทั้งสองชื่อโดยไม่ใช้ token
 - 02abddf · 4.4b · เผยแพร่ [v2.2.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0) ที่ 02abddf เป็น Latest เรียบร้อยแล้ว GitHub และ local เหลือสาขา main สาขาเดียว ไม่มีงานเผยแพร่ค้างสำหรับรุ่นนี้ · ตรวจไฟล์สาธารณะครบ 6 รายการและ SHA256 ตรงกัน สคริปต์จาก 2.1.0 ดาวน์โหลดจริงแล้วแทนที่สำเนา EXE 2.1.0 ในโฟลเดอร์ชั่วคราวสำเร็จ จำลองเฉพาะการเปิดใหม่ · ต่อไป สำหรับรุ่นถัดไป หากมีใบรับรองเจ้าของ ให้ทดสอบการเซ็นและติดตั้งตาม README ห้ามเผยแพร่รุ่นอื่นเอง
+- 804289b · A1 · เริ่มจาก 804289b ตามคำสั่งใหม่ ไม่แก้ทับ DisIsCraft.exe ที่มีอยู่ · ตรวจ AGENTS, git status, diff, README, WORK_PLAN และ PR เดิม main ตรงกับ GitHub Git สะอาดตอนแยกสาขา Ghast 0.9.4 มี feature v26_1 และ v26_3 แต่ไม่มี 1.20 หรือ 1.21 · ต่อไป ตรวจ schema ด้วย minecraft-data และรุ่นจาก Mojang ในไดเรกทอรี target
+- 804289b · A1 A2 · ตรวจ 26 รุ่นเต็มใน Mojang launcher manifest ได้กลุ่ม 763–779 รวม 17 กลุ่ม โปรโตคอลเดียวกันใช้รายการร่วมกัน · minecraft-data 3.120.0 มี schema 763–775 รายชื่อถึง 778 ไม่มี schema 776–779 ตรวจ 26.x ผ่านโค้ด Ghast ที่โปรเจกต์ใช้อยู่ ไม่เพิ่ม packet ID เอง · ต่อไป เปิด Ghast 775 และ 777 สร้างทะเบียนรุ่นกลางและทดสอบ desktop + profile และ TCP mock
+- 804289b · A1 A2 · core/src/version.rs รวม protocol, ชื่อย่อและเวอร์ชันที่ใช้ร่วมกัน 26.1, 26.1.1, 26.1.2 เปิด Ghast 775 และ 777 ใช้ทะเบียนเดียวใน desktop, profiles, หน้าอัปเดตและ Auto · cargo check --locked --manifest-path desktop/Cargo.toml ผ่าน · ต่อไป ทดสอบชื่อและ alias, การปฏิเสธ TCP, profiles, layout, npm แล้ว commit
+- 804289b · A3 · A1–A2 รวมการเลือกรุ่นใน core/src/version.rs ใช้กับ Auto, LAN, profiles, updater และการต่อใหม่ เพิ่ม 775, 777 ด้วย Ghast · Windows cargo check และ cargo test --locked core 4 desktop 72 ข้าม 5 npm.cmd run build ผ่าน รวม TCP handshake ปฏิเสธทุกกลุ่ม 26.x และทดสอบ profile round trip ยังไม่ใช่การเล่นบนเซิร์ฟเวอร์จริง · ต่อไป ตรวจ packet ID และรูปแบบต่างรุ่นของ 763–774 จาก minecraft-data แล้วต่อ transport เดิม

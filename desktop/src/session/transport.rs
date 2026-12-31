@@ -215,13 +215,18 @@ impl Session {
                     .await
                     {
                         Ok(s) => match s.protocol {
-                            Some(p @ (774 | 776 | 778 | 779)) => p as u16,
+                            Some(p)
+                                if u16::try_from(p)
+                                    .is_ok_and(|id| disiscraft::version::find(id).is_some()) =>
+                            {
+                                p as u16
+                            }
                             Some(p) => {
                                 return format!("Auto พบโปรโตคอล {p} ที่ยังไม่รองรับ กรุณาเลือกรุ่นด้วยตัวเอง")
                             }
-                            None => 779,
+                            None => disiscraft::version::PROTOCOL as u16,
                         },
-                        Err(_) => 779,
+                        Err(_) => disiscraft::version::PROTOCOL as u16,
                     };
                 }
                 let mut retried = false;
@@ -268,7 +273,9 @@ impl Session {
                         }
                     } else {
                         let protocol = match chosen {
+                            775 => GameVersion::V26_1,
                             776 => GameVersion::V26_2,
+                            777 => GameVersion::V26_3,
                             778 => GameVersion::V26_4,
                             779 => GameVersion::V26_4_1,
                             _ => return "รุ่นที่เลือกยังไม่รองรับ".into(),
@@ -287,7 +294,7 @@ impl Session {
                         return reason;
                     }
                     let Some(next) =
-                        crate::legacy::requested_protocol(&reason).filter(|p| *p != chosen)
+                        disiscraft::version::requested_protocol(&reason).filter(|p| *p != chosen)
                     else {
                         return reason;
                     };

@@ -63,7 +63,7 @@ pub fn decode(bytes: &[u8], secrets: bool) -> Result<Vec<Profile>, String> {
                 return Err(format!("โปรไฟล์ซ้ำในไฟล์: {address} / {player}"));
             }
             let version = v["version"].as_u64().ok_or_else(error)?;
-            if !matches!(version, 0 | 774 | 776 | 778 | 779) {
+            if !u16::try_from(version).is_ok_and(disiscraft::version::valid_selection) {
                 return Err(format!("โปรไฟล์ {} ใช้โปรโตคอลที่ยังไม่รองรับ", i + 1));
             }
             let read_bool = |key: &str| -> Result<bool, String> {

@@ -386,36 +386,12 @@ pub async fn run(
     }
 }
 
-pub fn label(version: u16) -> &'static str {
-    match version {
-        774 => "1.21.11",
-        776 => "26.2",
-        778 => "26.4",
-        779 => "26.4.1",
-        _ => "Auto",
-    }
-}
-pub fn requested_protocol(reason: &str) -> Option<u16> {
-    let lower = reason.to_lowercase();
-    if !(lower.contains("version") || lower.contains("เวอร์ช") || lower.contains("รุ่น"))
-    {
-        return None;
-    }
-    let mut versions = lower
-        .split(|c: char| !(c.is_ascii_digit() || c == '.'))
-        .filter_map(|word| {
-            [774, 776, 778, 779]
-                .into_iter()
-                .find(|&p| label(p) == word.trim_end_matches('.'))
-        });
-    let requested = versions.next()?;
-    versions.all(|p| p == requested).then_some(requested)
-}
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn exact_version_in_refusal() {
+        use disiscraft::version::requested_protocol;
         assert_eq!(requested_protocol("กรุณาใช้เวอร์ชั่นเกม 1.21.11"), Some(774));
         assert_eq!(
             requested_protocol("เข้า lobby ไม่ได้: เซิร์ฟนี้ใช้เวอร์ชัน 26.2"),

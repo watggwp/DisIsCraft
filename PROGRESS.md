@@ -1,11 +1,11 @@
 # CURRENT CHECKPOINT
 
-- Branch main · Git HEAD ตอนบันทึก 02abddf build: stage the 2.2.0 Windows artifact and test upgrades from 2.1.0
-- Phase 4.4b · เผยแพร่ [v2.2.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0) ที่ 02abddf เป็น Latest เรียบร้อยแล้ว GitHub และ local เหลือสาขา main สาขาเดียว ไม่มีงานเผยแพร่ค้างสำหรับรุ่นนี้
-- ผลตรวจ ตรวจไฟล์สาธารณะครบ 6 รายการและ SHA256 ตรงกัน สคริปต์จาก 2.1.0 ดาวน์โหลดจริงแล้วแทนที่สำเนา EXE 2.1.0 ในโฟลเดอร์ชั่วคราวสำเร็จ จำลองเฉพาะการเปิดใหม่
-- ถัดไป สำหรับรุ่นถัดไป หากมีใบรับรองเจ้าของ ให้ทดสอบการเซ็นและติดตั้งตาม README ห้ามเผยแพร่รุ่นอื่นเอง
-- หลัง tag มีการแก้เอกสาร README.md, WORK_PLAN.md และ PROGRESS.md เพื่อบันทึกผลจริงเท่านั้น ตรวจ commit เอกสารล่าสุดด้วย `git log -1 --oneline` และ `git status --short --branch`
-- ผู้ใช้อนุมัติเฉพาะ v2.2.0 เป็น Release ปกติแบบ EXE ยังไม่ได้เซ็น พร้อม SHA256 ให้อัปเดตจากรุ่นเก่าได้ คงการตรวจลายเซ็นของแอป 2.2.0 และไม่สร้างกุญแจเอง
+- Branch feature/phase-a · Git HEAD ตอนบันทึก 804289b docs: link the 2.2.0 executable and record the live upgrade check
+- Phase A3 · A1–A2 รวมการเลือกรุ่นใน core/src/version.rs ใช้กับ Auto, LAN, profiles, updater และการต่อใหม่ เพิ่ม 775, 777 ด้วย Ghast
+- ผลตรวจ Windows cargo check และ cargo test --locked core 4 desktop 72 ข้าม 5 npm.cmd run build ผ่าน รวม TCP handshake ปฏิเสธทุกกลุ่ม 26.x และทดสอบ profile round trip ยังไม่ใช่การเล่นบนเซิร์ฟเวอร์จริง
+- ถัดไป ตรวจ packet ID และรูปแบบต่างรุ่นของ 763–774 จาก minecraft-data แล้วต่อ transport เดิม
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, core/src/version.rs, desktop/Cargo.toml, desktop/src/legacy.rs, desktop/src/main.rs, desktop/src/profiles.rs, desktop/src/profiles/repository.rs, desktop/src/session.rs, desktop/src/session/tests.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs, desktop/src/updater/view.rs ตรวจ git log และ git status จริงเสมอ
+- ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->

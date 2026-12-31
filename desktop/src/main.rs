@@ -210,11 +210,17 @@ impl Dashboard {
 
                 ui.label(RichText::new("รุ่น Minecraft").size(13.5).color(pal.muted));
                 egui::ComboBox::from_id_salt("version-select")
-                    .selected_text(legacy::label(this.view.version))
+                    .selected_text(disiscraft::version::label(this.view.version))
                     .width(ui.available_width())
                     .show_ui(ui, |ui| {
-                        for id in [0, 774, 776, 778, 779] {
-                            ui.selectable_value(&mut this.view.version, id, legacy::label(id));
+                        for id in std::iter::once(0)
+                            .chain(disiscraft::version::SUPPORTED.iter().map(|v| v.protocol))
+                        {
+                            ui.selectable_value(
+                                &mut this.view.version,
+                                id,
+                                disiscraft::version::label(id),
+                            );
                         }
                     });
 

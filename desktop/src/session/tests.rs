@@ -236,7 +236,13 @@ fn chat_retention_is_opt_in_bounded_and_cleared() {
 
 #[test]
 fn offline_hello_uses_selected_version_and_reports_server_refusal() {
-    for (version, encoded) in [(779, 0x8b), (776, 0x88)] {
+    for (version, encoded) in [
+        (779, 0x8b),
+        (778, 0x8a),
+        (777, 0x89),
+        (776, 0x88),
+        (775, 0x87),
+    ] {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap().to_string();
         let server = std::thread::spawn(move || {

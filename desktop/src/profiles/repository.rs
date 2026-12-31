@@ -60,7 +60,7 @@ impl ProfileRepository {
                 .iter()
                 .find(|(a, p, _)| matches(a, p))
                 .map(|v| v.2)
-                .filter(|v| matches!(v, 0 | 774 | 776 | 778 | 779))
+                .filter(|v| disiscraft::version::valid_selection(*v))
                 .unwrap_or_default();
             let retention = chat.iter().rev().find(|(a, p, _, _)| matches(a, p));
             let retry = reconnect.iter().rev().find(|(a, p, _)| matches(a, p));
@@ -111,6 +111,26 @@ mod tests {
         );
         let s = &fleet.sessions[1];
         assert_eq!((s.version, s.reconnect), (774, false));
+    }
+
+    #[test]
+    fn every_supported_protocol_round_trips() {
+        for id in
+            std::iter::once(0).chain(disiscraft::version::SUPPORTED.iter().map(|v| v.protocol))
+        {
+            let mut raw = std::collections::HashMap::new();
+            ProfileRepository::save(
+                &[Session::saved("test:25565".into(), "tester".into(), id)],
+                0,
+                0,
+                false,
+                |key, value| {
+                    raw.insert(key.to_owned(), value);
+                },
+            );
+            let fleet = ProfileRepository::load(|k| raw.get(k).cloned()).unwrap();
+            assert_eq!(fleet.sessions[0].version, id);
+        }
     }
 
     #[test]

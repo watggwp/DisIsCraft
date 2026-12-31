@@ -248,8 +248,10 @@ impl Session {
                 Ok(SessionEvent::Switching(next)) => {
                     self.state = BotState::Connecting;
                     self.online_since = None;
-                    self.status =
-                        format!("เซิร์ฟเวอร์ขอ {} กำลังรอเชื่อมต่อใหม่…", crate::legacy::label(next));
+                    self.status = format!(
+                        "เซิร์ฟเวอร์ขอ {} กำลังรอเชื่อมต่อใหม่…",
+                        disiscraft::version::label(next)
+                    );
                 }
                 Ok(SessionEvent::Disconnected(reason)) => {
                     self.status = self.redaction.filter(&reason, &self.login_pass);

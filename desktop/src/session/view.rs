@@ -162,7 +162,7 @@ impl Session {
             ui.label(egui::RichText::new(&self.player).strong().size(17.0));
             theme::pill(
                 ui,
-                crate::legacy::label(*self.selected.borrow()),
+                disiscraft::version::label(*self.selected.borrow()),
                 p.violet,
                 p.surface_alt,
                 Some(p.border),
@@ -598,7 +598,7 @@ impl Session {
             pt.text(
                 cell.left_bottom(),
                 Align2::LEFT_BOTTOM,
-                format!("Java  {}", crate::legacy::label(version)),
+                format!("Java  {}", disiscraft::version::label(version)),
                 FontId::proportional(12.),
                 p.muted,
             );
