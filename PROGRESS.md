@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `195b49d docs: establish resumable Windows checkpoints and protect local edits` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 0 · ฐาน LAN หลายแท็บ
-- งานและเหตุผล ตามคำสั่ง push ใช้ชุด LAN ล่าสุดจากเครื่องซึ่งใหม่กว่า origin/main แยก commit ก่อนแก้ พบทั้ง 13 ไฟล์ตรงต้นฉบับ
-- ทดสอบ Windows x64 cargo test --locked --manifest-path core/Cargo.toml 3/3, desktop/Cargo.toml 48 ผ่าน ข้าม 3 (mock TCP, egui), cargo check --locked --manifest-path desktop/Cargo.toml และ npm.cmd run build ผ่าน ไม่ได้ตรวจ GUI จริง
-- ถัดไป push branch แล้วทดสอบการรั่วของ auth
-- ข้อจำกัด ชุด LAN เดิม 13 ไฟล์เป็นฐานตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M .gitignore, M README.md, M desktop/src/mobile.html, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/operations.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/session.rs
+- Branch `improvement/v2.2` · Git HEAD `57d8b90 feat: checkpoint existing multi-tab LAN dashboard before hardening` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.1 · แยกข้อมูลล็อกอิน
+- งานและเหตุผล session/auth.rs, session.rs และ selection_ui.rs แยก send_auth กรอง echo/status ก่อนเข้า history และซ่อนช่องรหัสของเครื่องหลักจากเว็บ
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 49 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน regression auth_manual ก่อนแก้ล้มเหลว หลังแก้ผ่าน
+- ถัดไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต
+- ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/selection_ui.rs, M desktop/src/session.rs, ?? desktop/src/session/
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

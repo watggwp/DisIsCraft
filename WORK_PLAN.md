@@ -12,8 +12,8 @@
 - [x] 0.3 เก็บ baseline Windows ของ working tree แยกจากรายงาน Debian
 
 ## P1 • ความปลอดภัยและบั๊ก
-- [~] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
-- [ ] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
+- [x] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
+- [~] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
 - [ ] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [ ] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
 - [ ] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
@@ -48,3 +48,6 @@
 - `509c3d1` Phase 0 · checkpoint พร้อมใช้ — เพิ่ม AGENTS, WORK_PLAN และ CURRENT CHECKPOINT ก่อนประวัติเดิม · git diff --cached --check ผ่าน PROGRESS เพิ่มด้านบน 13 บรรทัด ไม่มี diff เดิมท้ายไฟล์ · ต่อไป เก็บ baseline Windows จาก working tree
 - `195b49d` Phase 0 · เริ่ม baseline Windows — ตรวจ HEAD หลัง commit และเริ่มชุดทดสอบก่อนแก้โค้ด · รอ cargo test, cargo check และ npm.cmd run build · ต่อไป ตรวจผล baseline ก่อน 1.1
 - `195b49d` Phase 0 · ฐาน LAN หลายแท็บ — ตามคำสั่ง push ใช้ชุด LAN ล่าสุดจากเครื่องซึ่งใหม่กว่า origin/main แยก commit ก่อนแก้ พบทั้ง 13 ไฟล์ตรงต้นฉบับ · Windows x64 cargo test --locked --manifest-path core/Cargo.toml 3/3, desktop/Cargo.toml 48 ผ่าน ข้าม 3 (mock TCP, egui), cargo check --locked --manifest-path desktop/Cargo.toml และ npm.cmd run build ผ่าน ไม่ได้ตรวจ GUI จริง · ต่อไป push branch แล้วทดสอบการรั่วของ auth
+- `57d8b90` Phase 1.1 · ทดสอบก่อนแก้ — push 57d8b90 และตรวจ ls-remote ตรงกัน เพิ่ม regression session::tests สำหรับ manual และ auto-login · baseline ผ่าน รอทดสอบซ้ำกรณีรั่ว · ต่อไป แยก auth และกรองข้อความขาเข้า
+- `57d8b90` Phase 1.1 · ยืนยันบั๊ก — session::tests::auth_manual_and_auto_never_enter_history_or_diagnostics · ก่อนแก้ cargo test --locked --manifest-path desktop/Cargo.toml auth_manual ล้มเหลว พบข้อมูลจำลองใน history · ต่อไป แก้เส้นทาง auth ทั้ง manual และ auto แล้วรันชุดเต็ม
+- `57d8b90` Phase 1.1 · แยกข้อมูลล็อกอิน — session/auth.rs, session.rs และ selection_ui.rs แยก send_auth กรอง echo/status ก่อนเข้า history และซ่อนช่องรหัสของเครื่องหลักจากเว็บ · Windows cargo test --locked core 3/3, desktop 49 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน regression auth_manual ก่อนแก้ล้มเหลว หลังแก้ผ่าน · ต่อไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต

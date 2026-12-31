@@ -1,3 +1,4 @@
+pub(crate) mod auth;
 use crate::inventory_ui::{BagSnapshot, SlotItem};
 use eframe::egui;
 use ghast_client::{Account, Behavior, Client, GameVersion, SessionEnd, TickContext};
@@ -214,6 +215,7 @@ pub struct Session {
     capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub chat_limit: usize,
 
+    redaction: auth::Redaction,
     login_pass: String,
     auto_login: bool,
     sent_auto_login: bool,
@@ -271,25 +273,11 @@ impl Session {
             self.chat_log.pop_front();
         }
     }
-    pub fn send_chat(&mut self, text: &str) -> Result<(), String> {
-        if self.metric() != 1 {
-            return Err("รอบอทเข้าเกมก่อนส่งข้อความ".into());
-        }
-        let clean: String = text.trim().chars().take(256).collect();
-        if clean.is_empty() {
-            return Err("กรอกข้อความหรือคำสั่งก่อนส่ง".into());
-        }
-        self.chat_tx
-            .send(clean.clone())
-            .map_err(|_| "ส่งคำสั่งแชตไม่สำเร็จ (เซสชันปิดแล้ว)".to_string())?;
-        self.push_chat_line(format!("[คุณ] {clean}"));
-        Ok(())
-    }
-
     fn push_chat_line(&mut self, line: String) {
         if !self.keep_chat {
             return;
         }
+        let line = self.redaction.filter(&line, &self.login_pass);
         self.chat_log.push_back(line.chars().take(2048).collect());
         while self.chat_log.len() > self.chat_limit.clamp(1, 500) {
             self.chat_log.pop_front();
@@ -361,10 +349,12 @@ impl Session {
             let mut chat_draft = ui
                 .data(|data| data.get_temp::<String>(chat_id))
                 .unwrap_or_default();
+            let masked = auth::is_auth(&chat_draft);
             ui.horizontal_wrapped(|ui| {
                 let edit = ui.add_enabled(
                     online,
                     egui::TextEdit::singleline(&mut chat_draft)
+                        .password(masked)
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text(egui::RichText::new("พิมพ์ข้อความหรือคำสั่ง").color(p.muted))
                         .desired_width((ui.available_width() - 103.0).max(110.0)),
@@ -383,7 +373,7 @@ impl Session {
                 if (enter_pressed || send_clicked) && !chat_draft.trim().is_empty() {
                     let msg = std::mem::take(&mut chat_draft);
                     match self.send_chat(&msg) {
-                        Ok(()) => self.feedback = "ส่งข้อความ/คำสั่งแล้ว".into(),
+                        Ok(()) => self.feedback = "เข้าคิวส่งข้อความแล้ว".into(),
                         Err(e) => self.feedback = e,
                     }
                 }
@@ -391,7 +381,10 @@ impl Session {
 
             ui.add_space(4.0);
             ui.data_mut(|data| data.insert_temp(chat_id, chat_draft));
-            // Quick /login & /register bar
+            // The password field belongs to the desktop owner only.
+            if crate::mobile::remote(ui.ctx()) {
+                return;
+            }
             ui.horizontal_wrapped(|ui| {
                 ui.label(egui::RichText::new("รหัสล็อกอิน:").size(12.5).color(p.muted));
                 ui.add(
@@ -412,8 +405,8 @@ impl Session {
                     } else {
                         format!("/login {raw}")
                     };
-                    match self.send_chat(&cmd) {
-                        Ok(()) => self.feedback = "ส่งคำสั่ง /login แล้ว".into(),
+                    match self.send_auth(&cmd) {
+                        Ok(()) => self.feedback = "เข้าคิว /login แล้ว".into(),
                         Err(e) => self.feedback = e,
                     }
                 }
@@ -426,8 +419,8 @@ impl Session {
                 {
                     let pass = self.login_pass.trim().to_string();
                     let cmd = format!("/register {pass} {pass}");
-                    match self.send_chat(&cmd) {
-                        Ok(()) => self.feedback = "ส่งคำสั่ง /register แล้ว".into(),
+                    match self.send_auth(&cmd) {
+                        Ok(()) => self.feedback = "เข้าคิว /register แล้ว".into(),
                         Err(e) => self.feedback = e,
                     }
                 }
@@ -731,9 +724,11 @@ impl Session {
                         let (mut draft, mut seconds) = ui
                             .data(|data| data.get_temp::<(String, u64)>(draft_id))
                             .unwrap_or_else(|| (String::new(), 60));
+                        let masked = auth::is_auth(&draft);
                         ui.horizontal_wrapped(|ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut draft)
+                                    .password(masked)
                                     .margin(egui::Margin::symmetric(10, 8))
                                     .hint_text(
                                         egui::RichText::new("เช่น /sell all หรือข้อความแชต")
@@ -748,7 +743,9 @@ impl Session {
                             );
                             if ui
                                 .add_enabled(
-                                    !draft.trim().is_empty() && draft.chars().count() <= 256,
+                                    !auth::is_auth(&draft)
+                                        && !draft.trim().is_empty()
+                                        && draft.chars().count() <= 256,
                                     egui::Button::new(
                                         egui::RichText::new("เริ่มส่งตามรอบ")
                                             .color(p.accent_ink)
@@ -762,6 +759,12 @@ impl Session {
                             }
                         });
                         ui.data_mut(|data| data.insert_temp(draft_id, (draft, seconds)));
+                        if ui
+                            .data(|data| data.get_temp::<(String, u64)>(draft_id))
+                            .is_some_and(|(v, _)| auth::is_auth(&v))
+                        {
+                            ui.label("ใช้ช่องล็อกอินที่เครื่องหลักเพื่อส่งคำสั่งนี้ครั้งเดียว");
+                        }
                         let active = s.command.borrow().clone();
                         if let Some((cmd, sec)) = active {
                             ui.add_space(4.0);
@@ -831,6 +834,7 @@ impl Session {
             keep_chat: false,
             chat_limit: 120,
 
+            redaction: Default::default(),
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
@@ -1038,6 +1042,7 @@ impl Session {
             keep_chat: false,
             chat_limit: 120,
 
+            redaction: Default::default(),
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
@@ -1080,7 +1085,14 @@ impl Session {
                     {
                         self.online_since = Some(std::time::Instant::now());
                     }
-                    self.status = message;
+                    self.status = if message == "เข้าเกมแล้ว"
+                        || message == "หยุดแล้ว"
+                        || message == crate::pacing::NOTICE
+                    {
+                        message
+                    } else {
+                        self.redaction.filter(&message, &self.login_pass)
+                    };
                 }
                 Err(mpsc::TryRecvError::Empty) => break false,
                 Err(mpsc::TryRecvError::Disconnected) => break true,
@@ -1101,22 +1113,15 @@ impl Session {
                     } else {
                         format!("/login {raw}")
                     };
-                    let _ = self.send_chat(&cmd);
-                    self.sent_auto_login = true;
+                    match self.send_auth(&cmd) {
+                        Ok(()) => self.sent_auto_login = true,
+                        Err(message) => self.feedback = message,
+                    }
                 }
             }
         }
         if finished && !self.ended {
-            let mut reason = self.status.clone();
-            let secret = self.login_pass.trim();
-            if !secret.is_empty() {
-                reason = reason.replace(secret, "[ซ่อนข้อมูลเข้าระบบ]");
-                if secret.starts_with('/') {
-                    if let Some(password) = secret.split_whitespace().nth(1) {
-                        reason = reason.replace(password, "[ซ่อนรหัสผ่าน]");
-                    }
-                }
-            }
+            let reason = self.redaction.filter(&self.status, &self.login_pass);
             let diagnosis = crate::diagnostics::diagnose(&reason);
             self.status = format!("{} · {}", diagnosis.label, diagnosis.detail);
             let can_retry = diagnosis.retry;
@@ -1473,6 +1478,45 @@ mod tests {
             .detail
             .contains("supersecret"));
     }
+    #[test]
+    fn auth_manual_and_auto_never_enter_history_or_diagnostics() {
+        let runtime = Runtime::new().unwrap();
+        let ctx = egui::Context::default();
+        let mut s = Session::saved("localhost:25565".into(), "Bot".into(), 779);
+        s.sample_online();
+        s.keep_chat = true;
+        let (tx, mut wire) = tokio::sync::mpsc::unbounded_channel();
+        s.chat_tx = tx;
+        let (events, rx) = mpsc::channel();
+        s.events = rx;
+        for cmd in [
+            "/LOGIN hidden-one",
+            "/register hidden-two hidden-two",
+            "/authme:login hidden-three",
+        ] {
+            s.send_chat(cmd).unwrap();
+            assert_eq!(wire.try_recv().unwrap(), cmd);
+        }
+        s.set_auto_login("hidden-four".into());
+        s.refresh(&runtime, &ctx);
+        s.refresh(&runtime, &ctx);
+        assert_eq!(wire.try_recv().unwrap(), "/login hidden-four");
+        assert!(wire.try_recv().is_err());
+        s.send_chat("ordinary").unwrap();
+        s.push_chat_line("[server] /register hidden-five hidden-five".into());
+        s.push_chat_line("echo: hidden-one hidden-two hidden-four".into());
+        assert!(s.chat_log.iter().any(|line| line.contains("ordinary")));
+        assert!(s.chat_log.iter().all(|line| !line.contains("hidden-")));
+        events
+            .send("Incorrect password: hidden-one hidden-four".into())
+            .unwrap();
+        s.refresh(&runtime, &ctx);
+        assert!(!s.status().contains("hidden-"));
+        drop(events);
+        s.refresh(&runtime, &ctx);
+        assert!(!s.last_disconnect.unwrap().detail.contains("hidden-"));
+    }
+
     #[test]
     fn chat_retention_is_opt_in_bounded_and_cleared() {
         let mut s = Session::saved("test:25565".into(), "Bot".into(), 779);

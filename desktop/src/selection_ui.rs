@@ -176,8 +176,10 @@ impl Dashboard {
                 ui.separator();
                 theme::section(ui, NavIcon::Manual, "ควบคุมกลุ่ม", pal);
                 ui.horizontal_wrapped(|ui| {
+                    let masked = crate::session::auth::is_auth(&self.view.broadcast_chat);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.view.broadcast_chat)
+                            .password(masked)
                             .margin(egui::Margin::symmetric(10, 8))
                             .hint_text(RichText::new("ข้อความถึงกลุ่มที่เลือก").color(pal.muted))
                             .desired_width((ui.available_width() - 136.).max(120.)),
@@ -194,7 +196,7 @@ impl Dashboard {
                             .iter()
                             .filter(|&&i| self.sessions[i].send_chat(&msg).is_ok())
                             .count();
-                        self.notify(format!("ส่งข้อความสำเร็จ {sent}/{} ตัว", targets.len()));
+                        self.notify(format!("เข้าคิวส่งข้อความ {sent}/{} ตัว", targets.len()));
                     }
                 });
                 ui.add_enabled_ui(online > 0, |ui| {
