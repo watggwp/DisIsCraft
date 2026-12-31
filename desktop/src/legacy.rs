@@ -44,6 +44,14 @@ fn read_string(input: &mut &[u8]) -> io::Result<String> {
 struct Wire {
     socket: TcpStream,
     threshold: Option<usize>,
+    incoming: PartialFrame,
+}
+
+#[derive(Default)]
+struct PartialFrame {
+    header: Vec<u8>,
+    body: Vec<u8>,
+    filled: usize,
 }
 impl Wire {
     async fn send(&mut self, id: u8, body: &[u8]) -> io::Result<()> {
@@ -69,23 +77,32 @@ impl Wire {
         self.socket.write_all(&length).await
     }
     async fn recv(&mut self) -> io::Result<Vec<u8>> {
-        let mut header = Vec::new();
-        loop {
-            let b = self.socket.read_u8().await?;
-            header.push(b);
-            if b < 128 {
-                break;
-            }
-            if header.len() == 5 {
+        // select! drops this future whenever outgoing chat wins. Each read commits
+        // its progress to the connection before the next suspension point.
+        let frame = &mut self.incoming;
+        while frame.body.is_empty() {
+            let byte = self.socket.read_u8().await?;
+            frame.header.push(byte);
+            if byte < 128 {
+                let n = take(&mut frame.header.as_slice())? as usize;
+                if n == 0 || n > LIMIT {
+                    return Err(invalid());
+                }
+                frame.body.resize(n, 0);
+                frame.header.clear();
+            } else if frame.header.len() == 5 {
                 return Err(invalid());
             }
         }
-        let n = take(&mut header.as_slice())? as usize;
-        if n == 0 || n > LIMIT {
-            return Err(invalid());
+        while frame.filled < frame.body.len() {
+            let count = self.socket.read(&mut frame.body[frame.filled..]).await?;
+            if count == 0 {
+                return Err(io::ErrorKind::UnexpectedEof.into());
+            }
+            frame.filled += count;
         }
-        let mut buf = vec![0; n];
-        self.socket.read_exact(&mut buf).await?;
+        frame.filled = 0;
+        let buf = std::mem::take(&mut frame.body);
         if let Some(t) = self.threshold {
             let mut bytes = buf.as_slice();
             let size = take(&mut bytes)? as usize;
@@ -152,7 +169,8 @@ fn read_nbt_payload(tag: u8, input: &mut &[u8], out: &mut String, depth: usize) 
         }
         9 => {
             let elem_tag = *input.first()?;
-            let count = usize::try_from(i32::from_be_bytes(input.get(1..5)?.try_into().ok()?)).ok()?;
+            let count =
+                usize::try_from(i32::from_be_bytes(input.get(1..5)?.try_into().ok()?)).ok()?;
             *input = input.get(5..)?;
             for _ in 0..count.min(256) {
                 read_nbt_payload(elem_tag, input, out, depth + 1)?;
@@ -254,6 +272,7 @@ pub async fn run(
     let mut wire = Wire {
         socket,
         threshold: None,
+        incoming: Default::default(),
     };
     let mut body = Vec::new();
     var(774, &mut body);
@@ -270,16 +289,20 @@ pub async fn run(
     wire.send(0, &body).await?;
     let mut phase = Phase::Login;
     let mut loaded = false;
+    let timeout = std::time::Duration::from_secs(45);
+    let mut deadline = tokio::time::Instant::now() + timeout;
+    let mut outgoing = true;
     loop {
         let frame = tokio::select! {
-            res = tokio::time::timeout(std::time::Duration::from_secs(45), wire.recv()) => res??,
-            msg = chat_rx.recv(), if matches!(phase, Phase::Play) => {
+            res = tokio::time::timeout_at(deadline, wire.recv()) => res??,
+            msg = chat_rx.recv(), if outgoing && matches!(phase, Phase::Play) => {
                 if let Some(text) = msg {
-                    send_chat_or_command(&mut wire, &text).await?;
-                }
+                    tokio::time::timeout_at(deadline, send_chat_or_command(&mut wire, &text)).await??;
+                } else { outgoing = false; }
                 continue;
             }
         };
+        deadline = tokio::time::Instant::now() + timeout;
         let mut b = frame.as_slice();
         let id = take(&mut b)?;
         match (&phase, id) {
@@ -398,6 +421,66 @@ mod tests {
         assert_eq!(requested_protocol("Disconnected"), None);
     }
 
+    async fn tcp_pair() -> (Wire, Wire) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let socket = TcpStream::connect(listener.local_addr().unwrap())
+            .await
+            .unwrap();
+        let peer = listener.accept().await.unwrap().0;
+        let wrap = |socket| Wire {
+            socket,
+            threshold: None,
+            incoming: Default::default(),
+        };
+        (wrap(socket), wrap(peer))
+    }
+
+    #[tokio::test]
+    async fn outgoing_chat_does_not_discard_partial_header_or_body() {
+        let (mut client, mut server) = tcp_pair().await;
+        // 130 bytes, split between the VarInt bytes and again inside the body.
+        for (chunk, header, filled) in [(&[0x82][..], 1, 0), (&[1, 7, 7][..], 0, 2)] {
+            server.socket.write_all(chunk).await.unwrap();
+            tokio::time::timeout(std::time::Duration::from_secs(2), async {
+                loop {
+                    tokio::select! {
+                        biased;
+                        result = client.recv() => panic!("incomplete frame: {result:?}"),
+                        _ = tokio::task::yield_now() => {}
+                    }
+                    if client.incoming.header.len() == header && client.incoming.filled == filled {
+                        break;
+                    }
+                }
+            })
+            .await
+            .unwrap();
+            send_chat_or_command(&mut client, "/help").await.unwrap();
+            assert!(server.recv().await.unwrap().ends_with(b"help"));
+        }
+        server.socket.write_all(&[7; 128]).await.unwrap();
+        server.socket.write_all(&[1, 9]).await.unwrap();
+        assert_eq!(client.recv().await.unwrap(), vec![7; 130]);
+        assert_eq!(client.recv().await.unwrap(), [9]);
+    }
+
+    #[tokio::test]
+    async fn rejects_oversized_and_truncated_frames() {
+        let mut large = vec![];
+        var(LIMIT as u32 + 1, &mut large);
+        for (data, kind) in [
+            (large, io::ErrorKind::InvalidData),
+            (vec![0x80; 5], io::ErrorKind::InvalidData),
+            (vec![0], io::ErrorKind::InvalidData),
+            (vec![3, 1], io::ErrorKind::UnexpectedEof),
+        ] {
+            let (mut client, mut server) = tcp_pair().await;
+            server.socket.write_all(&data).await.unwrap();
+            server.socket.shutdown().await.unwrap();
+            assert_eq!(client.recv().await.unwrap_err().kind(), kind);
+        }
+    }
+
     #[tokio::test]
     async fn offline_774_compressed_login_configuration_and_play() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -407,6 +490,7 @@ mod tests {
             let mut wire = Wire {
                 socket,
                 threshold: None,
+                incoming: Default::default(),
             };
             let handshake = wire.recv().await.unwrap();
             let mut h = handshake.as_slice();
@@ -488,7 +572,7 @@ mod tests {
                     let (socket, _) = tokio::time::timeout(
                         std::time::Duration::from_secs(8), listener.accept()
                     ).await.unwrap().unwrap();
-                    let mut wire = Wire { socket, threshold: None };
+                    let mut wire = Wire { socket, threshold: None, incoming: Default::default() };
                     let handshake = wire.recv().await.unwrap();
                     let mut data = handshake.as_slice();
                     assert_eq!(take(&mut data).unwrap(), 0);

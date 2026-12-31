@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `57d8b90 feat: checkpoint existing multi-tab LAN dashboard before hardening` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.1 · แยกข้อมูลล็อกอิน
-- งานและเหตุผล session/auth.rs, session.rs และ selection_ui.rs แยก send_auth กรอง echo/status ก่อนเข้า history และซ่อนช่องรหัสของเครื่องหลักจากเว็บ
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 49 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน regression auth_manual ก่อนแก้ล้มเหลว หลังแก้ผ่าน
-- ถัดไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต
+- Branch `improvement/v2.2` · Git HEAD `81b74ef fix: redact manual and automatic login credentials` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.2 · อ่านเฟรม 774 ต่อได้
+- งานและเหตุผล legacy.rs Wire::recv ใช้ PartialFrame และ timeout_at ไม่รีเซ็ตตามแชต ไม่แก้ packet ID
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 51 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน TCP loopback แบ่ง header/body และ EOF/oversize ผ่าน
+- ถัดไป แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/selection_ui.rs, M desktop/src/session.rs, ?? desktop/src/session/
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/src/legacy.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

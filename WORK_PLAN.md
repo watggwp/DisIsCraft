@@ -13,8 +13,8 @@
 
 ## P1 • ความปลอดภัยและบั๊ก
 - [x] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
-- [~] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
-- [ ] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
+- [x] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
+- [~] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [ ] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
 - [ ] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
 - [ ] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
@@ -51,3 +51,6 @@
 - `57d8b90` Phase 1.1 · ทดสอบก่อนแก้ — push 57d8b90 และตรวจ ls-remote ตรงกัน เพิ่ม regression session::tests สำหรับ manual และ auto-login · baseline ผ่าน รอทดสอบซ้ำกรณีรั่ว · ต่อไป แยก auth และกรองข้อความขาเข้า
 - `57d8b90` Phase 1.1 · ยืนยันบั๊ก — session::tests::auth_manual_and_auto_never_enter_history_or_diagnostics · ก่อนแก้ cargo test --locked --manifest-path desktop/Cargo.toml auth_manual ล้มเหลว พบข้อมูลจำลองใน history · ต่อไป แก้เส้นทาง auth ทั้ง manual และ auto แล้วรันชุดเต็ม
 - `57d8b90` Phase 1.1 · แยกข้อมูลล็อกอิน — session/auth.rs, session.rs และ selection_ui.rs แยก send_auth กรอง echo/status ก่อนเข้า history และซ่อนช่องรหัสของเครื่องหลักจากเว็บ · Windows cargo test --locked core 3/3, desktop 49 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน regression auth_manual ก่อนแก้ล้มเหลว หลังแก้ผ่าน · ต่อไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต
+- `81b74ef` Phase 1.2 · แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต — commit ก่อนหน้า แยกข้อมูลล็อกอิน ตรวจ git status หลัง commit · ชุดก่อนผ่าน 49 desktop ข้าม 3 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป แก้ legacy Wire::recv กรณีอ่านไม่ครบเมื่อส่งแชต
+- `81b74ef` Phase 1.2 · Wire::recv — legacy.rs เก็บ progress ใน PartialFrame และคง deadline ขณะส่ง ทดสอบ TCP แบ่ง header/body, EOF และความยาวเกิน · เริ่ม full regression บน Windows ไม่มีการเปลี่ยน packet ID · ต่อไป ตรวจผลก่อน commit แล้วแก้ reconnect
+- `81b74ef` Phase 1.2 · อ่านเฟรม 774 ต่อได้ — legacy.rs Wire::recv ใช้ PartialFrame และ timeout_at ไม่รีเซ็ตตามแชต ไม่แก้ packet ID · Windows cargo test --locked core 3/3, desktop 51 ผ่าน ข้าม 3 รวม mock และ npm.cmd run build ผ่าน TCP loopback แบ่ง header/body และ EOF/oversize ผ่าน · ต่อไป แยก reconnect preference จากคำสั่งหยุดและเริ่มใหม่
