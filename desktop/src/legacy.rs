@@ -259,6 +259,7 @@ pub async fn run(
     player: &str,
     mut chat_rx: tokio::sync::mpsc::Receiver<String>,
     mut joined: impl FnMut(),
+    mut dispatched: impl FnMut(),
     mut on_chat: impl FnMut(String),
 ) -> io::Result<()> {
     let (host, port) = address.rsplit_once(':').ok_or_else(invalid)?;
@@ -299,6 +300,7 @@ pub async fn run(
             msg = async { tokio::time::sleep_until(next_chat).await; chat_rx.recv().await }, if outgoing && matches!(phase, Phase::Play) => {
                 if let Some(text) = msg {
                     tokio::time::timeout_at(deadline, send_chat_or_command(&mut wire, &text)).await??;
+                    dispatched();
                     next_chat = tokio::time::Instant::now() + crate::session::queue::CHAT_GAP;
                 } else { outgoing = false; }
                 continue;
@@ -537,11 +539,13 @@ mod tests {
         let (chat_tx, chat_rx) = tokio::sync::mpsc::channel(16);
         let mut joined = false;
         let mut seen_chat = Vec::new();
+        let mut dispatched = 0;
         let _ = run(
             &address,
             "Bot",
             chat_rx,
             || joined = true,
+            || dispatched += 1,
             |line| {
                 seen_chat.push(line);
                 let _ = chat_tx.try_send("/login pass".into());
@@ -551,6 +555,7 @@ mod tests {
         .await;
         server.await.unwrap();
         assert!(joined);
+        assert_eq!(dispatched, 2);
         assert_eq!(seen_chat, vec!["Please /login pass"]);
     }
     #[test]

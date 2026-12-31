@@ -50,6 +50,9 @@ impl Driver {
 
     pub fn tick(&mut self, ctx: &mut TickContext<'_>, pacer: &mut ChatPacer) {
         let changed = self.screen.observe(ctx, false);
+        if let Some(result) = ctx.events().inventory.clicks.last() {
+            self.screen.notify(click_feedback(result.outcome));
+        }
         self.report.update(ctx.tick(), changed, &mut self.screen);
         // A producer refilling the channel cannot monopolize a game tick.
         for _ in 0..INPUT_CAPACITY {
@@ -114,6 +117,7 @@ impl Driver {
             return;
         };
         if screen.is_some_and(|generation| generation != self.screen.generation) {
+            self.screen.notify("เมนูเปลี่ยนแล้ว เลือกช่องใหม่อีกครั้ง");
             self.retry_wait = 0;
             return;
         }
@@ -225,6 +229,7 @@ impl Driver {
     fn execute_click(&mut self, ctx: &mut TickContext<'_>, screen: Option<u64>, click: Click) {
         let (slot, _, _) = click.wire();
         if slot >= 0 && (slot as usize) >= ctx.inventory().slot_count() {
+            self.screen.notify("ไม่พบช่องเดิม เปิดกระเป๋าแล้วเลือกใหม่");
             self.retry_wait = 0;
             return;
         }
@@ -235,6 +240,7 @@ impl Driver {
                 return;
             }
             self.retry_wait = 0;
+            self.screen.notify("เปิดกระเป๋าไม่ได้ รอให้บอทพร้อมแล้วลองใหม่");
             return;
         }
         match ctx.can_click() {
@@ -242,8 +248,8 @@ impl Driver {
                 self.retry_wait = 0;
                 if ctx.click(click).is_err() {
                     self.screen.notify("เลือกช่องนี้ไม่ได้ · ลองอีกครั้ง");
-                } else if self.screen.window.is_some() {
-                    self.screen.notify("ส่งคลิกในเมนูแล้ว");
+                } else {
+                    self.screen.notify("ส่งคลิกแล้ว · รอซิงค์กระเป๋า");
                 }
             }
             Err(
@@ -261,6 +267,26 @@ impl Driver {
             }
         }
     }
+}
+
+fn click_feedback(outcome: ghast_inventory::ClickOutcome) -> &'static str {
+    use ghast_inventory::ClickOutcome;
+    // Modern protocols settle predictions after quiet ticks. No explicit server ACK.
+    match outcome {
+        ClickOutcome::Accepted => "ซิงค์กระเป๋าแล้ว · ไม่พบการแก้ไขจากเซิร์ฟเวอร์",
+        ClickOutcome::Rejected => "เซิร์ฟเวอร์แก้ไขรายการ ตรวจช่องล่าสุดก่อนย้ายอีกครั้ง",
+        ClickOutcome::TimedOut => "หมดเวลารอผล เปิดกระเป๋าใหม่เพื่อตรวจสอบ",
+        _ => "ไม่ทราบผล ตรวจช่องล่าสุดก่อนทำต่อ",
+    }
+}
+
+#[test]
+fn inventory_feedback_distinguishes_settled_correction_and_timeout() {
+    use ghast_inventory::ClickOutcome::*;
+    assert!(click_feedback(Accepted).contains("ไม่พบการแก้ไข"));
+    assert!(!click_feedback(Accepted).contains("ยืนยัน"));
+    assert!(click_feedback(Rejected).contains("ตรวจช่อง"));
+    assert!(click_feedback(TimedOut).contains("หมดเวลา"));
 }
 
 pub fn parse(text: &str) -> Result<Vec<Action>, String> {

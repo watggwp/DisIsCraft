@@ -35,8 +35,8 @@
 - [x] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
 - [x] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
 - [x] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
-- [~] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
-- [ ] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
+- [x] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
+- [~] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
 - [ ] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
 
 ## P4 • หลักฐานก่อนแจก
@@ -131,3 +131,8 @@
 - 15c36e8 · 3.3 · commit ก่อนหน้าผ่านการตรวจ · build.rs ตรวจ SHA256 และฝัง Noto Sans Thai พร้อม OFL ใช้ใน main และ mobile.css เพิ่มวิธี offline build ใน README · Windows desktop 69 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบ hash ผิดและ offline สำเร็จ layout 4 สเกล Playwright โหลด OFL และฟอนต์ผ่าน 4 จอ และ 2 clients ส่งพร้อมกันผ่าน 2 รอบหลังรอเฟรมถัดไป · ต่อไป เพิ่ม multi-select และข้อมูลบอทใน Fleet
 - 15c36e8 · 3.3 · fleet.rs และ session/view.rs เลือกตามคู่ server+ชื่อ ป้องกันคำสั่งกลุ่มกระทบแถวที่กรองออก เพิ่ม panel รายละเอียดและ uptime ต่อจอ · เริ่มทดสอบกดผ่าน egui และเทียบสอง View · ต่อไป ตรวจ desktop และ browser controls หลังกระชับแถว
 - 15c36e8 · 3.4 · 3.3 fleet.rs main.rs และ session/view.rs เลือกหลายบอทข้ามเซิร์ฟเวอร์ต่อจอ กรองสถานะและเซิร์ฟเวอร์ เปิดรายละเอียด HP อาหาร เวลาออนไลน์ และเหตุหลุด · Windows cargo test --locked core 3/3 desktop 70 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเลือก กลับจอ กรอง และ Playwright 4 ขนาดกับสองแท็บ ส่งแชตถึง mock บอทเดียวกัน · ต่อไป แยกสถานะ queued, dispatched และผลของการคลิกที่เกมรายงาน
+- 5b6f7bf · 3.4 · commit ก่อนหน้าผ่านการตรวจ · fleet.rs main.rs และ session/view.rs เลือกหลายบอทข้ามเซิร์ฟเวอร์ต่อจอ กรองสถานะและเซิร์ฟเวอร์ เปิดรายละเอียด HP อาหาร เวลาออนไลน์ และเหตุหลุด · Windows desktop 70 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบเลือก กลับจอ กรอง และ Playwright 4 ขนาดกับสองแท็บ ส่งแชตถึง mock บอทเดียวกัน · ต่อไป แยกสถานะ queued, dispatched และผลของการคลิกที่เกมรายงาน
+- 5b6f7bf · 3.4 · แสดงสถานะเข้าคิวแยกจาก outbound จริงและผลของ inventory ใน session, control, legacy และ inventory_ui หลีกเลี่ยงการนับ settle ของ modern เป็นการยืนยันโดย server · เริ่ม regression ผล click และนับ dispatch หลัง TCP write · ต่อไป ตรวจ feedback ของ Control และ Inventory ด้วยเทสต์
+- 5b6f7bf · 3.4 · ใช้ Outbound ตาม path ใน server_menu เดิม · compiler E0433 ที่ root ของ ghast_client ตรวจ enum ใน common.rs แล้ว · ต่อไป รันเทสต์ซ้ำ
+- 5b6f7bf · 3.4 · ให้แตะข้อความเพื่อเปิดรายละเอียด วางสถานะบรรทัดเดียวตามเดิมเพื่อไม่ให้ตำแหน่งช่องกระเป๋าเลื่อน · รอบก่อน desktop 70 ผ่าน 1 ล้ม picking_up_an_item พบ grid เลื่อน 140pt เมื่อถือของ · ต่อไป ทวน grid เดิมและผลจาก TCP mock
+- 5b6f7bf · 3.5 · 3.4 session และ legacy นับ outbound ไม่เก็บเนื้อหา control รับ ClickOutcome ใน inventory และป้องกันตำแหน่งช่องเลื่อนด้วย popup · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน TCP mock รับ login และ chat 2 รายการ ทวนตำแหน่ง grid และ Playwright 4 ขนาด 2 แท็บผ่าน · ต่อไป ตรวจ touch keyboard shift และ drag

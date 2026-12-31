@@ -174,6 +174,24 @@ impl Session {
         });
         ui.add_space(6.0);
         self.chat_panel(ui, p);
+        if self.dispatched > 0 {
+            theme::hint(
+                ui,
+                format!(
+                    "ส่งแชตและคำสั่งออก {} ครั้งในเซสชันนี้ · ตรวจผลจากข้อความเซิร์ฟเวอร์",
+                    self.dispatched
+                ),
+                p,
+            );
+        }
+        if !self.feedback.is_empty() {
+            let color = if self.feedback.starts_with("เข้าคิว") {
+                p.sky
+            } else {
+                p.gold
+            };
+            ui.add(egui::Label::new(egui::RichText::new(&self.feedback).color(color)).wrap());
+        }
 
         if *self.selected.borrow() == 774 {
             ui.add_space(6.0);
@@ -182,16 +200,20 @@ impl Session {
                     .size(12.0)
                     .color(p.muted),
             );
-            if !self.feedback.is_empty() {
-                ui.colored_label(p.mint, &self.feedback);
-            }
             return;
         }
         if self.metric() != 1 {
             ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("บอทยังไม่ได้เข้าสู่โลกในเกม รอสถานะ “เข้าเกมแล้ว” เพื่อใช้งานปุ่มควบคุม")
-                    .color(p.muted),
+            theme::hint(
+                ui,
+                match self.state {
+                    BotState::Connecting | BotState::Reconnecting => {
+                        "กำลังเชื่อมต่อ ปุ่มควบคุมจะพร้อมเมื่อบอทเข้าเกม"
+                    }
+                    BotState::Stopping => "กำลังหยุดบอท รอจนปิดการเชื่อมต่อก่อนเริ่มใหม่",
+                    _ => "บอทออฟไลน์ เปิดรายละเอียดในแดชบอร์ดเพื่อตรวจเหตุผล แล้วกดเริ่มบอท",
+                },
+                p,
             );
             return;
         }
@@ -356,19 +378,11 @@ impl Session {
         );
         ui.data_mut(|data| data.insert_temp(key, script));
         if let Some(msg) = input {
+            ui.ctx().request_repaint();
             self.feedback = match self.commands.action(msg) {
                 Ok(()) => "เข้าคิวคำสั่งแล้ว".into(),
                 Err(error) => error.into(),
             };
-        }
-        if !self.feedback.is_empty() {
-            let color = if self.feedback.starts_with("เข้าคิว") {
-                p.mint
-            } else {
-                p.gold
-            };
-            ui.add_space(4.0);
-            ui.colored_label(color, &self.feedback);
         }
     }
 

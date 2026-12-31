@@ -29,6 +29,7 @@ impl BotState {
 
 #[derive(Debug)]
 enum SessionEvent {
+    ChatDispatched,
     Joined,
     Switching(u16),
     Disconnected(String),
@@ -65,6 +66,7 @@ pub struct Session {
     login_pass: String,
     auto_login: bool,
     auto_login_due: bool,
+    dispatched: u64,
     feedback: String,
     combat: tokio::sync::watch::Sender<(bool, bool)>,
     bag: tokio::sync::watch::Receiver<BagSnapshot>,
@@ -178,6 +180,7 @@ impl Session {
             login_pass: String::new(),
             auto_login: false,
             auto_login_due: false,
+            dispatched: 0,
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
@@ -232,6 +235,9 @@ impl Session {
         let mut cancelled = false;
         let finished = loop {
             match self.events.try_recv() {
+                Ok(SessionEvent::ChatDispatched) => {
+                    self.dispatched = self.dispatched.saturating_add(1);
+                }
                 Ok(SessionEvent::Joined) if self.intent.is_none() => {
                     self.state = BotState::Playing;
                     self.auto_login_due = self.auto_login && !self.login_pass.trim().is_empty();

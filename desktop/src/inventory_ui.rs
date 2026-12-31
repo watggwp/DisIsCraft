@@ -278,8 +278,35 @@ fn hand_controls(
                     feedback.to_owned()
                 };
                 let color = if reason.is_some() { p.gold } else { p.muted };
-                ui.add(egui::Label::new(RichText::new(&text).size(12.0).color(color)).truncate())
-                    .on_hover_text(text);
+                // Keep slot hit targets fixed as the cursor stack and status change.
+                let details = ui.id().with("inventory-notice");
+                if ui
+                    .add(
+                        egui::Label::new(RichText::new(&text).size(12.0).color(color))
+                            .truncate()
+                            .sense(egui::Sense::click()),
+                    )
+                    .on_hover_text(&text)
+                    .clicked()
+                {
+                    ui.data_mut(|data| data.insert_temp(details, text));
+                }
+                let message = ui.data(|data| data.get_temp::<String>(details));
+                if let Some(message) = message {
+                    let mut open = true;
+                    egui::Window::new("สถานะกระเป๋า")
+                        .id(details.with("popup"))
+                        .open(&mut open)
+                        .default_width(245.)
+                        .collapsible(false)
+                        .resizable(false)
+                        .show(ui.ctx(), |ui| {
+                            ui.add(egui::Label::new(message).wrap());
+                        });
+                    if !open {
+                        ui.data_mut(|data| data.remove::<String>(details));
+                    }
+                }
             });
         });
 }

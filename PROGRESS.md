@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 15c36e8 style: embed verified Noto Sans Thai for desktop and LAN
-- Phase 3.4 · 3.3 fleet.rs main.rs และ session/view.rs เลือกหลายบอทข้ามเซิร์ฟเวอร์ต่อจอ กรองสถานะและเซิร์ฟเวอร์ เปิดรายละเอียด HP อาหาร เวลาออนไลน์ และเหตุหลุด
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 70 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเลือก กลับจอ กรอง และ Playwright 4 ขนาดกับสองแท็บ ส่งแชตถึง mock บอทเดียวกัน
-- ถัดไป แยกสถานะ queued, dispatched และผลของการคลิกที่เกมรายงาน
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/fleet.rs, desktop/src/layout_tests.rs, desktop/src/main.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 5b6f7bf feat: select fleet rows across servers and inspect bot details
+- Phase 3.5 · 3.4 session และ legacy นับ outbound ไม่เก็บเนื้อหา control รับ ClickOutcome ใน inventory และป้องกันตำแหน่งช่องเลื่อนด้วย popup
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน TCP mock รับ login และ chat 2 รายการ ทวนตำแหน่ง grid และ Playwright 4 ขนาด 2 แท็บผ่าน
+- ถัดไป ตรวจ touch keyboard shift และ drag
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/inventory_ui.rs, desktop/src/legacy.rs, desktop/src/session.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

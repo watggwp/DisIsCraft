@@ -38,6 +38,13 @@ impl Behavior for Reporter {
         self.report(SessionEvent::Joined);
     }
     fn after_tick(&mut self, view: &ghast_client::TickView<'_>) {
+        if view
+            .outbound()
+            .iter()
+            .any(|p| matches!(p, ghast_client::common::Outbound::Chat(_)))
+        {
+            self.report(SessionEvent::ChatDispatched);
+        }
         self.driver
             .report
             .after_tick(view.tick(), view.outbound(), &mut self.driver.screen);
@@ -231,6 +238,8 @@ impl Session {
                                 tokio::sync::mpsc::channel(1).1,
                             )
                         });
+                        let dispatch = events.clone();
+                        let written = wake.clone();
                         match crate::legacy::run(
                             &endpoint,
                             &name,
@@ -238,6 +247,10 @@ impl Session {
                             move || {
                                 let _ = events.send(SessionEvent::Joined);
                                 joined();
+                            },
+                            move || {
+                                let _ = dispatch.send(SessionEvent::ChatDispatched);
+                                written();
                             },
                             move |line| {
                                 if capture.load(std::sync::atomic::Ordering::Relaxed)
@@ -326,6 +339,7 @@ impl Session {
             login_pass: String::new(),
             auto_login: false,
             auto_login_due: false,
+            dispatched: 0,
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
