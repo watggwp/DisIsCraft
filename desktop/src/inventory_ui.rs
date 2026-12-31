@@ -43,11 +43,7 @@ fn render_slot(
     };
     let border = if is_drag_source {
         ctx.p.violet
-    } else if hovered && ctx.drag_origin.is_some() {
-        ctx.p.accent
-    } else if active_hotbar {
-        ctx.p.accent
-    } else if hovered {
+    } else if active_hotbar || hovered {
         ctx.p.accent
     } else {
         ctx.p.border
@@ -653,12 +649,20 @@ fn server_popup(
     true
 }
 
+pub struct InventoryView<'a> {
+    pub player_name: &'a str,
+    pub snap: &'a BagSnapshot,
+    pub readings: Option<(i32, i32, i32, i32, i32)>,
+}
+
 pub fn render_minecraft_inventory(
     ui: &mut egui::Ui,
     p: &Palette,
-    player_name: &str,
-    snap: &BagSnapshot,
-    readings: Option<(i32, i32, i32, i32, i32)>,
+    InventoryView {
+        player_name,
+        snap,
+        readings,
+    }: InventoryView<'_>,
     drag_origin: &mut Option<(i16, bool)>,
     input: &mpsc::SyncSender<Input>,
     feedback: &mut String,

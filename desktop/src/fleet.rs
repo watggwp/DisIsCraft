@@ -362,7 +362,7 @@ impl Dashboard {
                         let s = &mut self.engine.sessions[i];
                         ui.separator();
                         let result = ui
-                            .push_id(&s.player.clone(), |ui| {
+                            .push_id(s.player.clone(), |ui| {
                                 s.row(
                                     ui,
                                     self.runtime.handle(),

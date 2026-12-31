@@ -93,10 +93,11 @@ impl Behavior for Reporter {
             return;
         }
         if let Some((cmd, seconds)) = &*self.command.borrow() {
-            if ctx.tick() > 0 && ctx.tick() % (20 * seconds.max(&1)) == 0 {
-                if self.scheduled.try_send(cmd.clone()).is_err() {
-                    self.driver.screen.notify("คิวแชตเต็ม ข้ามคำสั่งรอบนี้");
-                }
+            if ctx.tick() > 0
+                && ctx.tick().is_multiple_of(20 * seconds.max(&1))
+                && self.scheduled.try_send(cmd.clone()).is_err()
+            {
+                self.driver.screen.notify("คิวแชตเต็ม ข้ามคำสั่งรอบนี้");
             }
         }
         let (attack, protect) = *self.combat.borrow();

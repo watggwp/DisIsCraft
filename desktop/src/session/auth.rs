@@ -5,7 +5,7 @@ pub(crate) fn is_auth(text: &str) -> bool {
     let Some(rest) = text.trim_start().strip_prefix('/') else {
         return false;
     };
-    let name = rest.trim_start().split_whitespace().next().unwrap_or("");
+    let name = rest.split_whitespace().next().unwrap_or("");
     matches!(
         name.rsplit(':')
             .next()

@@ -34,9 +34,11 @@ fn draw_bag(
                 render_minecraft_inventory(
                     ui,
                     &palette,
-                    "Craft_76a0a9d1",
-                    snap,
-                    Some((20, 20, 0, 0, 0)),
+                    InventoryView {
+                        player_name: "Craft_76a0a9d1",
+                        snap,
+                        readings: Some((20, 20, 0, 0, 0)),
+                    },
                     &mut None,
                     tx,
                     &mut String::new(),

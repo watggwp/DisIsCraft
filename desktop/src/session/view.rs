@@ -434,9 +434,11 @@ impl Session {
             crate::inventory_ui::render_minecraft_inventory(
                 ui,
                 p,
-                &format!("{}  ·  {}", self.player, self.address),
-                &snap,
-                readings,
+                crate::inventory_ui::InventoryView {
+                    player_name: &format!("{}  ·  {}", self.player, self.address),
+                    snap: &snap,
+                    readings,
+                },
                 &mut drag,
                 &self.commands.actions,
                 &mut self.inv_feedback,

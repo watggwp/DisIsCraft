@@ -38,7 +38,8 @@ enum Page {
     Version,
 }
 
-const SIDEBAR_SECTIONS: &[(&str, &[(Page, NavIcon, &str)])] = &[
+type NavigationItem = (Page, NavIcon, &'static str);
+const SIDEBAR_SECTIONS: &[(&str, &[NavigationItem])] = &[
     (
         "ภาพรวม",
         &[

@@ -40,8 +40,9 @@
 - [x] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
 
 ## P4 • หลักฐานก่อนแจก
-- [~] 4.1 ทดสอบ failure/limits/races, fmt, clippy, locked check/test/build, npm และ Windows x64 CI PR/main
-- [ ] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets เสนอ MIT/Apache-2.0 รอเจ้าของเลือก
+- [x] 4.1a ตรวจ warning, fmt, clippy, locked check/test/build, npm และ failure/limits/races
+- [~] 4.1b เพิ่ม Windows x64 CI PR/main
+- [ ] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets ใช้ LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ครอบคลุมเฉพาะส่วนของเจ้าของ
 - [ ] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [ ] 4.4 ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
@@ -146,3 +147,8 @@
 - 2d05657 · 3.6 · เพิ่ม desktop/tests/review.html เปิดไฟล์ภาพก่อนหลังที่อยู่ใน target โดยตรง ไม่คัดลอก binary ลง Git · กำลังเก็บภาพจาก review_windows.ps1 · ต่อไป ตรวจขนาด PNG เปิดเทียบตัวอย่างและทดสอบตัวเลือกหน้าในรายงาน
 - 2d05657 · 3.6 · Windows ตรวจขนาดจริง 450/600/1013/1800 px เทียบ 360/480/810/1440 pt · พบไฟล์ PNG กำลังถูกเขียนขณะตรวจ ทวนหลังบันทึกเสร็จ · ต่อไป รอ Playwright Pine และ Cloud ก่อนตรวจทุกคู่
 - 2d05657 · 4.1 · 3.6 review_windows.ps1 สร้างหลักฐานใน target/review-after และ review-cloud ใช้ review.html ดูคู่กับ review-before ไม่มีข้อมูลส่วนตัวหรือภาพใน Git · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวนเฉพาะงานภาพจากชุดก่อน หน้า Windows 7 หน้า Pine Cloud ผ่าน 56 ภาพระบบ 125% 4 ความกว้าง Browser สองธีม 4 สเกลและส่งแชตคู่ผ่าน รายงานโหลด 64 คู่ เปิดดูตัวอย่าง 360/480/810/1440 ก่อนแก้เว็บมีเฉพาะ Pine · ต่อไป ตรวจ fmt clippy และ locked build Windows x64 ร่วมกับ npm จากนั้น CI
+- 11e3287 · 4.1 · commit ก่อนหน้าผ่านการตรวจ · review_windows.ps1 สร้างหลักฐานใน target/review-after และ review-cloud ใช้ review.html ดูคู่กับ review-before ไม่มีข้อมูลส่วนตัวหรือภาพใน Git · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทวนเฉพาะงานภาพจากชุดก่อน หน้า Windows 7 หน้า Pine Cloud ผ่าน 56 ภาพระบบ 125% 4 ความกว้าง Browser สองธีม 4 สเกลและส่งแชตคู่ผ่าน รายงานโหลด 64 คู่ เปิดดูตัวอย่าง 360/480/810/1440 ก่อนแก้เว็บมีเฉพาะ Pine · ต่อไป ตรวจ fmt clippy และ locked build Windows x64 ร่วมกับ npm จากนั้น CI
+- 11e3287 · 4.1 · เก็บ baseline fmt clippy ใน desktop/target เริ่มเตรียม cargo-audit แบบติดตั้งเฉพาะใน target สำหรับ CI · Rust x86_64-pc-windows-msvc 1.101.0 ยังไม่มี cargo-audit · ต่อไป แก้ warning ที่เกิดจริงแล้วรัน CI ซ้ำ
+- 11e3287 · 4.1a · แก้ Clippy 8 จุดใน main inventory_ui fleet session รวมข้อมูล InventoryView เฉพาะ UI และแก้เงื่อนไขที่ซ้ำกัน เจ้าของเลือก license ไม่ใช้เชิงพาณิชย์ใน 4.2 · fmt core/desktop ผ่าน clippy เดิม core 0 desktop 8 warnings · ต่อไป ตรวจซ้ำ -D warnings build และ npm ci ใน temp
+- 11e3287 · 4.1a · ทวน npm ci ใน temp ไม่แตะ node_modules เดิม · npm ci 24 packages และ npm audit 0 รอบ temp ขาด assets/interface.css ทำให้ Vite build ไม่ผ่าน · ต่อไป คัดลอก assets ไปยัง temp นั้นและทวน build
+- 11e3287 · 4.1b · 4.1a จัด InventoryView และ type ข้อความ navigation ลดเงื่อนไขซ้ำใน transport, inventory และ auth แก้ warnings 8 จุด · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน core/desktop fmt clippy --all-targets -D warnings และ check --locked ผ่าน build desktop debug ผ่าน npm ci แยก temp พร้อม assets build ผ่าน audit npm 0 · ต่อไป เขียน CI Windows PR/main และทวนโครงสร้าง
