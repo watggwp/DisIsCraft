@@ -1,0 +1,30 @@
+* { box-sizing:border-box }
+:root { color-scheme:dark; font:15px/1.6 Tahoma,system-ui,sans-serif; color:#f0f6f5; background:#0e1819; --mint:#79e8ba; --edge:#314544 }
+body,h1 { margin:0 }
+[hidden] { display:none!important }
+main { display:grid; place-items:center; min-height:100dvh; padding:20px; background:radial-gradient(85% 68% at 50% 0%,#173c34,transparent) }
+section,dialog { background:#142224; border:1px solid var(--edge); border-radius:20px; padding:clamp(20px,5vw,32px); width:min(420px,100%); box-shadow:0 18px 60px #02090960 }
+.brand { display:flex; align-items:center; gap:12px; font-weight:bold; font-size:19px; margin-bottom:28px }
+.cube { width:30px; height:32px; background:conic-gradient(from 60deg,#269770 120deg,#41c38c 0 240deg,#92f9c3 0); clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%) }
+small { margin-left:auto; font: bold 12px monospace; padding:4px 9px; border-radius:6px; color:var(--mint); background:#21433d }
+h1 { font-size:24px }
+p { margin:8px 0 24px; color:#c2d2d4; white-space:pre-line }
+button,a { font:inherit; font-weight:bold; cursor:pointer; touch-action:manipulation; border:1px solid var(--edge); border-radius:9px; padding:7px 14px; background:#1d3032; color:inherit }
+button:hover,a:hover { border-color:var(--mint) }
+button[aria-pressed=true],#join,a { background:var(--mint); color:#102721; border-color:transparent }
+#join { padding:11px; width:100% }
+footer { margin-top:16px; font-size:13px; color:#9bb1b4; text-align:center }
+#app { position:fixed; inset:0; display:flex; flex-direction:column; overscroll-behavior:none; user-select:none }
+canvas { display:block; width:100%; min-height:0; flex:1 1 0; outline:none; touch-action:none }
+nav { display:flex; align-items:center; padding:4px 9px calc(4px + env(safe-area-inset-bottom)); gap:5px; font-size:12px; background:#101d1e; border-top:1px solid var(--edge) }
+nav button { font-weight:normal; padding:4px 9px; white-space:nowrap }
+#live { margin-right:auto; color:var(--mint); font:bold 12px monospace }
+#live::before { content:""; display:inline-block; width:7px; height:7px; background:var(--mint); border-radius:50%; margin-right:6px }
+.touch { display:none }
+@media (any-pointer:coarse) { .touch { display:block } nav button { min-height:34px } }
+@media (max-width:380px) { nav { gap:3px; padding-inline:4px } nav button { padding-inline:6px } }
+#input { position:fixed; bottom:1px; left:1px; width:1px; height:1px; opacity:0; font-size:16px; pointer-events:none }
+dialog { width:min(400px,92vw); color:inherit }
+dialog::backdrop { background:#020707aa }
+#copy { display:block; width:100%; margin-bottom:12px }
+a { display:inline-block; text-decoration:none; margin-right:6px }

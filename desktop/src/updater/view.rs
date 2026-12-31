@@ -204,7 +204,8 @@ impl Updater {
                 if theme::danger_button(ui, "ยืนยันปิดแอปและติดตั้ง", p).clicked()
                 {
                     match self.install() {
-                        Ok(()) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                        Ok(()) => crate::mobile::host(ui.ctx())
+                            .send_viewport_cmd(egui::ViewportCommand::Close),
                         Err(e) => self.error = Some(Failure::Install(e)),
                     }
                     self.confirm = false;
@@ -315,16 +316,7 @@ impl Updater {
 
     // A single cached app icon on a stack of isometric tiles, painted with egui.
     fn illustration(&mut self, ui: &Ui, area: Rect, p: &Palette, color: Color32) {
-        let logo = self.logo.get_or_insert_with(|| {
-            ui.ctx().load_texture(
-                "update-logo",
-                egui::ColorImage::from_rgba_unmultiplied(
-                    [256, 256],
-                    include_bytes!("../../../assets/icon-256.rgba"),
-                ),
-                egui::TextureOptions::LINEAR,
-            )
-        });
+        let logo = crate::app_logo(ui.ctx());
         let pt = ui.painter_at(area);
         let center = area.center();
         let unit = (area.width() / 250.0).min(area.height() / 154.0).min(1.4);

@@ -5,23 +5,25 @@ impl Dashboard {
         let servers: std::collections::BTreeSet<_> =
             self.sessions.iter().map(|s| s.address.clone()).collect();
         if self
+            .view
             .control_server
             .as_ref()
             .is_some_and(|a| !servers.contains(a))
         {
-            self.control_server = None;
+            self.view.control_server = None;
         }
-        if self.selected_bot.as_ref().is_some_and(|(a, p)| {
+        if self.view.selected_bot.as_ref().is_some_and(|(a, p)| {
             !self
                 .sessions
                 .iter()
                 .any(|s| &s.address == a && &s.player == p)
                 || self
+                    .view
                     .control_server
                     .as_ref()
                     .is_some_and(|server| server != a)
         }) {
-            self.selected_bot = None;
+            self.view.selected_bot = None;
         }
         theme::card(p).inner_margin(10).show(ui, |ui| {
             let width = ui.available_width();
@@ -38,21 +40,21 @@ impl Dashboard {
                 egui::ComboBox::from_id_salt("server-filter")
                     .width(field)
                     .truncate()
-                    .selected_text(self.control_server.as_deref().unwrap_or("ทุกเซิร์ฟเวอร์"))
+                    .selected_text(self.view.control_server.as_deref().unwrap_or("ทุกเซิร์ฟเวอร์"))
                     .show_ui(ui, |ui| {
                         ui.set_max_width(field);
                         if ui
-                            .selectable_value(&mut self.control_server, None, "ทุกเซิร์ฟเวอร์")
+                            .selectable_value(&mut self.view.control_server, None, "ทุกเซิร์ฟเวอร์")
                             .changed()
                         {
-                            self.selected_bot = None;
+                            self.view.selected_bot = None;
                         }
                         for a in servers {
                             if ui
-                                .selectable_value(&mut self.control_server, Some(a.clone()), a)
+                                .selectable_value(&mut self.view.control_server, Some(a.clone()), a)
                                 .changed()
                             {
-                                self.selected_bot = None;
+                                self.view.selected_bot = None;
                             }
                         }
                     });
@@ -64,7 +66,8 @@ impl Dashboard {
                     .width(field)
                     .truncate()
                     .selected_text(
-                        self.selected_bot
+                        self.view
+                            .selected_bot
                             .as_ref()
                             .map(|(_, p)| p.as_str())
                             .unwrap_or(if all {
@@ -77,28 +80,31 @@ impl Dashboard {
                         ui.set_max_width(field.max(205.));
                         if all {
                             ui.selectable_value(
-                                &mut self.selected_bot,
+                                &mut self.view.selected_bot,
                                 None,
                                 "ทั้งหมดในเซิร์ฟเวอร์ที่เลือก",
                             );
                         }
                         for s in self.sessions.iter().filter(|s| {
-                            self.control_server.as_ref().is_none_or(|a| a == &s.address)
+                            self.view
+                                .control_server
+                                .as_ref()
+                                .is_none_or(|a| a == &s.address)
                         }) {
                             ui.selectable_value(
-                                &mut self.selected_bot,
+                                &mut self.view.selected_bot,
                                 Some((s.address.clone(), s.player.clone())),
                                 format!("{} · {}", s.player, s.address),
                             );
                         }
                     });
-                let label = if self.page == Page::Manual {
+                let label = if self.view.page == Page::Manual {
                     "เปิดกระเป๋า"
                 } else {
                     "ควบคุมบอท"
                 };
                 if ui.button(label).clicked() {
-                    self.page = if self.page == Page::Manual {
+                    self.view.page = if self.view.page == Page::Manual {
                         Page::Inventory
                     } else {
                         Page::Manual
@@ -112,8 +118,12 @@ impl Dashboard {
             .iter()
             .enumerate()
             .filter(|(_, s)| {
-                self.control_server.as_ref().is_none_or(|a| a == &s.address)
+                self.view
+                    .control_server
+                    .as_ref()
+                    .is_none_or(|a| a == &s.address)
                     && self
+                        .view
                         .selected_bot
                         .as_ref()
                         .is_none_or(|(a, p)| a == &s.address && p == &s.player)
@@ -162,24 +172,24 @@ impl Dashboard {
                     }
                 }
             });
-            if self.selected_bot.is_none() {
+            if self.view.selected_bot.is_none() {
                 ui.separator();
                 theme::section(ui, NavIcon::Manual, "ควบคุมกลุ่ม", pal);
                 ui.horizontal_wrapped(|ui| {
                     ui.add(
-                        egui::TextEdit::singleline(&mut self.broadcast_chat)
+                        egui::TextEdit::singleline(&mut self.view.broadcast_chat)
                             .margin(egui::Margin::symmetric(10, 8))
                             .hint_text(RichText::new("ข้อความถึงกลุ่มที่เลือก").color(pal.muted))
                             .desired_width((ui.available_width() - 136.).max(120.)),
                     );
                     if ui
                         .add_enabled(
-                            online > 0 && !self.broadcast_chat.trim().is_empty(),
+                            online > 0 && !self.view.broadcast_chat.trim().is_empty(),
                             egui::Button::new("ส่งข้อความ"),
                         )
                         .clicked()
                     {
-                        let msg = std::mem::take(&mut self.broadcast_chat);
+                        let msg = std::mem::take(&mut self.view.broadcast_chat);
                         let sent = targets
                             .iter()
                             .filter(|&&i| self.sessions[i].send_chat(&msg).is_ok())
@@ -256,7 +266,7 @@ impl Dashboard {
                 },
             );
         });
-        if self.selected_bot.is_some() {
+        if self.view.selected_bot.is_some() {
             if let Some(&i) = targets.first() {
                 let s = &mut self.sessions[i];
                 ui.push_id((s.address.clone(), s.player.clone()), |ui| {
@@ -284,11 +294,11 @@ mod tests {
             session::Session::saved("two:25565".into(), "Bot".into(), 779),
         ];
         assert_eq!(d.selected_indices(), vec![0, 1]);
-        d.control_server = Some("two:25565".into());
+        d.view.control_server = Some("two:25565".into());
         assert_eq!(d.selected_indices(), vec![1]);
-        d.selected_bot = Some(("one:25565".into(), "Bot".into()));
+        d.view.selected_bot = Some(("one:25565".into(), "Bot".into()));
         assert!(d.selected_indices().is_empty());
-        d.control_server = None;
+        d.view.control_server = None;
         assert_eq!(d.selected_indices(), vec![0]);
     }
 }

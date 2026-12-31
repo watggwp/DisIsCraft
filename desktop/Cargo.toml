@@ -1,11 +1,12 @@
 [package]
 name = "disiscraft-native"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 
 [dependencies]
 disiscraft = { path = "../core" }
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "persistence", "x11", "wayland"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ghast-client = { version = "=0.9.4", default-features = false, features = ["v26_2", "v26_4"] }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }

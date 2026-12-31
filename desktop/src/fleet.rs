@@ -113,9 +113,9 @@ impl Filter {
 
 impl Dashboard {
     pub(super) fn open_bot(&mut self, target: (String, String), page: Page) {
-        self.control_server = Some(target.0.clone());
-        self.selected_bot = Some(target);
-        self.page = page;
+        self.view.control_server = Some(target.0.clone());
+        self.view.selected_bot = Some(target);
+        self.view.page = page;
     }
 
     pub(super) fn fleet(
@@ -125,7 +125,7 @@ impl Dashboard {
         p: &Palette,
         counts: [usize; 4],
     ) {
-        self.filter.metrics(ui, p, counts);
+        self.view.filter.metrics(ui, p, counts);
         if self.sessions.is_empty() {
             self.no_bots(ui, p);
             ui.checkbox(&mut self.auto, "เริ่มบอทอัตโนมัติเมื่อเปิดแอป");
@@ -138,23 +138,29 @@ impl Dashboard {
             } else {
                 (total_width - 355.).min(410.)
             };
-            theme::search(ui, &mut self.filter.text, "ค้นหาบอทหรือเซิร์ฟเวอร์", width, p);
-            if !self.filter.text.is_empty() && ui.button("ล้าง").clicked() {
-                self.filter.text.clear();
+            theme::search(
+                ui,
+                &mut self.view.filter.text,
+                "ค้นหาบอทหรือเซิร์ฟเวอร์",
+                width,
+                p,
+            );
+            if !self.view.filter.text.is_empty() && ui.button("ล้าง").clicked() {
+                self.view.filter.text.clear();
             }
             ui.checkbox(&mut self.auto, "เริ่มบอทเมื่อเปิดแอป");
             if ui.available_size_before_wrap().x >= 105. {
                 ui.add_space((ui.available_size_before_wrap().x - 105.).max(0.));
             }
             if theme::primary_button(ui, "+ เพิ่มบอท", p).clicked() {
-                self.page = Page::Connect;
+                self.view.page = Page::Connect;
             }
         });
-        let query = self.filter.text.trim().to_lowercase();
-        let filtered = !query.is_empty() || self.filter.state != 0;
+        let query = self.view.filter.text.trim().to_lowercase();
+        let filtered = !query.is_empty() || self.view.filter.state != 0;
         let mut groups = std::collections::BTreeMap::<String, Vec<usize>>::new();
         for (i, bot) in self.sessions.iter().enumerate() {
-            if self.filter.matches(bot, &query) {
+            if self.view.filter.matches(bot, &query) {
                 groups.entry(bot.address.clone()).or_default().push(i);
             }
         }
@@ -163,14 +169,14 @@ impl Dashboard {
                 ui.set_min_width(ui.available_width());
                 ui.label("ไม่พบบอทที่ตรงกับตัวกรอง");
                 if ui.button("แสดงบอททั้งหมด").clicked() {
-                    self.filter = Filter::default();
+                    self.view.filter = Filter::default();
                 }
             });
         }
         let mut remove = None;
         let mut jump = None;
         for (address, indices) in groups {
-            let mut collapsed = self.collapsed_servers.contains(&address) && !filtered;
+            let mut collapsed = self.view.collapsed_servers.contains(&address) && !filtered;
             let online = indices
                 .iter()
                 .filter(|&&i| self.sessions[i].metric() == 1)
@@ -251,9 +257,9 @@ impl Dashboard {
             });
             if !filtered {
                 if collapsed {
-                    self.collapsed_servers.insert(address);
+                    self.view.collapsed_servers.insert(address);
                 } else {
-                    self.collapsed_servers.remove(&address);
+                    self.view.collapsed_servers.remove(&address);
                 }
             }
         }

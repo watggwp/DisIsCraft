@@ -1,208 +1,377 @@
+//! One opt-in LAN controller. Only the local app can grant or revoke a lease.
+//! Browser events are processed on the UI thread against the same Dashboard.
+mod frame;
+mod panel;
+#[cfg(test)]
+mod tests;
+
 use axum::{
-    extract::State,
-    http::{HeaderMap, StatusCode},
-    response::Html,
-    routing::get,
-    Json, Router,
+    body::to_bytes,
+    extract::{ConnectInfo, Request, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Response},
+    routing::{get, post},
+    Router,
 };
 use eframe::egui;
 use std::{
-    net::{TcpListener, UdpSocket},
-    sync::{mpsc, Arc, RwLock},
+    io::{self, Write},
+    net::{IpAddr, SocketAddr, TcpListener, UdpSocket},
+    sync::{mpsc, Arc, Mutex},
+    time::{Duration, Instant},
 };
-use tokio::{runtime::Runtime, task::JoinHandle};
+use tokio::{runtime::Runtime, sync::oneshot, task::JoinHandle};
+use uuid::Uuid;
 
-type Rows = Vec<(String, String, String)>;
-pub type Command = (String, String, bool);
+const WAIT: Duration = Duration::from_secs(45);
+const TIMEOUT: Duration = Duration::from_secs(90);
+
+pub fn port(text: &str) -> Option<u16> {
+    text.trim().parse().ok().filter(|p| *p > 0)
+}
+
+fn local(ip: IpAddr) -> bool {
+    matches!(ip, IpAddr::V4(v) if v.is_private() || v.is_loopback() || v.is_link_local())
+}
+
+#[derive(Clone, Copy)]
+struct Device {
+    id: Uuid,
+    ip: IpAddr,
+    approved: bool,
+    updated: Instant,
+    seq: u64,
+}
+
+#[derive(Default)]
+struct Access {
+    closed: bool,
+    device: Option<Device>,
+}
+impl Access {
+    fn current(&mut self) -> Option<Device> {
+        self.device = self.device.filter(|d| {
+            !self.closed && d.updated.elapsed() < if d.approved { TIMEOUT } else { WAIT }
+        });
+        self.device
+    }
+    fn authorize(&mut self, ip: IpAddr, headers: &HeaderMap) -> Result<Device, StatusCode> {
+        let key = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.strip_prefix("Bearer "))
+            .and_then(|s| Uuid::parse_str(s).ok());
+        self.current()
+            .filter(|d| d.ip == ip && Some(d.id) == key)
+            .ok_or(StatusCode::UNAUTHORIZED)
+    }
+}
+
+struct RequestFrame {
+    id: Uuid,
+    input: frame::Input,
+    reply: oneshot::Sender<Vec<u8>>,
+}
 
 #[derive(Clone)]
 struct WebState {
-    token: String,
-    rows: Arc<RwLock<Rows>>,
-    commands: mpsc::SyncSender<Command>,
+    host: String,
+    origin: String,
     ctx: egui::Context,
-    enabled: Arc<std::sync::atomic::AtomicBool>,
+    access: Arc<Mutex<Access>>,
+    frames: mpsc::SyncSender<RequestFrame>,
 }
 
-impl WebState {
-    fn authorized(&self, headers: &HeaderMap) -> Result<(), StatusCode> {
-        if self.enabled.load(std::sync::atomic::Ordering::Acquire)
-            && headers
-                .get("authorization")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                == Some(self.token.as_str())
+async fn guard(
+    State(s): State<WebState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Result<Response, StatusCode> {
+    {
+        let matches = |name: header::HeaderName, expected: &str| {
+            req.headers().get(name).is_some_and(|v| v == expected)
+        };
+        if !local(addr.ip())
+            || !matches(header::HOST, &s.host)
+            || (req.method() == axum::http::Method::POST && !matches(header::ORIGIN, &s.origin))
+            || s.access.lock().unwrap().closed
         {
-            Ok(())
-        } else {
-            Err(StatusCode::UNAUTHORIZED)
+            return Err(StatusCode::FORBIDDEN);
         }
     }
+    let mut r = next.run(req).await;
+    let headers = r.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"));
+    Ok(r)
 }
 
-async fn list(State(s): State<WebState>, headers: HeaderMap) -> Result<Json<Rows>, StatusCode> {
-    s.authorized(&headers)?;
-    Ok(Json(
-        s.rows
-            .read()
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-            .clone(),
-    ))
-}
-async fn control(
+async fn connect(
     State(s): State<WebState>,
-    headers: HeaderMap,
-    Json(command): Json<Command>,
-) -> Result<StatusCode, StatusCode> {
-    s.authorized(&headers)?;
-    if !s
-        .rows
-        .read()
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .iter()
-        .any(|(host, name, _)| host == &command.0 && name == &command.1)
-    {
-        return Err(StatusCode::NOT_FOUND);
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+) -> Result<String, StatusCode> {
+    let mut access = s.access.lock().unwrap();
+    if access.current().is_some() {
+        return Err(StatusCode::CONFLICT);
     }
-    s.commands
-        .try_send(command)
-        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    let id = Uuid::new_v4();
+    access.device = Some(Device {
+        id,
+        ip: addr.ip(),
+        approved: false,
+        updated: Instant::now(),
+        seq: 0,
+    });
+    drop(access);
     s.ctx.request_repaint();
-    Ok(StatusCode::ACCEPTED)
+    Ok(id.to_string())
+}
+
+async fn disconnect(
+    State(s): State<WebState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Result<StatusCode, StatusCode> {
+    let mut access = s.access.lock().unwrap();
+    access.authorize(addr.ip(), &headers)?;
+    access.device = None;
+    drop(access);
+    s.ctx.request_repaint();
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn render(
+    State(s): State<WebState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    req: Request,
+) -> Result<Response, StatusCode> {
+    let (parts, body) = req.into_parts();
+    let device = s
+        .access
+        .lock()
+        .unwrap()
+        .authorize(addr.ip(), &parts.headers)?;
+    if !device.approved {
+        return Err(StatusCode::ACCEPTED);
+    }
+    let limit = if parts.headers.contains_key("x-lan-import") {
+        11 * 1024 * 1024
+    } else {
+        64 * 1024
+    };
+    let bytes = to_bytes(body, limit)
+        .await
+        .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
+    let input = frame::Input::parse(&bytes)?;
+    let (reply, rx) = oneshot::channel();
+    let id = {
+        let mut access = s.access.lock().unwrap();
+        let mut device = access.authorize(addr.ip(), &parts.headers)?;
+        if input.seq != device.seq + 1 {
+            return Err(StatusCode::CONFLICT);
+        }
+        device.seq = input.seq;
+        device.updated = Instant::now();
+        s.frames
+            .try_send(RequestFrame {
+                id: device.id,
+                input,
+                reply,
+            })
+            .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+        access.device = Some(device);
+        device.id
+    };
+    s.ctx.request_repaint();
+    let bytes = tokio::time::timeout(Duration::from_secs(8), rx)
+        .await
+        .map_err(|_| StatusCode::GATEWAY_TIMEOUT)?
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let data = tokio::task::spawn_blocking(move || {
+        let mut zip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        zip.write_all(&bytes)?;
+        zip.finish()
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if !s
+        .access
+        .lock()
+        .unwrap()
+        .current()
+        .is_some_and(|d| d.id == id && d.approved)
+    {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/octet-stream"),
+            (header::CONTENT_ENCODING, "gzip"),
+        ],
+        data,
+    )
+        .into_response())
 }
 
 pub struct Mobile {
-    pub url: String,
-    pub code: String,
-    pub commands: mpsc::Receiver<Command>,
-    rows: Arc<RwLock<Rows>>,
+    url: String,
+    access: Arc<Mutex<Access>>,
+    frames: mpsc::Receiver<RequestFrame>,
+    browser: Option<frame::Browser>,
     task: JoinHandle<()>,
-    enabled: Arc<std::sync::atomic::AtomicBool>,
 }
+
 impl Mobile {
-    pub fn open(runtime: &Runtime, ctx: egui::Context) -> std::io::Result<Self> {
-        let route = UdpSocket::bind("0.0.0.0:0")?;
-        route.connect("192.0.2.1:9")?;
-        let listener = TcpListener::bind((route.local_addr()?.ip(), 0))?;
-        Self::listen(runtime, ctx, listener)
+    fn resolve_ip(text: &str) -> io::Result<IpAddr> {
+        let ip: IpAddr = if text.trim().is_empty() {
+            // Use the routing table only. Do not send a probe to the network.
+            let route = UdpSocket::bind("0.0.0.0:0")?;
+            route.connect("192.0.2.1:9")?;
+            route.local_addr()?.ip()
+        } else {
+            text.trim().parse().map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "กรอก IPv4 ของเครื่องนี้ เช่น 192.168.1.20",
+                )
+            })?
+        };
+        if !local(ip) || ip.is_loopback() {
+            return Err(io::Error::new(
+                io::ErrorKind::AddrNotAvailable,
+                "กรุณาระบุ IPv4 ส่วนตัวของเครื่องนี้ใน LAN",
+            ));
+        }
+        Ok(ip)
     }
-    fn listen(
-        runtime: &Runtime,
-        ctx: egui::Context,
-        listener: TcpListener,
-    ) -> std::io::Result<Self> {
-        let url = format!("http://{}", listener.local_addr()?);
+
+    fn open(runtime: &Runtime, ctx: egui::Context, address: &str, port: u16) -> io::Result<Self> {
+        let ip = Self::resolve_ip(address)?;
+        Self::listen(runtime, ctx, TcpListener::bind((ip, port))?)
+    }
+
+    fn listen(runtime: &Runtime, ctx: egui::Context, listener: TcpListener) -> io::Result<Self> {
+        let addr = listener.local_addr()?;
+        let host = if addr.port() == 80 {
+            addr.ip().to_string()
+        } else {
+            addr.to_string()
+        };
+        let url = format!("http://{host}");
         listener.set_nonblocking(true)?;
         let _guard = runtime.enter();
         let listener = tokio::net::TcpListener::from_std(listener)?;
-        let code = uuid::Uuid::new_v4().simple().to_string();
-        let rows = Arc::new(RwLock::new(Vec::new()));
-        let enabled = Arc::new(std::sync::atomic::AtomicBool::new(true));
-        let (tx, commands) = mpsc::sync_channel(32);
+        let (tx, frames) = mpsc::sync_channel(1);
+        let access = Arc::new(Mutex::new(Access::default()));
         let state = WebState {
-            token: code.clone(),
-            rows: rows.clone(),
-            commands: tx,
+            host,
+            origin: url.clone(),
             ctx,
-            enabled: enabled.clone(),
+            access: access.clone(),
+            frames: tx,
         };
         let app = Router::new()
             .route("/", get(|| async { Html(include_str!("mobile.html")) }))
             .route(
-                "/interface.css",
+                "/mobile.css",
                 get(|| async {
                     (
                         [("content-type", "text/css; charset=utf-8")],
-                        include_str!("../../assets/interface.css"),
+                        include_str!("mobile/mobile.css"),
                     )
                 }),
             )
-            .route("/bots", get(list).post(control))
-            .layer(axum::extract::DefaultBodyLimit::max(2048))
+            .route(
+                "/mobile.js",
+                get(|| async {
+                    (
+                        [("content-type", "text/javascript; charset=utf-8")],
+                        include_str!("mobile/mobile.js"),
+                    )
+                }),
+            )
+            .route("/connect", post(connect))
+            .route("/disconnect", post(disconnect))
+            .route("/frame", post(render))
+            .layer(middleware::from_fn_with_state(state.clone(), guard))
             .with_state(state);
         let task = runtime.spawn(async move {
-            let _ = axum::serve(listener, app).await;
+            let _ = axum::serve(
+                listener,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await;
         });
         Ok(Self {
             url,
-            code,
-            commands,
-            rows,
+            access,
+            frames,
+            browser: None,
             task,
-            enabled,
         })
     }
-    pub fn update(&self, rows: Rows) {
-        if let Ok(mut current) = self.rows.write() {
-            *current = rows;
+    fn device(&self) -> Option<Device> {
+        self.access.lock().unwrap().current()
+    }
+    fn decide(&self, id: Uuid, allow: bool) {
+        let mut access = self.access.lock().unwrap();
+        if let Some(mut d) = access.current().filter(|d| d.id == id) {
+            d.approved = allow;
+            d.updated = Instant::now();
+            access.device = allow.then_some(d);
         }
     }
 }
 impl Drop for Mobile {
     fn drop(&mut self) {
-        self.enabled
-            .store(false, std::sync::atomic::Ordering::Release);
+        self.access.lock().unwrap().closed = true;
         self.task.abort();
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::{
-        io::{Read, Write},
-        net::TcpStream,
-        time::Duration,
-    };
+fn host_id() -> egui::Id {
+    egui::Id::new("lan-host")
+}
+pub fn host(ctx: &egui::Context) -> egui::Context {
+    ctx.data(|d| d.get_temp(host_id()))
+        .unwrap_or_else(|| ctx.clone())
+}
+pub fn remote(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<egui::Context>(host_id()).is_some())
+}
 
-    #[test]
-    fn browser_control_requires_pairing_and_stops_listening() {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .enable_all()
-            .build()
-            .unwrap();
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap();
-        let web = Mobile::listen(&runtime, egui::Context::default(), listener).unwrap();
-        web.update(vec![("local".into(), "Bot".into(), "online".into())]);
-        let request = |method: &str, path: &str, key: &str, body: &str| {
-            let mut stream = TcpStream::connect(addr).unwrap();
-            stream
-                .set_read_timeout(Some(Duration::from_secs(3)))
-                .unwrap();
-            write!(stream,"{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nAuthorization: Bearer {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",body.len()).unwrap();
-            let mut data = String::new();
-            stream.read_to_string(&mut data).unwrap();
-            data
+impl crate::Dashboard {
+    pub(super) fn pump_browser(&mut self, ctx: &egui::Context, counts: [usize; 4]) -> bool {
+        let Some(web) = self.mobile.as_mut() else {
+            return false;
         };
-        let html = request("GET", "/", "", "");
-        assert!(html.contains("<!doctype html>") && html.contains("/interface.css"));
-        let styles = request("GET", "/interface.css", "", "");
-        assert!(styles.contains("text/css") && styles.contains("--accent"));
-        assert!(request("GET", "/bots", "wrong", "").starts_with("HTTP/1.1 401"));
-        assert!(request("GET", "/bots", &web.code, "").contains("online"));
-        for start in [true, false] {
-            let command = ("local".to_owned(), "Bot".to_owned(), start);
-            assert!(request(
-                "POST",
-                "/bots",
-                &web.code,
-                &serde_json::to_string(&command).unwrap()
-            )
-            .starts_with("HTTP/1.1 202"));
-            assert_eq!(
-                web.commands.recv_timeout(Duration::from_secs(1)).unwrap(),
-                command
-            );
+        let current = web.device().filter(|d| d.approved).map(|d| d.id);
+        if web.browser.as_ref().is_some_and(|b| Some(b.id) != current) {
+            web.browser = None;
         }
-        drop(web);
-        for _ in 0..100 {
-            if TcpStream::connect(addr).is_err() {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(10));
+        let Ok(req) = web.frames.try_recv() else {
+            return false;
+        };
+        if req.reply.is_closed() || Some(req.id) != current {
+            return false;
         }
-        panic!("listener still open");
+        let mut browser = web
+            .browser
+            .take()
+            .unwrap_or_else(|| frame::Browser::new(ctx, req.id));
+        let bytes = browser.render(self, counts, req.input);
+        if let Some(web) = &mut self.mobile {
+            web.browser = Some(browser);
+            let _ = req.reply.send(bytes);
+        }
+        true
     }
 }

@@ -12,7 +12,7 @@ impl Page {
             Self::Inventory => "เลือกช่องถือ จัดของ และใช้เมนูเซิร์ฟเวอร์",
             Self::Automation => "ตั้งค่าการต่อสู้และส่งคำสั่งซ้ำแยกตามบอท",
             Self::Schedule => "เริ่มหรือหยุดบอททุกตัวตามเวลาที่กำหนด",
-            Self::Mobile => "สั่งงานจากมือถือที่ใช้เครือข่ายเดียวกับคอมพิวเตอร์",
+            Self::Mobile => "ใช้มือถือหรือคอมอีกเครื่องควบคุมบอทผ่าน LAN",
             Self::Maintenance => "จัดการไฟล์โปรไฟล์และดูแลบอทที่กำลังทำงาน",
             Self::Appearance => "ปรับสี ฉาก และเอฟเฟกต์ให้เข้ากับการใช้งาน",
             Self::Version => "ตรวจสอบรุ่นใหม่เมื่อเปิดแอปและทุกชั่วโมง",
@@ -68,7 +68,7 @@ impl Dashboard {
                 resp.widget_info(|| {
                     egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name)
                 });
-                let active = self.page == id;
+                let active = self.view.page == id;
                 let hover = resp.hovered() || resp.has_focus();
                 let tint = if active {
                     p.accent
@@ -146,7 +146,7 @@ impl Dashboard {
                         .circle_filled(r.right_center() - vec2(8., 6.), 3.5, p.gold);
                 }
                 if resp.clicked() {
-                    self.page = id;
+                    self.view.page = id;
                     if popup {
                         ui.close_menu();
                     }
@@ -169,16 +169,7 @@ impl Dashboard {
         } else {
             rect.left_center() + vec2(20., 0.)
         };
-        let logo = self.logo.get_or_insert_with(|| {
-            ui.ctx().load_texture(
-                "app-icon",
-                egui::ColorImage::from_rgba_unmultiplied(
-                    [256, 256],
-                    include_bytes!("../../assets/icon-256.rgba"),
-                ),
-                egui::TextureOptions::LINEAR,
-            )
-        });
+        let logo = crate::app_logo(ui.ctx());
         ui.painter().image(
             logo.id(),
             Rect::from_center_size(c, Vec2::splat(35.)),
@@ -233,7 +224,7 @@ impl Dashboard {
                     .line_segment([mid + vec2(-2. * d, y), mid + vec2(2. * d, 0.)], stroke);
             }
             if toggle.clicked() {
-                self.sidebar_collapsed = !mini;
+                self.view.sidebar_collapsed = !mini;
             }
             toggle.on_hover_text(if mini {
                 "ขยายเมนู"
@@ -244,7 +235,7 @@ impl Dashboard {
     }
 
     fn sidebar(&mut self, ctx: &egui::Context, p: &Palette, counts: [usize; 4]) {
-        let mini = self.sidebar_collapsed;
+        let mini = self.view.sidebar_collapsed;
         egui::SidePanel::left("navigation")
             .resizable(false)
             .exact_width(if mini { 68. } else { 226. })
@@ -354,13 +345,13 @@ impl Dashboard {
                     });
                 }
                 if self.updater.sidebar_button(ui, p).clicked() {
-                    self.page = Page::Version;
+                    self.view.page = Page::Version;
                 }
             });
     }
 
     fn header(&mut self, ui: &mut Ui, p: &Palette) {
-        let (icon, title) = self.page.info();
+        let (icon, title) = self.view.page.info();
         let w = ui.available_width();
         let small = w < 435.;
         let h = if small {
@@ -375,7 +366,7 @@ impl Dashboard {
         if art >= 150. {
             let animated = self.motion
                 && self.weather > 0
-                && !matches!(self.page, Page::Version | Page::Inventory)
+                && !matches!(self.view.page, Page::Version | Page::Inventory)
                 && !ui.input(|i| i.viewport().minimized.unwrap_or(false));
             let time = if animated {
                 ui.ctx()
@@ -415,7 +406,7 @@ impl Dashboard {
                 ui,
                 r.left_center() + vec2(56., 16.),
                 Align2::LEFT_CENTER,
-                self.page.description(),
+                self.view.page.description(),
                 13.,
                 p.muted,
             );
@@ -453,11 +444,11 @@ impl Dashboard {
                                     .max_height((ctx.screen_rect().height() - 96.).max(100.))
                                     .show(ui, |ui| self.nav(ui, &p, false, true));
                             });
-                            if !matches!(self.page, Page::Connect | Page::Fleet)
+                            if !matches!(self.view.page, Page::Connect | Page::Fleet)
                                 && ui.available_width() > 85.
                                 && theme::primary_button(ui, "+ เพิ่มบอท", &p).clicked()
                             {
-                                self.page = Page::Connect;
+                                self.view.page = Page::Connect;
                             }
                         });
                     });
@@ -465,7 +456,7 @@ impl Dashboard {
                 }
                 self.header(ui, &p);
                 ui.add_space(3.);
-                let id = self.page;
+                let id = self.view.page;
                 let scroll = egui::ScrollArea::vertical()
                     .id_salt(id as u8)
                     .auto_shrink([false, false])
@@ -483,11 +474,11 @@ impl Dashboard {
                 });
                 #[cfg(not(test))]
                 let _ = scroll;
-                if self.page != id {
+                if self.view.page != id {
                     ctx.request_repaint();
                 }
             });
-        if let Some((msg, since)) = &self.toast {
+        if let Some((msg, since)) = &self.view.toast {
             let ttl = std::time::Duration::from_millis(3200);
             if since.elapsed() < ttl {
                 ctx.request_repaint_after(ttl.saturating_sub(since.elapsed()));
@@ -505,7 +496,7 @@ impl Dashboard {
                             });
                     });
             } else {
-                self.toast = None;
+                self.view.toast = None;
             }
         }
     }

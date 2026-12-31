@@ -222,10 +222,8 @@ pub struct Session {
     combat: tokio::sync::watch::Sender<(bool, bool)>,
     bag: tokio::sync::watch::Receiver<BagSnapshot>,
     command: tokio::sync::watch::Sender<Option<(String, u64)>>,
-    drag_origin: Option<(i16, bool)>,
     inv_feedback: String,
     inv_notice: u64,
-    inv_generation: u64,
     draft: String,
     seconds: u64,
     pub player: String,
@@ -680,10 +678,9 @@ impl Session {
         ui.add_space(6.0);
         if inventory {
             let snap = self.bag.borrow().clone();
-            if self.inv_generation != snap.screen.generation {
-                self.inv_generation = snap.screen.generation;
-                self.drag_origin = None;
-            }
+            // Pointer gestures belong to one display and one open container.
+            let drag_id = ui.id().with(("inventory-drag", snap.screen.generation));
+            let mut drag = ui.data(|data| data.get_temp::<(i16, bool)>(drag_id));
             if self.inv_notice != snap.screen.notice.0 {
                 self.inv_notice = snap.screen.notice.0;
                 self.inv_feedback = snap.screen.notice.1.into();
@@ -695,10 +692,14 @@ impl Session {
                 &format!("{}  ·  {}", self.player, self.address),
                 &snap,
                 readings,
-                &mut self.drag_origin,
+                &mut drag,
                 &self.input,
                 &mut self.inv_feedback,
             );
+            ui.data_mut(|data| match drag {
+                Some(value) => data.insert_temp(drag_id, value),
+                None => data.remove::<(i16, bool)>(drag_id),
+            });
         } else {
             theme::pair(
                 ui,
@@ -828,10 +829,8 @@ impl Session {
             script: String::new(),
             feedback: String::new(),
             command,
-            drag_origin: None,
             inv_feedback: String::new(),
             inv_notice: 0,
-            inv_generation: 0,
             draft: String::new(),
             seconds: 60,
             readings,
@@ -1038,10 +1037,8 @@ impl Session {
             script: String::new(),
             feedback: String::new(),
             command,
-            drag_origin: None,
             inv_feedback: String::new(),
             inv_notice: 0,
-            inv_generation: 0,
             draft: String::new(),
             seconds: 60,
             stop: Some(stop),
@@ -1170,7 +1167,7 @@ impl Session {
         self.restart = false;
         match Self::connect(
             runtime,
-            ctx.clone(),
+            crate::mobile::host(ctx),
             self.address.clone(),
             self.player.clone(),
             self.version,

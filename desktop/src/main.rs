@@ -66,21 +66,62 @@ const SIDEBAR_SECTIONS: &[(&str, &[(Page, NavIcon, &str)])] = &[
     ),
 ];
 
-struct Dashboard {
-    updater: updater::Updater,
+// Each display owns its navigation, open forms and file dialogs.
+struct View {
     backup: profiles::BackupUi,
-    resources: resources::Resources,
     version: u16,
-    logo: Option<egui::TextureHandle>,
     filter: fleet::Filter,
     log_search: String,
-    reveal_code: bool,
     sidebar_collapsed: bool,
     collapsed_servers: std::collections::BTreeSet<String>,
+    toast: Option<(String, std::time::Instant)>,
+    page: Page,
+    player: String,
+    login_cmd: String,
+    broadcast_chat: String,
+    selected_bot: Option<(String, String)>,
+    control_server: Option<String>,
+    host: String,
+    port: String,
+    result: String,
+    login_error: String,
+    pending: Option<Receiver<String>>,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self {
+            backup: Default::default(),
+            version: 0,
+            filter: Default::default(),
+            log_search: String::new(),
+            sidebar_collapsed: false,
+            collapsed_servers: Default::default(),
+            toast: None,
+            page: Page::Fleet,
+            player: String::new(),
+            login_cmd: String::new(),
+            broadcast_chat: String::new(),
+            selected_bot: None,
+            control_server: None,
+            host: String::new(),
+            port: "25565".into(),
+            result: String::new(),
+            login_error: String::new(),
+            pending: None,
+        }
+    }
+}
+
+struct Dashboard {
+    view: View,
+    updater: updater::Updater,
+    resources: resources::Resources,
+    lan_port: String,
+    lan_ip: String,
     started_at: std::time::Instant,
     motion: bool,
 
-    toast: Option<(String, std::time::Instant)>,
     ops: operations::Operations,
     mobile: Option<mobile::Mobile>,
     mobile_error: String,
@@ -91,64 +132,52 @@ struct Dashboard {
     auto: bool,
     history: std::collections::VecDeque<String>,
     runtime: tokio::runtime::Runtime,
-    page: Page,
-    player: String,
-    login_cmd: String,
-    broadcast_chat: String,
     sessions: Vec<session::Session>,
-    selected_bot: Option<(String, String)>,
-    control_server: Option<String>,
-    host: String,
-    port: String,
-    result: String,
-    login_error: String,
-    pending: Option<Receiver<String>>,
 }
 
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
         Self {
+            view: View::default(),
             updater: Default::default(),
-            backup: Default::default(),
             resources: Default::default(),
-            version: 0,
-            logo: None,
-            filter: Default::default(),
-            log_search: String::new(),
-            reveal_code: false,
-            sidebar_collapsed: false,
-            collapsed_servers: Default::default(),
+            lan_port: "8765".into(),
+            lan_ip: String::new(),
             started_at: std::time::Instant::now(),
             motion: true,
 
-            toast: None,
             ops: Default::default(),
             mobile: None,
             mobile_error: String::new(),
             runtime,
-            page: Page::Fleet,
             background: theme::DEFAULT_BG,
             accent: theme::DEFAULT_ACCENT,
             scene: 5,
             weather: 0,
             auto: false,
             history: Default::default(),
-            player: String::new(),
-            login_cmd: String::new(),
-            broadcast_chat: String::new(),
             sessions: Vec::new(),
-            selected_bot: None,
-            control_server: None,
-            host: String::new(),
-            port: "25565".into(),
-            result: String::new(),
-            login_error: String::new(),
-            pending: None,
+        }
+    }
+
+    fn poll_status(&mut self) {
+        if let Some(rx) = &self.view.pending {
+            match rx.try_recv() {
+                Ok(message) => {
+                    self.view.result = message;
+                    self.view.pending = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.view.result = "การตรวจสถานะหยุดลง ลองตรวจอีกครั้ง".into();
+                    self.view.pending = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
         }
     }
 
     fn notify(&mut self, msg: impl Into<String>) {
-        self.toast = Some((msg.into(), std::time::Instant::now()));
+        self.view.toast = Some((msg.into(), std::time::Instant::now()));
     }
 
     fn connect_form(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, pal: &theme::Palette) {
@@ -173,11 +202,11 @@ impl Dashboard {
 
                 ui.label(RichText::new("รุ่น Minecraft").size(13.5).color(pal.muted));
                 egui::ComboBox::from_id_salt("version-select")
-                    .selected_text(legacy::label(this.version))
+                    .selected_text(legacy::label(this.view.version))
                     .width(ui.available_width())
                     .show_ui(ui, |ui| {
                         for id in [0, 774, 776, 778, 779] {
-                            ui.selectable_value(&mut this.version, id, legacy::label(id));
+                            ui.selectable_value(&mut this.view.version, id, legacy::label(id));
                         }
                     });
 
@@ -188,8 +217,9 @@ impl Dashboard {
                         for addr in &existing_servers {
                             if ui.add(egui::Button::new(addr).wrap()).clicked() {
                                 if let Some((h, p)) = addr.rsplit_once(':') {
-                                    this.host = h.trim_matches(|c| c == '[' || c == ']').into();
-                                    this.port = p.into();
+                                    this.view.host =
+                                        h.trim_matches(|c| c == '[' || c == ']').into();
+                                    this.view.port = p.into();
                                 }
                             }
                         }
@@ -201,7 +231,7 @@ impl Dashboard {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("ที่อยู่เซิร์ฟเวอร์").size(13.5).color(pal.muted));
                         ui.add(
-                            egui::TextEdit::singleline(&mut this.host)
+                            egui::TextEdit::singleline(&mut this.view.host)
                                 .margin(egui::Margin::symmetric(10, 8))
                                 .hint_text(RichText::new("เช่น play.example.org").color(pal.muted))
                                 .desired_width((ui.available_width() - 129.).max(112.)),
@@ -210,7 +240,7 @@ impl Dashboard {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("พอร์ต").size(13.5).color(pal.muted));
                         ui.add(
-                            egui::TextEdit::singleline(&mut this.port)
+                            egui::TextEdit::singleline(&mut this.view.port)
                                 .margin(egui::Margin::symmetric(10, 8))
                                 .desired_width(72.0),
                         );
@@ -220,24 +250,24 @@ impl Dashboard {
                 ui.add_space(6.0);
                 if ui
                     .add_enabled(
-                        this.pending.is_none() && !this.host.trim().is_empty(),
+                        this.view.pending.is_none() && !this.view.host.trim().is_empty(),
                         egui::Button::new("ตรวจสถานะเซิร์ฟเวอร์"),
                     )
                     .clicked()
                 {
-                    let Ok(port) = this.port.trim().parse::<u16>() else {
-                        this.result = "กรอกพอร์ตระหว่าง 1 ถึง 65535".into();
+                    let Ok(port) = this.view.port.trim().parse::<u16>() else {
+                        this.view.result = "กรอกพอร์ตระหว่าง 1 ถึง 65535".into();
                         return;
                     };
                     if port == 0 {
-                        this.result = "กรอกพอร์ตระหว่าง 1 ถึง 65535".into();
+                        this.view.result = "กรอกพอร์ตระหว่าง 1 ถึง 65535".into();
                         return;
                     }
-                    let host = this.host.trim().to_owned();
+                    let host = this.view.host.trim().to_owned();
                     let ctx = ctx.clone();
                     let (tx, rx) = mpsc::channel();
-                    this.pending = Some(rx);
-                    this.result = "กำลังเชื่อมต่อเพื่ออ่านสถานะ...".into();
+                    this.view.pending = Some(rx);
+                    this.view.result = "กำลังเชื่อมต่อเพื่ออ่านสถานะ...".into();
                     std::thread::spawn(move || {
                         let message = match disiscraft::status(&host, port) {
                             Ok(raw) => match serde_json::from_str::<serde_json::Value>(&raw) {
@@ -257,11 +287,11 @@ impl Dashboard {
                     });
                 }
 
-                if !this.result.is_empty() {
+                if !this.view.result.is_empty() {
                     ui.add_space(6.0);
-                    let status_color = if this.pending.is_some() {
+                    let status_color = if this.view.pending.is_some() {
                         pal.gold
-                    } else if this.result.contains("Protocol") {
+                    } else if this.view.result.contains("Protocol") {
                         pal.mint
                     } else {
                         pal.coral
@@ -274,8 +304,8 @@ impl Dashboard {
                         .show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
                             ui.horizontal_wrapped(|ui| {
-                                theme::status_dot(ui, status_color, this.pending.is_some());
-                                ui.colored_label(status_color, &this.result);
+                                theme::status_dot(ui, status_color, this.view.pending.is_some());
+                                ui.colored_label(status_color, &this.view.result);
                             });
                         });
                 }
@@ -294,13 +324,13 @@ impl Dashboard {
                 ui.label(RichText::new("ชื่อผู้เล่นในเกม").size(13.5).color(pal.muted));
                 ui.horizontal_wrapped(|ui| {
                     ui.add(
-                        egui::TextEdit::singleline(&mut this.player)
+                        egui::TextEdit::singleline(&mut this.view.player)
                             .margin(egui::Margin::symmetric(10, 8))
                             .hint_text(RichText::new("เช่น CraftBot_01").color(pal.muted))
                             .desired_width((ui.available_width() - 90.).max(130.)),
                     );
                     if ui.button("สุ่มชื่อ").clicked() {
-                        this.player =
+                        this.view.player =
                             format!("Craft_{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
                     }
                 });
@@ -317,7 +347,7 @@ impl Dashboard {
                         .color(pal.muted),
                 );
                 ui.add(
-                    egui::TextEdit::singleline(&mut this.login_cmd)
+                    egui::TextEdit::singleline(&mut this.view.login_cmd)
                         .password(true)
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text(RichText::new("รหัสผ่านหรือ /login …").color(pal.muted))
@@ -339,11 +369,11 @@ impl Dashboard {
                     )
                     .clicked()
                 {
-                    let host = this.host.trim();
-                    let player = this.player.trim();
-                    let port = this.port.trim().parse::<u16>().unwrap_or(0);
+                    let host = this.view.host.trim();
+                    let player = this.view.player.trim();
+                    let port = this.view.port.trim().parse::<u16>().unwrap_or(0);
                     if host.is_empty() || port == 0 {
-                        this.login_error = "กรอกที่อยู่และพอร์ต 1–65535".into();
+                        this.view.login_error = "กรอกที่อยู่และพอร์ต 1–65535".into();
                     } else {
                         let address = if host.parse::<std::net::Ipv6Addr>().is_ok() {
                             format!("[{host}]:{port}")
@@ -351,39 +381,39 @@ impl Dashboard {
                             format!("{host}:{port}")
                         };
                         if this.sessions.iter().any(|s| s.active(player, &address)) {
-                            this.login_error = "ชื่อนี้กำลังเชื่อมต่ออยู่".into();
+                            this.view.login_error = "ชื่อนี้กำลังเชื่อมต่ออยู่".into();
                         } else {
                             match session::Session::connect(
                                 &this.runtime,
-                                ctx.clone(),
+                                mobile::host(ctx),
                                 address,
                                 player.into(),
-                                this.version,
+                                this.view.version,
                             ) {
                                 Ok(mut session) => {
-                                    this.login_error.clear();
+                                    this.view.login_error.clear();
                                     let added_name = session.player.clone();
-                                    if !this.login_cmd.trim().is_empty() {
-                                        session.set_auto_login(this.login_cmd.clone());
+                                    if !this.view.login_cmd.trim().is_empty() {
+                                        session.set_auto_login(this.view.login_cmd.clone());
                                     }
                                     this.sessions.retain(|s| {
                                         !(s.address.eq_ignore_ascii_case(&session.address)
                                             && s.player.eq_ignore_ascii_case(&session.player))
                                     });
-                                    this.filter = Default::default();
-                                    this.collapsed_servers.remove(&session.address);
+                                    this.view.filter = Default::default();
+                                    this.view.collapsed_servers.remove(&session.address);
                                     this.sessions.push(session);
-                                    this.page = Page::Fleet;
+                                    this.view.page = Page::Fleet;
                                     this.notify(format!("เริ่มเชื่อมต่อบอท {added_name} แล้ว"));
                                 }
-                                Err(error) => this.login_error = error,
+                                Err(error) => this.view.login_error = error,
                             }
                             ctx.request_repaint();
                         }
                     }
                 }
 
-                if !this.login_error.is_empty() {
+                if !this.view.login_error.is_empty() {
                     ui.add_space(8.0);
                     egui::Frame::new()
                         .fill(pal.surface_alt)
@@ -392,7 +422,7 @@ impl Dashboard {
                         .inner_margin(10)
                         .show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
-                            ui.colored_label(pal.coral, &this.login_error);
+                            ui.colored_label(pal.coral, &this.view.login_error);
                         });
                 }
             });
@@ -413,11 +443,14 @@ impl Dashboard {
 
 impl eframe::App for Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        storage.set_string("sidebar_collapsed", self.sidebar_collapsed.to_string());
+        if let Some(port) = mobile::port(&self.lan_port) {
+            storage.set_string("lan_port", port.to_string());
+        }
+        storage.set_string("sidebar_collapsed", self.view.sidebar_collapsed.to_string());
         storage.set_string("festive_design_v3", "1".into());
         storage.set_string(
             "collapsed_servers",
-            serde_json::json!(self.collapsed_servers).to_string(),
+            serde_json::json!(self.view.collapsed_servers).to_string(),
         );
         let chat: Vec<_> = self
             .sessions
@@ -463,23 +496,9 @@ impl eframe::App for Dashboard {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.resources.tick(ctx);
         self.updater.tick(ctx);
-        if self.page != Page::Version && self.updater.notification(ctx) {
-            self.page = Page::Version;
+        if self.view.page != Page::Version && self.updater.notification(ctx) {
+            self.view.page = Page::Version;
         }
-        if let Some(rx) = &self.pending {
-            match rx.try_recv() {
-                Ok(message) => {
-                    self.result = message;
-                    self.pending = None;
-                }
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    self.result = "การตรวจสถานะหยุดลง ลองตรวจอีกครั้ง".into();
-                    self.pending = None;
-                }
-                Err(mpsc::TryRecvError::Empty) => {}
-            }
-        }
-
         let mut counts = [self.sessions.len(), 0, 0, 0];
         for session in &mut self.sessions {
             let before = session.metric();
@@ -499,28 +518,6 @@ impl eframe::App for Dashboard {
             counts[session.metric()] += 1;
         }
 
-        if let Some(web) = &self.mobile {
-            for (host, name, start) in web.commands.try_iter() {
-                if let Some(s) = self
-                    .sessions
-                    .iter_mut()
-                    .find(|s| s.address == host && s.player == name)
-                {
-                    if start {
-                        s.start(&self.runtime, ctx)
-                    } else {
-                        s.stop()
-                    }
-                }
-            }
-            web.update(
-                self.sessions
-                    .iter()
-                    .map(|s| (s.address.clone(), s.player.clone(), s.status().into()))
-                    .collect(),
-            );
-        }
-
         let now = operations::now();
         self.ops.jobs.sort_by_key(|(time, _)| *time);
         self.ops.jobs.retain(|(time, start)| {
@@ -538,12 +535,32 @@ impl eframe::App for Dashboard {
             false
         });
 
+        self.poll_status();
+        self.browser_access(ctx);
         self.render(ctx, counts);
+        self.pump_browser(ctx, counts);
     }
 }
 
 #[cfg(test)]
 mod layout_tests;
+fn app_logo(ctx: &egui::Context) -> egui::TextureHandle {
+    let id = egui::Id::new("app-icon");
+    if let Some(logo) = ctx.data(|data| data.get_temp(id)) {
+        return logo;
+    }
+    let logo = ctx.load_texture(
+        "app-icon",
+        egui::ColorImage::from_rgba_unmultiplied(
+            [256, 256],
+            include_bytes!("../../assets/icon-256.rgba"),
+        ),
+        egui::TextureOptions::LINEAR,
+    );
+    ctx.data_mut(|data| data.insert_temp(id, logo.clone()));
+    logo
+}
+
 fn configure_fonts(ctx: &egui::Context) {
     ctx.set_visuals(egui::Visuals::dark());
     #[cfg(windows)]
@@ -583,11 +600,18 @@ fn main() -> eframe::Result<()> {
                 .enable_all()
                 .build()?;
             let mut app = Dashboard::new(runtime);
-            app.sidebar_collapsed = cc
+            if let Some(port) = cc
+                .storage
+                .and_then(|s| s.get_string("lan_port"))
+                .and_then(|v| mobile::port(&v))
+            {
+                app.lan_port = port.to_string();
+            }
+            app.view.sidebar_collapsed = cc
                 .storage
                 .and_then(|s| s.get_string("sidebar_collapsed"))
                 .is_some_and(|v| v == "true");
-            app.collapsed_servers = cc
+            app.view.collapsed_servers = cc
                 .storage
                 .and_then(|s| s.get_string("collapsed_servers"))
                 .and_then(|s| serde_json::from_str(&s).ok())

@@ -9,7 +9,7 @@ impl Dashboard {
         p: &Palette,
         counts: [usize; 4],
     ) {
-        match self.page {
+        match self.view.page {
             Page::Fleet => self.fleet(ui, ctx, p, counts),
             Page::Connect => self.connect_form(ui, ctx, p),
             Page::Manual => self.compact_manual(ui, ctx, p),
@@ -32,7 +32,7 @@ impl Dashboard {
                 ui.label(RichText::new("เพิ่มบอทตัวแรก").size(20.).strong());
                 theme::hint(ui, "กรอกที่อยู่เซิร์ฟเวอร์ เลือกรุ่น Minecraft แล้วตั้งชื่อบอท", p);
                 if theme::primary_button(ui, "+ เพิ่มบอท", p).clicked() {
-                    self.page = Page::Connect;
+                    self.view.page = Page::Connect;
                 }
             });
             ui.add_space(12.);
@@ -44,9 +44,9 @@ impl Dashboard {
             self.no_bots(ui, p);
             return;
         }
-        let bag = self.page == Page::Inventory;
+        let bag = self.view.page == Page::Inventory;
         self.bot_dropdowns(ui, !bag, p);
-        if bag && self.selected_bot.is_none() {
+        if bag && self.view.selected_bot.is_none() {
             theme::card(p).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
                 theme::section(ui, NavIcon::Bag, "เลือกบอทเพื่อเปิดกระเป๋า", p);
@@ -56,7 +56,8 @@ impl Dashboard {
                         let bot = &self.sessions[i];
                         let button = format!("{}  ·  {}", bot.player, bot.address);
                         if ui.add(egui::Button::new(button).wrap()).clicked() {
-                            self.selected_bot = Some((bot.address.clone(), bot.player.clone()));
+                            self.view.selected_bot =
+                                Some((bot.address.clone(), bot.player.clone()));
                         }
                     }
                 });
@@ -89,7 +90,7 @@ impl Dashboard {
             |this, ui| {
                 theme::card(p).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    this.backup.ui(ui, &mut this.sessions, p);
+                    this.view.backup.ui(ui, &mut this.sessions, p);
                 });
             },
             |this, ui| this.system_actions(ui, p),
@@ -129,136 +130,6 @@ impl Dashboard {
         });
     }
 
-    fn mobile_view(&mut self, ui: &mut Ui, ctx: &egui::Context, p: &Palette) {
-        theme::pair(
-            ui,
-            self,
-            |this, ui| this.pair_phone(ui, ctx, p),
-            |_, ui| Self::phone_help(ui, p),
-        );
-    }
-    fn pair_phone(&mut self, ui: &mut Ui, ctx: &egui::Context, p: &Palette) {
-        theme::card(p).show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            theme::section(ui, NavIcon::Mobile, "การเชื่อมต่อผ่าน LAN", p);
-            let mut enabled = self.mobile.is_some();
-            ui.horizontal_wrapped(|ui| {
-                theme::status_dot(
-                    ui,
-                    if enabled { p.mint } else { p.muted },
-                    enabled && self.motion,
-                );
-                if ui
-                    .checkbox(&mut enabled, "เปิดรับคำสั่งจากเบราว์เซอร์ (LAN)")
-                    .changed()
-                {
-                    self.mobile_error.clear();
-                    self.reveal_code = false;
-                    if enabled {
-                        match mobile::Mobile::open(&self.runtime, ctx.clone()) {
-                            Ok(web) => {
-                                self.mobile = Some(web);
-                                self.notify("เปิดเว็บควบคุมผ่าน LAN แล้ว");
-                            }
-                            Err(e) => self.mobile_error = e.to_string(),
-                        }
-                    } else {
-                        self.mobile = None;
-                        self.notify("ปิดเว็บควบคุมผ่าน LAN แล้ว");
-                    }
-                }
-            });
-            if !enabled {
-                theme::hint(ui, "เปิดสวิตช์เพื่อรับที่อยู่เว็บและรหัสสำหรับเชื่อมต่อ", p);
-            }
-            let mut copied_toast = None;
-            if let Some(web) = &self.mobile {
-                ui.add_space(8.0);
-                theme::inner_card(p).show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.label(RichText::new("ที่อยู่สำหรับเปิดบนมือถือ").size(12.5).color(p.muted));
-                    ui.horizontal_wrapped(|ui| {
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(&web.url).strong().size(15.5).color(p.sky),
-                            )
-                            .wrap(),
-                        );
-                        if ui.button("คัดลอกที่อยู่").clicked() {
-                            ctx.copy_text(web.url.clone());
-                            copied_toast = Some("คัดลอก URL แล้ว");
-                        }
-                    });
-                    ui.add_space(6.0);
-                    ui.label(
-                        RichText::new("รหัสเชื่อมต่อ (เปลี่ยนใหม่ทุกครั้งที่เปิด)")
-                            .size(12.5)
-                            .color(p.muted),
-                    );
-                    ui.horizontal_wrapped(|ui| {
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(if self.reveal_code {
-                                    web.code.as_str()
-                                } else {
-                                    "••••••••••••"
-                                })
-                                .strong()
-                                .size(14.5)
-                                .color(p.mint),
-                            )
-                            .wrap(),
-                        );
-                        if ui
-                            .button(if self.reveal_code {
-                                "ซ่อนรหัส"
-                            } else {
-                                "แสดงรหัส"
-                            })
-                            .clicked()
-                        {
-                            self.reveal_code = !self.reveal_code;
-                        }
-                        if ui.button("คัดลอกรหัส").clicked() {
-                            ctx.copy_text(web.code.clone());
-                            copied_toast = Some("คัดลอกรหัสเชื่อมต่อแล้ว");
-                        }
-                    });
-                });
-            }
-            if let Some(msg) = copied_toast {
-                self.notify(msg);
-            }
-            if !self.mobile_error.is_empty() {
-                ui.colored_label(p.coral, &self.mobile_error);
-            }
-        });
-    }
-    fn phone_help(ui: &mut Ui, p: &Palette) {
-        theme::card(p).show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            theme::section(ui, NavIcon::Info, "เชื่อมต่อจากมือถือ", p);
-            for (i, line) in [
-                "เชื่อมต่อมือถือกับ Wi-Fi วงเดียวกับคอมพิวเตอร์",
-                "เปิดที่อยู่เว็บจากแอปในเบราว์เซอร์มือถือ",
-                "ใส่รหัสเชื่อมต่อ แล้วเลือกบอทเพื่อสั่งเริ่มหรือหยุด",
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                ui.horizontal(|ui| {
-                    theme::pill(ui, (i + 1).to_string(), p.accent, p.accent_soft, None);
-                    ui.add(egui::Label::new(line).wrap());
-                });
-            }
-            theme::hint(
-                ui,
-                "ใช้เฉพาะเครือข่ายที่ไว้ใจได้ เก็บรหัสเป็นความลับและปิดเมื่อใช้งานเสร็จ",
-                p,
-            );
-        });
-    }
-
     fn log_view(&mut self, ui: &mut Ui, p: &Palette) {
         theme::card(p).show(ui, |ui| {
             let width = ui.available_width();
@@ -266,14 +137,14 @@ impl Dashboard {
             ui.horizontal_wrapped(|ui| {
                 theme::search(
                     ui,
-                    &mut self.log_search,
+                    &mut self.view.log_search,
                     "ค้นหาเหตุการณ์ บอท หรือเซิร์ฟเวอร์",
                     width.min(365.),
                     p,
                 );
-                if !self.log_search.is_empty() && ui.button("ล้างคำค้น").clicked()
+                if !self.view.log_search.is_empty() && ui.button("ล้างคำค้น").clicked()
                 {
-                    self.log_search.clear();
+                    self.view.log_search.clear();
                 }
                 if !self.history.is_empty() && theme::danger_button(ui, "ล้างบันทึก", p).clicked()
                 {
@@ -281,7 +152,7 @@ impl Dashboard {
                     self.notify("ล้างบันทึกแล้ว");
                 }
             });
-            let query = self.log_search.trim().to_lowercase();
+            let query = self.view.log_search.trim().to_lowercase();
             let mut lines = self
                 .history
                 .iter()

@@ -35,7 +35,6 @@ pub struct Updater {
     confirm: bool,
     next_check: Option<std::time::Instant>,
     dismissed_version: Option<String>,
-    logo: Option<egui::TextureHandle>,
 }
 
 fn version(s: &str) -> Option<[u64; 3]> {

@@ -1,5 +1,5 @@
 use super::*;
-fn sample() -> Dashboard {
+pub(super) fn sample() -> Dashboard {
     let mut d = Dashboard::new(
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -23,7 +23,7 @@ fn bot_shortcuts_follow_the_correct_server() {
     for (i, page) in [(1, Page::Manual), (0, Page::Inventory)] {
         let s = &d.sessions[i];
         d.open_bot((s.address.clone(), s.player.clone()), page);
-        assert_eq!(d.page, page);
+        assert_eq!(d.view.page, page);
         assert_eq!(d.selected_indices(), [i]);
     }
 }
@@ -40,8 +40,8 @@ fn all_pages_fit_the_window_width() {
                 if selected && !matches!(page, Page::Inventory | Page::Manual | Page::Automation) {
                     continue;
                 }
-                d.page = page;
-                d.selected_bot =
+                d.view.page = page;
+                d.view.selected_bot =
                     selected.then(|| (d.sessions[0].address.clone(), d.sessions[0].player.clone()));
                 for _ in 0..2 {
                     let input = egui::RawInput {
@@ -137,10 +137,10 @@ fn metrics_filter_the_fleet_and_sidebar_switches_pages() {
         .iter()
         .any(|(s, _)| s == "Player0123456789"));
     click(&mut d, &ctx, w, "ควบคุม");
-    assert_eq!(d.page, Page::Manual);
+    assert_eq!(d.view.page, Page::Manual);
     assert_eq!(d.selected_indices(), [0]);
     click(&mut d, &ctx, w, "ตกแต่งธีม");
-    assert_eq!(d.page, Page::Appearance);
+    assert_eq!(d.view.page, Page::Appearance);
     click(&mut d, &ctx, w, "Cloud");
     assert_eq!(d.background, theme::PRESETS[1].bg);
 }
@@ -152,5 +152,5 @@ fn compact_navigation_opens_and_selects_a_page() {
     configure_fonts(&ctx);
     click(&mut d, &ctx, 360., "เมนู");
     click(&mut d, &ctx, 360., "ตารางเวลา");
-    assert_eq!(d.page, Page::Schedule);
+    assert_eq!(d.view.page, Page::Schedule);
 }

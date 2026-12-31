@@ -102,8 +102,16 @@ enum Outcome {
     Loaded(Vec<Profile>),
     Cancelled,
 }
+#[derive(serde::Serialize)]
+pub enum WebFile {
+    Import,
+    Export(String),
+}
+
 #[derive(Default)]
 pub struct BackupUi {
+    pub web_file: Option<WebFile>,
+    web_import: Option<bool>,
     secrets: bool,
     pending: Option<mpsc::Receiver<Result<Outcome, String>>>,
     imported: Option<Vec<Profile>>,
@@ -156,7 +164,38 @@ fn save_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     result.map_err(|e| format!("บันทึกไฟล์สำรองไม่สำเร็จ: {e}"))
 }
 impl BackupUi {
+    pub fn receive_web_file(&mut self, text: &str) {
+        let Some(secrets) = self.web_import.take() else {
+            return;
+        };
+        match decode(text.as_bytes(), secrets) {
+            Ok(profiles) => {
+                self.message = format!("อ่าน {} โปรไฟล์แล้ว พร้อมนำเข้า", profiles.len());
+                self.imported = Some(profiles);
+            }
+            Err(error) => self.message = error,
+        }
+    }
+
     fn begin(&mut self, export: Option<Value>, ctx: &eframe::egui::Context) {
+        if crate::mobile::remote(ctx) {
+            self.web_import = None;
+            self.message.clear();
+            self.web_file = match export {
+                Some(value) => match serde_json::to_string_pretty(&value) {
+                    Ok(text) if text.len() <= MAX_BYTES => Some(WebFile::Export(text)),
+                    _ => {
+                        self.message = "ไฟล์สำรองใหญ่เกิน 5 MiB".into();
+                        None
+                    }
+                },
+                None => {
+                    self.web_import = Some(self.secrets);
+                    Some(WebFile::Import)
+                }
+            };
+            return;
+        }
         let (tx, rx) = mpsc::channel();
         self.pending = Some(rx);
         self.imported = None;
@@ -284,6 +323,28 @@ impl BackupUi {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn web_backup_respects_secret_selection_and_requires_import_confirmation() {
+        use eframe::egui;
+        let mut app = crate::layout_tests::sample();
+        let mut backup = BackupUi::default();
+        let ctx = egui::Context::default();
+        ctx.data_mut(|data| data.insert_temp(egui::Id::new("lan-host"), egui::Context::default()));
+        app.sessions[0].set_auto_login("test-password".into());
+        backup.begin(Some(encode(&app.sessions, false)), &ctx);
+        let Some(WebFile::Export(text)) = backup.web_file.take() else {
+            panic!("expected JSON export")
+        };
+        assert!(!text.contains("test-password"));
+        assert!(backup.pending.is_none());
+        backup.receive_web_file(&text);
+        assert!(backup.imported.is_none());
+        backup.begin(None, &ctx);
+        assert!(matches!(backup.web_file, Some(WebFile::Import)));
+        backup.receive_web_file(&text);
+        assert_eq!(backup.imported.as_ref().unwrap().len(), 2);
+        assert_eq!(app.sessions.len(), 2);
+    }
     #[test]
     fn secrets_require_opt_in_on_export_and_import() {
         let mut s = Session::saved("localhost:25565".into(), "Bot".into(), 779);

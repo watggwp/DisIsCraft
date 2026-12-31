@@ -654,11 +654,11 @@ dependencies = [
 
 [[package]]
 name = "disiscraft"
-version = "2.0.0"
+version = "2.1.0"
 
 [[package]]
 name = "disiscraft-native"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "axum",
  "disiscraft",
@@ -668,6 +668,7 @@ dependencies = [
  "ghast-inventory",
  "image",
  "md-5",
+ "serde",
  "serde_json",
  "tauri-winres",
  "tokio",

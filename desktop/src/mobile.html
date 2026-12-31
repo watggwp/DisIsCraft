@@ -2,161 +2,40 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ควบคุมผ่านเว็บ · DisIsCraft</title>
-<link rel="stylesheet" href="/interface.css">
-<style>
-  [hidden] { display:none !important }
-  h1 { font-size:1.15rem }
-  article { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem }
-  .info { flex:1 1 16rem; min-width:0 }
-  .name-row { gap:.55rem; font-size:1.08rem }
-  .dot { flex:none; width:.64rem; height:.64rem; border-radius:50%; background:var(--muted) }
-  .dot.on { background:var(--accent); box-shadow:0 0 0 4px #63e8c11a }
-  .dot.wait { background:var(--gold) }
-  #status { margin:1rem 0 }
-  #filter { margin-top:.8rem }
-  .meta { margin-top:.3rem }
-  .actions { gap:.6rem }
-  .empty { margin-top:1rem }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1819">
+<title>DisIsCraft · LAN</title>
+<link rel="stylesheet" href="/mobile.css">
+<script defer src="/mobile.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <span class="badge" aria-hidden="true">D</span>
-      <div><strong>DisIsCraft</strong><div class="sub">ควบคุมผ่าน LAN</div></div>
-    </div>
-    <button class="quiet" id="disconnect" hidden>ตัดการเชื่อมต่อ</button>
-  </header>
-  <form class="panel" id="pair">
-    <label>รหัสเชื่อมต่อจากแอป
-      <input id="key" type="password" required autocomplete="off" placeholder="วางรหัสจากหน้าควบคุมผ่านเว็บ">
-    </label>
-    <button>เชื่อมต่อ</button>
-  </form>
-  <p id="status" role="status">เชื่อมต่อ Wi-Fi วงเดียวกับคอมพิวเตอร์ แล้วใส่รหัสจากแอป</p>
-  <main hidden>
-    <div class="heading"><h1>บอทของคุณ</h1><span id="summary" class="sub"></span></div>
-    <input id="filter" type="search" placeholder="ค้นหาบอทหรือเซิร์ฟเวอร์" aria-label="ค้นหาบอทหรือเซิร์ฟเวอร์">
-    <p class="empty" hidden></p>
-    <div id="bots"></div>
-  </main>
+<main id="welcome">
+  <section>
+    <div class="brand"><span class="cube"></span> DisIsCraft <small>LAN</small></div>
+    <h1>ควบคุมผ่านเว็บ</h1>
+    <p id="status" role="status">กดขอเชื่อมต่อ แล้วกดอนุญาตบนคอมที่เปิด DisIsCraft ภายใน 45 วินาที</p>
+    <button id="join">ขอเชื่อมต่อ</button>
+    <footer id="address"></footer>
+  </section>
+</main>
+<div id="app" hidden>
+  <canvas tabindex="0" aria-label="หน้าควบคุม DisIsCraft"></canvas>
+  <nav>
+    <span id="live">LAN</span>
+    <button id="keyboard" class="touch" title="แสดงหรือซ่อนแป้นพิมพ์">พิมพ์</button>
+    <button id="shift" class="touch" aria-pressed="false">Shift</button>
+    <button id="drag" class="touch" aria-pressed="false">ลาก</button>
+    <button id="tip" class="touch" aria-label="วิธีใช้">?</button>
+    <button id="leave">ตัดการเชื่อมต่อ</button>
+  </nav>
+  <textarea id="input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ในช่องที่เลือก"></textarea>
+  <input id="file" type="file" hidden accept=".json,application/json">
+  <dialog>
+    <p id="message"></p>
+    <a id="link" target="_blank" rel="noopener noreferrer" hidden></a>
+    <textarea id="copy" readonly hidden></textarea>
+    <button id="close">ปิด</button>
+  </dialog>
 </div>
-<script>
-const $ = selector => document.querySelector(selector)
-const pair = $('#pair'), key = $('#key'), filter = $('#filter'), list = $('#bots')
-const disconnect = $('#disconnect'), main = $('main'), statusLine = $('#status')
-let token = '', timer, generation = 0, bots = []
-const rows = new Map()
-
-function report(text, error = false) {
-  statusLine.classList.toggle('error', error)
-  statusLine.textContent = text
-}
-
-function reset() {
-  generation++
-  clearTimeout(timer)
-  token = filter.value = key.value = ''
-  bots = []
-  rows.clear()
-  list.replaceChildren()
-  main.hidden = disconnect.hidden = true
-  pair.hidden = false
-  pair.querySelector('button').disabled = false
-  key.focus()
-}
-
-function makeRow(host, name) {
-  const row = document.createElement('article')
-  row.innerHTML = '<div class="info"><div class="name-row"><span class="dot"></span><strong></strong></div><p class="meta"></p></div><div class="actions"></div>'
-  row.querySelector('strong').textContent = name
-  for (const [label, start] of [['เริ่ม', true], ['หยุด', false]]) {
-    const button = document.createElement('button')
-    button.className = start ? 'btn-primary' : 'btn-stop'
-    button.textContent = label
-    button.setAttribute('aria-label', label + ' ' + name + ' ' + host)
-    button.onclick = async () => {
-      const session = generation
-      const buttons = row.querySelectorAll('button')
-      buttons.forEach(b => { b.disabled = true })
-      try {
-        const result = await fetch('/bots', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify([host, name, start])
-        })
-        if (generation !== session) return
-        if (!result.ok) throw Error()
-        report('ส่งคำสั่ง' + label + ' ' + name + ' แล้ว')
-      } catch {
-        if (generation === session) report('ส่งคำสั่งไม่ได้ ลองเชื่อมต่อใหม่', true)
-      } finally {
-        buttons.forEach(b => { b.disabled = false })
-      }
-    }
-    row.querySelector('.actions').append(button)
-  }
-  list.append(row)
-  return row
-}
-
-function render() {
-  const query = filter.value.trim().toLowerCase()
-  const current = new Set()
-  let online = 0, visible = 0
-  for (const [host, name, state] of bots) {
-    const id = JSON.stringify([host, name])
-    current.add(id)
-    if (!rows.has(id)) rows.set(id, makeRow(host, name))
-    const row = rows.get(id)
-    const on = state === 'เข้าเกมแล้ว'
-    if (on) online++
-    row.querySelector('.dot').className = 'dot' + (on ? ' on' : state.includes('กำลัง') ? ' wait' : '')
-    row.querySelector('.meta').textContent = host + ' · ' + state
-    row.hidden = !(name + ' ' + host).toLowerCase().includes(query)
-    if (!row.hidden) visible++
-  }
-  for (const [id, row] of rows) {
-    if (!current.has(id)) { row.remove(); rows.delete(id) }
-  }
-  $('#summary').textContent = 'ออนไลน์ ' + online + ' / ' + bots.length
-  $('.empty').hidden = visible > 0
-  $('.empty').textContent = bots.length ? 'ไม่พบบอทที่ตรงกับคำค้น' : 'เพิ่มบอทในแอปบนคอมพิวเตอร์เพื่อเริ่มใช้งาน'
-}
-
-async function refresh(session) {
-  try {
-    const result = await fetch('/bots', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
-    if (!result.ok) throw Error()
-    const data = await result.json()
-    if (session !== generation) return
-    bots = data
-    if (!pair.hidden) report('เชื่อมต่อแล้ว')
-    pair.hidden = true
-    main.hidden = disconnect.hidden = false
-    render()
-    timer = setTimeout(() => refresh(session), 2500)
-  } catch {
-    if (session !== generation) return
-    reset()
-    report('เชื่อมต่อไม่ได้ ตรวจสอบรหัสและสวิตช์บนคอมพิวเตอร์', true)
-  }
-}
-
-filter.oninput = render
-disconnect.onclick = () => { reset(); report('ตัดการเชื่อมต่อแล้ว บอทยังคงทำงานตามเดิม') }
-pair.onsubmit = event => {
-  event.preventDefault()
-  if (!key.value.trim()) return
-  token = key.value.trim()
-  key.value = ''
-  pair.querySelector('button').disabled = true
-  report('กำลังเชื่อมต่อ…')
-  refresh(++generation)
-}
-</script>
 </body>
 </html>
