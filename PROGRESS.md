@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch feature/phase-a · Git HEAD ตอนบันทึก bcae3e5 feat: synchronize versioned item stacks, inventory clicks and container menus
-- Phase A6 · A5 หน้าต่างและ dialog แบบปุ่มใช้งานได้ใน mock อนุญาตเฉพาะคำสั่งที่ยืนยันและ custom action ปิดปุ่มส่งฟอร์มที่ยังไม่รองรับ
-- ผลตรวจ Windows clippy --all-targets -D warnings ผ่านหลังแก้ as_chunks, desktop 77 ข้าม 5 core 4 npm build ผ่าน
-- ถัดไป ทดสอบการเข้าเล่น 26.x ด้วยข้อมูล replay ของ ghast-protocol ใน localhost จากนั้น Playwright และตรวจคำสั่งด้วย minecraft-protocol
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/legacy.rs, desktop/src/legacy/packets.rs, desktop/src/legacy/play.rs, desktop/src/legacy/world.rs, desktop/tools/generate_protocols.cjs, desktop/src/legacy/dialogs.rs ตรวจ git log และ git status จริงเสมอ
+- Branch feature/phase-a · Git HEAD ตอนบันทึก bcfa951 feat: confirm commands and handle server dialog buttons in Java 1.21.6 and newer
+- Phase A6 · ครบ TCP mock 763–774 และ replay 775–779 เพิ่ม check_protocols.cjs ตรวจไบต์ 9 แบบต่อกลุ่มผ่านตัวอ่านอิสระ
+- ผลตรวจ node desktop/tests/check_protocols.cjs ผ่าน 108 รายการ clippy desktop -D warnings ผ่าน Windows core 4 desktop 77 ข้าม 6 npm ผ่าน แยกรัน replay และ Playwright แล้ว
+- ถัดไป ทวนข้อจำกัด UTF-16 และการกรอกคำสั่งไม่ครบก่อนบิลด์
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/legacy/tests.rs, desktop/tests/check_protocols.cjs ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

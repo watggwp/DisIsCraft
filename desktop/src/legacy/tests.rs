@@ -24,6 +24,11 @@ async fn exchange(v: u16) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap().to_string();
     let (tx, rx) = std::sync::mpsc::sync_channel(4);
+    let trace = |state: &str, name: &str, frame: &[u8]| {
+        if std::env::var_os("DISISCRAFT_TEST_CODEC").is_some() {
+            println!("FIXTURE {v} {state} {name} {frame:?}");
+        }
+    };
     let mock = async {
         let socket = listener.accept().await.unwrap().0;
         socket.set_nodelay(true).unwrap();
@@ -40,6 +45,7 @@ async fn exchange(v: u16) {
         assert_eq!(read_string(&mut h).unwrap(), "127.0.0.1");
         assert_eq!(h[2], 2);
         let hello = wire.recv().await.unwrap();
+        trace("login", "login_start", &hello);
         assert_eq!(&hello[..5], &[0, 3, b'B', b'o', b't']);
         assert_eq!(hello.len(), 21 + usize::from(v == 763));
         if v == 763 {
@@ -62,6 +68,7 @@ async fn exchange(v: u16) {
                 [protocol.id(Login, "login_acknowledged").unwrap()]
             );
             let settings = wire.recv().await.unwrap();
+            trace("configuration", "settings", &settings);
             assert_eq!(settings[0], protocol.id(Configuration, "settings").unwrap());
             assert_eq!(settings.len(), 14 + usize::from(v >= 768));
             if v >= 766 {
@@ -86,10 +93,9 @@ async fn exchange(v: u16) {
             .await
             .unwrap();
         if v == 763 {
-            assert_eq!(
-                wire.recv().await.unwrap()[0],
-                protocol.id(Play, "settings").unwrap()
-            );
+            let settings = wire.recv().await.unwrap();
+            trace("play", "settings", &settings);
+            assert_eq!(settings[0], protocol.id(Play, "settings").unwrap());
         }
         let mut sys = Vec::new();
         if v >= 765 {
@@ -107,6 +113,7 @@ async fn exchange(v: u16) {
             ("chat_message", "hello world", 21 + usize::from(v >= 770)),
         ] {
             let data = wire.recv().await.unwrap();
+            trace("play", name, &data);
             let mut b = &data[1..];
             assert_eq!(data[0], protocol.id(Play, name).unwrap());
             assert_eq!(read_string(&mut b).unwrap(), text);
@@ -119,6 +126,7 @@ async fn exchange(v: u16) {
             .await
             .unwrap();
         let pong = wire.recv().await.unwrap();
+        trace("play", "keep_alive", &pong);
         assert_eq!(pong[0], protocol.id(Play, "keep_alive").unwrap());
         assert_eq!(&pong[1..], &7i64.to_be_bytes());
         let mut position = Vec::new();
@@ -142,6 +150,7 @@ async fn exchange(v: u16) {
             .unwrap();
         assert_eq!(wire.recv().await.unwrap(), [0, 9]);
         let pos = wire.recv().await.unwrap();
+        trace("play", "position_look", &pos);
         assert_eq!(pos[0], protocol.id(Play, "position_look").unwrap());
         assert_eq!(&pos[1..9], &3.0f64.to_be_bytes());
         assert_eq!(pos.len(), 34);
@@ -166,10 +175,12 @@ async fn exchange(v: u16) {
             let frame = wire.recv().await.unwrap();
             let packet = |name| frame[0] == protocol.id(Play, name).unwrap();
             if packet("held_item_slot") {
+                trace("play", "held_item_slot", &frame);
                 assert_eq!(&frame[1..], &[0, 3]);
                 selected = true;
             }
             if packet("use_item") {
+                trace("play", "use_item", &frame);
                 assert!(selected);
                 assert_eq!(frame.len(), if v >= 767 { 11 } else { 3 });
                 used = true;
@@ -183,6 +194,28 @@ async fn exchange(v: u16) {
             }
         }
         assert!(moved);
+        let mut bag = vec![0, 12, 46];
+        bag.extend([0; 47]);
+        wire.send(server(v, Play, "window_items"), &bag)
+            .await
+            .unwrap();
+        wire.send(server(v, Play, "keep_alive"), &8i64.to_be_bytes())
+            .await
+            .unwrap();
+        let next = |name| protocol.id(Play, name).unwrap();
+        while wire.recv().await.unwrap()[0] != next("keep_alive") {}
+        tx.send(crate::control::Input::Run(vec![
+            crate::control::Action::Click(9, false),
+        ]))
+        .unwrap();
+        loop {
+            let frame = wire.recv().await.unwrap();
+            if frame[0] == next("window_click") {
+                trace("play", "window_click", &frame);
+                assert_eq!(&frame[1..], &[0, 12, 0, 9, 0, 0, 0, 0]);
+                break;
+            }
+        }
     };
     let mut events = TestEvents {
         driver: Some(crate::control::Driver::new(rx)),
@@ -401,5 +434,99 @@ fn auto_switches_wire_protocol_after_version_refusal() {
                     wire.send(0, &reply).await.unwrap();
                 }
         });
+    }
+}
+
+/// Reuse the vanilla traces from the locked dependency, never a remote game server.
+/// The 26.4.1 client shares the 26.4 codec, with its own handshake number.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires ghast-protocol capture files from the local Cargo registry"]
+async fn replay_26_sessions() {
+    use crate::session::{Session, Wake};
+    use tokio::time::{timeout, Duration};
+    let root = std::path::PathBuf::from(
+        std::env::var_os("DISISCRAFT_GHAST_FIXTURES")
+            .expect("set to ghast-protocol/tests/fixtures"),
+    );
+    for (v, suffix) in [(775, "1_2"), (776, "2"), (777, "3"), (778, "4"), (779, "4")] {
+        let data = std::fs::read(root.join(format!("capture_26_{suffix}.bin.zz"))).unwrap();
+        let mut inflated = Vec::new();
+        ZlibDecoder::new(data.as_slice())
+            .take(32 * 1024 * 1024)
+            .read_to_end(&mut inflated)
+            .unwrap();
+        let mut records = inflated.as_slice();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap().to_string();
+        let wake: Wake = std::sync::Arc::new(|| {});
+        let handle = tokio::runtime::Handle::current();
+        let mut bot = Session::connect(&handle, wake.clone(), addr, "Bot".into(), v).unwrap();
+        timeout(Duration::from_secs(12), async {
+            let socket = listener.accept().await.unwrap().0;
+            socket.set_nodelay(true).unwrap();
+            let mut wire = Wire {
+                socket,
+                threshold: None,
+                incoming: Default::default(),
+            };
+            let handshake = wire.recv().await.unwrap();
+            let mut start = handshake.as_slice();
+            take(&mut start).unwrap();
+            assert_eq!(take(&mut start).unwrap(), u32::from(v));
+            let _hello = wire.recv().await.unwrap();
+            let mut compression = None;
+            let mut login_packets = 0;
+            let mut play = 0;
+            while !records.is_empty() {
+                let [state, direction] = array(&mut records).unwrap();
+                let id = u8::try_from(take(&mut records).unwrap()).unwrap();
+                let size = take(&mut records).unwrap();
+                let mut body = bytes(&mut records, size as usize).unwrap();
+                if direction != 0 || state < 2 {
+                    continue;
+                }
+                wire.send(id, body).await.unwrap();
+                if state == 2 {
+                    login_packets += 1;
+                    if login_packets == 1 {
+                        compression = Some(take(&mut body).unwrap() as usize);
+                        if v < 778 {
+                            wire.threshold = compression;
+                        }
+                    } else {
+                        // Starting in 26.4, compression begins after the login acknowledgement.
+                        wire.recv().await.unwrap();
+                        wire.threshold = compression;
+                    }
+                }
+                if state == 4 {
+                    play += 1;
+                    if play == 48 {
+                        break;
+                    }
+                }
+            }
+            assert_eq!(login_packets, 2);
+            let mut sent = false;
+            loop {
+                bot.refresh(&handle, &wake);
+                if !sent && bot.metric() == 1 {
+                    bot.send_chat("/phase_a_probe").unwrap();
+                    sent = true;
+                }
+                tokio::select! {
+                    frame=wire.recv()=>{
+                        let frame=frame.unwrap_or_else(|e|panic!("protocol {v}: {e}"));
+                        if frame.windows(13).any(|w|w==b"phase_a_probe"){break;}
+                    }
+                    _=tokio::time::sleep(Duration::from_millis(20))=>{}
+                }
+            }
+            assert!(sent);
+            bot.stop();
+            println!("protocol {v} entered play and sent probe");
+        })
+        .await
+        .unwrap_or_else(|_| panic!("timeout for protocol {v}"));
     }
 }
