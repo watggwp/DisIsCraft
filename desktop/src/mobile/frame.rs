@@ -116,7 +116,6 @@ impl Input {
 }
 
 pub(super) struct Browser {
-    pub id: Uuid,
     ctx: egui::Context,
     view: View,
     since: Instant,
@@ -127,8 +126,8 @@ impl Browser {
         crate::configure_fonts(&ctx);
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
         ctx.data_mut(|d| d.insert_temp(host_id(), host.clone()));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-session"), id));
         Self {
-            id,
             ctx,
             view: View::default(),
             since: Instant::now(),

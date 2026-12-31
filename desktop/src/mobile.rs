@@ -1,4 +1,4 @@
-//! One opt-in LAN controller. Only the local app can grant or revoke a lease.
+//! The desktop opts in once. Each LAN tab gets an independent view and input queue slot.
 //! Browser events are processed on the UI thread against the same Dashboard.
 mod frame;
 mod panel;
@@ -16,15 +16,17 @@ use axum::{
 };
 use eframe::egui;
 use std::{
+    collections::{HashMap, VecDeque},
     io::{self, Write},
     net::{IpAddr, SocketAddr, TcpListener, UdpSocket},
-    sync::{mpsc, Arc, Mutex},
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 use tokio::{runtime::Runtime, sync::oneshot, task::JoinHandle};
 use uuid::Uuid;
 
-const WAIT: Duration = Duration::from_secs(45);
+// Bound per-tab font atlases, texture caches and pending frame memory.
+const MAX_CLIENTS: usize = 16;
 const TIMEOUT: Duration = Duration::from_secs(90);
 
 pub fn port(text: &str) -> Option<u16> {
@@ -35,35 +37,71 @@ fn local(ip: IpAddr) -> bool {
     matches!(ip, IpAddr::V4(v) if v.is_private() || v.is_loopback() || v.is_link_local())
 }
 
-#[derive(Clone, Copy)]
 struct Device {
     id: Uuid,
+    number: u64,
     ip: IpAddr,
-    approved: bool,
     updated: Instant,
     seq: u64,
+    // Only one frame may be uploading, queued or compressing per tab.
+    slot: Arc<tokio::sync::Semaphore>,
 }
 
 #[derive(Default)]
 struct Access {
     closed: bool,
-    device: Option<Device>,
+    last_number: u64,
+    devices: Vec<Device>,
+    frames: VecDeque<RequestFrame>,
 }
 impl Access {
-    fn current(&mut self) -> Option<Device> {
-        self.device = self.device.filter(|d| {
-            !self.closed && d.updated.elapsed() < if d.approved { TIMEOUT } else { WAIT }
-        });
-        self.device
+    fn retain(&mut self, keep: impl Fn(&Device) -> bool) {
+        let before = self.devices.len();
+        self.devices
+            .retain(|device| device.updated.elapsed() < TIMEOUT && keep(device));
+        if before != self.devices.len() {
+            // Drop queued input before it can reach the shared Dashboard.
+            self.frames
+                .retain(|frame| self.devices.iter().any(|d| d.id == frame.id));
+        }
     }
-    fn authorize(&mut self, ip: IpAddr, headers: &HeaderMap) -> Result<Device, StatusCode> {
+    fn expire(&mut self) {
+        self.retain(|_| true);
+    }
+    fn connect(&mut self, ip: IpAddr) -> Result<Uuid, StatusCode> {
+        self.expire();
+        if self.closed {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        if self.devices.len() >= MAX_CLIENTS {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
+        let id = Uuid::new_v4();
+        self.last_number += 1;
+        self.devices.push(Device {
+            id,
+            number: self.last_number,
+            ip,
+            updated: Instant::now(),
+            seq: 0,
+            slot: Arc::new(tokio::sync::Semaphore::new(1)),
+        });
+        Ok(id)
+    }
+    fn disconnect(&mut self, id: Uuid) {
+        self.retain(|d| d.id != id);
+    }
+    fn authorize(&mut self, ip: IpAddr, headers: &HeaderMap) -> Result<&mut Device, StatusCode> {
         let key = headers
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|s| s.strip_prefix("Bearer "))
-            .and_then(|s| Uuid::parse_str(s).ok());
-        self.current()
-            .filter(|d| d.ip == ip && Some(d.id) == key)
+            .and_then(|s| Uuid::parse_str(s).ok())
+            .ok_or(StatusCode::UNAUTHORIZED)?;
+        self.expire();
+        self.devices
+            .iter_mut()
+            .find(|d| d.ip == ip && d.id == key)
             .ok_or(StatusCode::UNAUTHORIZED)
     }
 }
@@ -80,7 +118,6 @@ struct WebState {
     origin: String,
     ctx: egui::Context,
     access: Arc<Mutex<Access>>,
-    frames: mpsc::SyncSender<RequestFrame>,
 }
 
 async fn guard(
@@ -117,19 +154,7 @@ async fn connect(
     State(s): State<WebState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
 ) -> Result<String, StatusCode> {
-    let mut access = s.access.lock().unwrap();
-    if access.current().is_some() {
-        return Err(StatusCode::CONFLICT);
-    }
-    let id = Uuid::new_v4();
-    access.device = Some(Device {
-        id,
-        ip: addr.ip(),
-        approved: false,
-        updated: Instant::now(),
-        seq: 0,
-    });
-    drop(access);
+    let id = s.access.lock().unwrap().connect(addr.ip())?;
     s.ctx.request_repaint();
     Ok(id.to_string())
 }
@@ -140,8 +165,8 @@ async fn disconnect(
     headers: HeaderMap,
 ) -> Result<StatusCode, StatusCode> {
     let mut access = s.access.lock().unwrap();
-    access.authorize(addr.ip(), &headers)?;
-    access.device = None;
+    let id = access.authorize(addr.ip(), &headers)?.id;
+    access.disconnect(id);
     drop(access);
     s.ctx.request_repaint();
     Ok(StatusCode::NO_CONTENT)
@@ -153,42 +178,37 @@ async fn render(
     req: Request,
 ) -> Result<Response, StatusCode> {
     let (parts, body) = req.into_parts();
-    let device = s
+    let _permit = s
         .access
         .lock()
         .unwrap()
-        .authorize(addr.ip(), &parts.headers)?;
-    if !device.approved {
-        return Err(StatusCode::ACCEPTED);
-    }
+        .authorize(addr.ip(), &parts.headers)?
+        .slot
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     let limit = if parts.headers.contains_key("x-lan-import") {
         11 * 1024 * 1024
     } else {
         64 * 1024
     };
-    let bytes = to_bytes(body, limit)
+    let bytes = tokio::time::timeout(Duration::from_secs(20), to_bytes(body, limit))
         .await
+        .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
         .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
     let input = frame::Input::parse(&bytes)?;
     let (reply, rx) = oneshot::channel();
-    let id = {
+    {
         let mut access = s.access.lock().unwrap();
-        let mut device = access.authorize(addr.ip(), &parts.headers)?;
+        let device = access.authorize(addr.ip(), &parts.headers)?;
         if input.seq != device.seq + 1 {
             return Err(StatusCode::CONFLICT);
         }
         device.seq = input.seq;
         device.updated = Instant::now();
-        s.frames
-            .try_send(RequestFrame {
-                id: device.id,
-                input,
-                reply,
-            })
-            .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
-        access.device = Some(device);
-        device.id
-    };
+        let id = device.id;
+        access.frames.push_back(RequestFrame { id, input, reply });
+    }
     s.ctx.request_repaint();
     let bytes = tokio::time::timeout(Duration::from_secs(8), rx)
         .await
@@ -202,15 +222,10 @@ async fn render(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    if !s
-        .access
+    s.access
         .lock()
         .unwrap()
-        .current()
-        .is_some_and(|d| d.id == id && d.approved)
-    {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+        .authorize(addr.ip(), &parts.headers)?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/octet-stream"),
@@ -224,8 +239,8 @@ async fn render(
 pub struct Mobile {
     url: String,
     access: Arc<Mutex<Access>>,
-    frames: mpsc::Receiver<RequestFrame>,
-    browser: Option<frame::Browser>,
+    browsers: HashMap<Uuid, frame::Browser>,
+    pub(crate) export_secrets: bool,
     task: JoinHandle<()>,
 }
 
@@ -269,14 +284,12 @@ impl Mobile {
         listener.set_nonblocking(true)?;
         let _guard = runtime.enter();
         let listener = tokio::net::TcpListener::from_std(listener)?;
-        let (tx, frames) = mpsc::sync_channel(1);
         let access = Arc::new(Mutex::new(Access::default()));
         let state = WebState {
             host,
             origin: url.clone(),
             ctx,
             access: access.clone(),
-            frames: tx,
         };
         let app = Router::new()
             .route("/", get(|| async { Html(include_str!("mobile.html")) }))
@@ -313,26 +326,29 @@ impl Mobile {
         Ok(Self {
             url,
             access,
-            frames,
-            browser: None,
+            browsers: HashMap::new(),
+            export_secrets: false,
             task,
         })
     }
-    fn device(&self) -> Option<Device> {
-        self.access.lock().unwrap().current()
-    }
-    fn decide(&self, id: Uuid, allow: bool) {
+    fn clients(&self) -> Vec<(Uuid, u64, IpAddr)> {
         let mut access = self.access.lock().unwrap();
-        if let Some(mut d) = access.current().filter(|d| d.id == id) {
-            d.approved = allow;
-            d.updated = Instant::now();
-            access.device = allow.then_some(d);
-        }
+        access.expire();
+        access
+            .devices
+            .iter()
+            .map(|d| (d.id, d.number, d.ip))
+            .collect()
+    }
+    fn disconnect(&self, id: Uuid) {
+        self.access.lock().unwrap().disconnect(id);
     }
 }
 impl Drop for Mobile {
     fn drop(&mut self) {
-        self.access.lock().unwrap().closed = true;
+        let mut access = self.access.lock().unwrap();
+        access.closed = true;
+        access.retain(|_| false);
         self.task.abort();
     }
 }
@@ -349,29 +365,47 @@ pub fn remote(ctx: &egui::Context) -> bool {
 }
 
 impl crate::Dashboard {
-    pub(super) fn pump_browser(&mut self, ctx: &egui::Context, counts: [usize; 4]) -> bool {
+    pub(super) fn pump_browser(&mut self, ctx: &egui::Context, counts: [usize; 4]) {
         let Some(web) = self.mobile.as_mut() else {
-            return false;
+            return;
         };
-        let current = web.device().filter(|d| d.approved).map(|d| d.id);
-        if web.browser.as_ref().is_some_and(|b| Some(b.id) != current) {
-            web.browser = None;
+        {
+            let mut access = web.access.lock().unwrap();
+            access.expire();
+            web.browsers
+                .retain(|id, _| access.devices.iter().any(|d| d.id == *id));
         }
-        let Ok(req) = web.frames.try_recv() else {
-            return false;
-        };
-        if req.reply.is_closed() || Some(req.id) != current {
-            return false;
+        // A burst of clients must not monopolize the desktop's event loop.
+        // Take work in arrival order and never hold the access lock while painting.
+        let start = Instant::now();
+        for _ in 0..MAX_CLIENTS {
+            let Some(web) = self.mobile.as_mut() else {
+                return;
+            };
+            let req = web.access.lock().unwrap().frames.pop_front();
+            let Some(req) = req else { return };
+            if req.reply.is_closed() {
+                continue;
+            }
+            let mut browser = web
+                .browsers
+                .remove(&req.id)
+                .unwrap_or_else(|| frame::Browser::new(ctx, req.id));
+            let bytes = browser.render(self, counts, req.input);
+            if let Some(web) = self.mobile.as_mut() {
+                web.browsers.insert(req.id, browser);
+                let _ = req.reply.send(bytes);
+            }
+            if start.elapsed() >= Duration::from_millis(8) {
+                break;
+            }
         }
-        let mut browser = web
-            .browser
-            .take()
-            .unwrap_or_else(|| frame::Browser::new(ctx, req.id));
-        let bytes = browser.render(self, counts, req.input);
-        if let Some(web) = &mut self.mobile {
-            web.browser = Some(browser);
-            let _ = req.reply.send(bytes);
+        if self
+            .mobile
+            .as_ref()
+            .is_some_and(|web| !web.access.lock().unwrap().frames.is_empty())
+        {
+            ctx.request_repaint();
         }
-        true
     }
 }

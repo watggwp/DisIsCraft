@@ -90,7 +90,9 @@ impl Dashboard {
             |this, ui| {
                 theme::card(p).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    this.view.backup.ui(ui, &mut this.sessions, p);
+                    let allow_export = !mobile::remote(ui.ctx())
+                        || this.mobile.as_ref().is_some_and(|web| web.export_secrets);
+                    this.view.backup.ui(ui, &mut this.sessions, p, allow_export);
                 });
             },
             |this, ui| this.system_actions(ui, p),

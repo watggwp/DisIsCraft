@@ -6,33 +6,24 @@ use crate::{
 use egui::{RichText, Ui};
 
 impl Dashboard {
-    // Do not render this panel in the browser. An approval is tied to the
-    // request displayed when the user pressed the button, even if it expires.
-    pub(crate) fn browser_access(&self, ctx: &egui::Context) {
+    pub(crate) fn browser_access(&mut self, ctx: &egui::Context) {
         let Some(web) = &self.mobile else { return };
-        let Some(device) = web.device() else { return };
+        let clients = web.clients().len();
         let p = Palette::from_rgb(self.background, self.accent);
-        ctx.request_repaint_after(Duration::from_secs(1));
+        if clients > 0 {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
         egui::TopBottomPanel::top("lan-access").show(ctx, |ui| {
-            ui.push_id(device.id, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    theme::status_dot(ui, if device.approved { p.mint } else { p.gold }, false);
-                    if device.approved {
-                        ui.strong(format!("เว็บที่เชื่อมต่อ  ·  {}", device.ip));
-                        if ui.button("ตัดการเชื่อมต่อ").clicked() {
-                            web.decide(device.id, false);
-                        }
-                    } else {
-                        ui.strong(format!("{} ขอควบคุมผ่าน LAN", device.ip));
-                        ui.label("อนุญาตให้ควบคุมบอท ตั้งค่า และสำรองข้อมูลรวมถึงรหัสเกม");
-                        if theme::primary_button(ui, "อนุญาต", &p).clicked() {
-                            web.decide(device.id, true);
-                        }
-                        if ui.button("ปฏิเสธ").clicked() {
-                            web.decide(device.id, false);
-                        }
-                    }
-                });
+            ui.horizontal_wrapped(|ui| {
+                theme::status_dot(ui, p.mint, false);
+                ui.strong(format!("เปิด LAN  ·  เชื่อมต่อ {clients} แท็บ"));
+                if ui.button("จัดการ").clicked() {
+                    self.view.page = crate::Page::Mobile;
+                }
+                if ui.button("ปิดเว็บ").clicked() {
+                    self.mobile = None;
+                    self.notify("ปิดเว็บและตัดการเชื่อมต่อทั้งหมดแล้ว");
+                }
             });
         });
     }
@@ -49,11 +40,11 @@ impl Dashboard {
     fn lan_help(ui: &mut Ui, p: &Palette) {
         theme::card(p).show(ui,|ui| {
             ui.set_min_width(ui.available_width());
-            theme::section(ui,NavIcon::Info,"เชื่อมต่อโดยไม่ใช้รหัสผ่าน",p);
+            theme::section(ui,NavIcon::Info,"เปิดใช้ได้หลายเครื่อง",p);
             let steps = [
-                "ต่อมือถือหรือคอมอีกเครื่องเข้ากับ LAN เดียวกัน",
-                "เปิดที่อยู่เว็บพร้อมพอร์ต แล้วกด “ขอเชื่อมต่อ”",
-                "ตรวจ IP ที่แถบด้านบนของแอป แล้วกด “อนุญาต” ภายใน 45 วินาที",
+                "เชื่อมต่ออุปกรณ์กับ LAN เดียวกัน",
+                "เปิดที่อยู่เว็บพร้อมพอร์ตเพื่อเข้าใช้งานทันที",
+                "แต่ละแท็บเลือกหน้าและบอทได้เอง ทุกคนใช้บอทชุดเดียวกัน",
             ];
             for (i,line) in steps.iter().enumerate() {
                 ui.horizontal(|ui| {
@@ -62,7 +53,7 @@ impl Dashboard {
                 });
             }
             ui.separator();
-            let warning = "ใช้เฉพาะ LAN ที่ไว้ใจได้ เพราะ HTTP ไม่เข้ารหัส\nอุปกรณ์ที่อนุญาตสามารถสำรองรหัสเกมได้\nปิดเว็บเมื่อใช้งานเสร็จ";
+            let warning = "ทุกเครื่องที่เข้าถึงพอร์ตนี้สั่งบอทได้ทันที\nไม่มีรหัสผ่านและ HTTP ไม่เข้ารหัส\nใช้เฉพาะ LAN ที่ไว้ใจได้และปิดเว็บเมื่อใช้เสร็จ";
             theme::hint(ui,warning,p);
         });
     }
@@ -73,13 +64,10 @@ impl Dashboard {
             theme::section(ui, NavIcon::Mobile, "เว็บควบคุมผ่าน LAN", p);
             let running = self.mobile.is_some();
             let remote = remote(ctx);
-            let device = self.mobile.as_ref().and_then(Mobile::device);
-            let (status, color) = match device {
-                Some(d) if d.approved => (format!("เชื่อมต่อแล้ว  ·  {}", d.ip), p.mint),
-                Some(d) => (format!("รออนุญาต  ·  {}", d.ip), p.gold),
-                None if running => ("พร้อมรับการเชื่อมต่อ".into(), p.mint),
-                None => ("ปิดอยู่".into(), p.muted),
-            };
+            let clients=self.mobile.as_ref().map(Mobile::clients).unwrap_or_default();
+            let (status,color)=if running {
+                (format!("เชื่อมต่อ {} / {MAX_CLIENTS} แท็บ",clients.len()),p.mint)
+            } else { ("ปิดอยู่".into(),p.muted) };
             ui.horizontal_wrapped(|ui| {
                 theme::status_dot(ui, color, false);
                 ui.colored_label(color, status);
@@ -94,11 +82,9 @@ impl Dashboard {
                         .hint_text("8765"),
                 );
                 if remote {
-                    if theme::danger_button(ui, "ตัดการเชื่อมต่อ", p).clicked()
-                    {
-                        if let (Some(web), Some(d)) = (&self.mobile, device) {
-                            web.decide(d.id, false);
-                        }
+                    if ui.button("ออกจากแท็บนี้").clicked(){
+                        let id=ctx.data(|data|data.get_temp::<Uuid>(egui::Id::new("lan-session")));
+                        if let (Some(web),Some(id))=(&self.mobile,id){web.disconnect(id);}
                     }
                 } else if running {
                     if theme::danger_button(ui, "ปิดเว็บ", p).clicked() {
@@ -123,7 +109,7 @@ impl Dashboard {
                     }
                 }
             });
-            if let Some(web) = &self.mobile {
+            if let Some(web) = &mut self.mobile {
                 ui.separator();
                 ui.label("ที่อยู่สำหรับเปิดในเบราว์เซอร์");
                 ui.horizontal_wrapped(|ui| {
@@ -132,7 +118,31 @@ impl Dashboard {
                         ctx.copy_text(web.url.clone());
                     }
                 });
-                theme::hint(ui, "เชื่อมต่อได้ครั้งละหนึ่งอุปกรณ์ ปิดเว็บก่อนเปลี่ยนพอร์ต", p);
+                if remote {
+                    let current=ctx.data(|data|data.get_temp::<Uuid>(egui::Id::new("lan-session")));
+                    if let Some((_,number,_))=clients.iter().find(|(id,_,_)|Some(*id)==current) {
+                        theme::hint(ui, format!("แท็บ #{number}  ·  ออกจากแท็บนี้ได้โดยไม่กระทบเครื่องอื่น"), p);
+                    }
+                } else {
+                    ui.separator();
+                    ui.checkbox(&mut web.export_secrets,"ให้เว็บสำรองรหัสเกมลงไฟล์ได้");
+                    if web.export_secrets {
+                        ui.colored_label(p.gold,"ทุกเครื่องที่เข้าเว็บสามารถดาวน์โหลดรหัสเกมได้");
+                    }
+                    ui.separator();
+                    ui.strong("แท็บที่เชื่อมต่อ");
+                    if clients.is_empty(){
+                        theme::hint(ui,"ยังไม่มีผู้ใช้งาน เปิด URL ด้านบนจากมือถือหรือคอมอีกเครื่องได้เลย",p);
+                    } else {
+                        for (id,number,ip) in clients {
+                            ui.push_id(id,|ui|ui.horizontal_wrapped(|ui| {
+                                ui.label(format!("#{number}  ·  {ip}"));
+                                if ui.button("ตัดการเชื่อมต่อ").clicked(){web.disconnect(id);}
+                            }));
+                        }
+                        theme::hint(ui,"แท็บที่ถูกตัดสามารถเปิดเว็บใหม่ได้ กดปิดเว็บเพื่อหยุดรับทุกเครื่อง",p);
+                    }
+                }
             } else {
                 ui.collapsing("เลือก IP ของเครื่องนี้เอง", |ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.lan_ip)

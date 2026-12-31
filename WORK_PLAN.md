@@ -2,16 +2,17 @@
 
 ฐาน main / v2.1.0 `509c3d1ae1ce0a0363660c8546d3b0c3ccc650b2` → `improvement/v2.2` ชื่อ branch ไม่เปลี่ยนเลขแอปหรือ protocol
 [ ] ยังไม่เริ่ม · [~] อยู่ระหว่างทำ/รอหลักฐาน · [x] ตรวจผ่านตามขอบเขต ทำ P0 → P1 → P2 → P3 → P4 ตามลำดับ ตัวเลขย่อยเรียงตาม dependency
-ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original และหลัง commit ที่แยก hunk อยู่ใน previous บนเครื่องนี้เท่านั้น
+คำสั่งต่อมาให้ push และใช้ของล่าสุด จึงรวมเฉพาะชุด LAN เดิมที่เกี่ยวข้องเป็น commit ฐานแยกบน feature branch ใช้ git status และ git log ปัจจุบันเป็นหลัก
+ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้าม push, tag, เผยแพร่หรือ bump รุ่น
 
 ## P0 • เริ่มต่อได้
 - [x] 0.1 ตรวจประวัติ เอกสาร โครงสร้าง baseline และ dirty files แยก branch
 - [x] 0.2 วาง checklist, checkpoint, AGENTS และตรวจ staged diff/commit
-- [~] 0.3 เก็บ baseline Windows ของ working tree แยกจากรายงาน Debian
+- [x] 0.3 เก็บ baseline Windows ของ working tree แยกจากรายงาน Debian
 
 ## P1 • ความปลอดภัยและบั๊ก
-- [ ] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
+- [~] 1.1 แยก auth จาก chat ปิดบัง manual, auto, echo, log, diagnostics และ LAN ทดสอบ retention
 - [ ] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
 - [ ] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [ ] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
@@ -45,3 +46,5 @@
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
 - `509c3d1` Phase 0 · checkpoint พร้อมใช้ — เพิ่ม AGENTS, WORK_PLAN และ CURRENT CHECKPOINT ก่อนประวัติเดิม · git diff --cached --check ผ่าน PROGRESS เพิ่มด้านบน 13 บรรทัด ไม่มี diff เดิมท้ายไฟล์ · ต่อไป เก็บ baseline Windows จาก working tree
+- `195b49d` Phase 0 · เริ่ม baseline Windows — ตรวจ HEAD หลัง commit และเริ่มชุดทดสอบก่อนแก้โค้ด · รอ cargo test, cargo check และ npm.cmd run build · ต่อไป ตรวจผล baseline ก่อน 1.1
+- `195b49d` Phase 0 · ฐาน LAN หลายแท็บ — ตามคำสั่ง push ใช้ชุด LAN ล่าสุดจากเครื่องซึ่งใหม่กว่า origin/main แยก commit ก่อนแก้ พบทั้ง 13 ไฟล์ตรงต้นฉบับ · Windows x64 cargo test --locked --manifest-path core/Cargo.toml 3/3, desktop/Cargo.toml 48 ผ่าน ข้าม 3 (mock TCP, egui), cargo check --locked --manifest-path desktop/Cargo.toml และ npm.cmd run build ผ่าน ไม่ได้ตรวจ GUI จริง · ต่อไป push branch แล้วทดสอบการรั่วของ auth

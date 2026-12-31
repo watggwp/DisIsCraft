@@ -21,8 +21,8 @@ fn request(addr: SocketAddr, path: &str, origin: &str, key: &str, body: &str) ->
 }
 
 #[test]
-fn lan_is_opt_in_requires_local_approval_and_revokes_access() {
-    let mut d = super::super::layout_tests::sample();
+fn lan_auto_connects_multiple_tabs_and_disconnects_independently() {
+    let mut d = crate::layout_tests::sample();
     assert!(d.mobile.is_none());
     assert_eq!(port("8765"), Some(8765));
     for invalid in ["0", "-2", "65536", "port", ""] {
@@ -47,42 +47,105 @@ fn lan_is_opt_in_requires_local_approval_and_revokes_access() {
         403
     );
     assert_eq!(send("/frame", "unknown", "{}").0, 401);
-    let key = String::from_utf8(send("/connect", "", "").1).unwrap();
+
+    let connect = || {
+        let (status, token) = send("/connect", "", "");
+        assert_eq!(status, 200);
+        String::from_utf8(token).unwrap()
+    };
+    let first = connect();
+    let second = connect();
+    assert_ne!(first, second);
+    assert!(!d.mobile.as_ref().unwrap().export_secrets);
+    crate::configure_fonts(&ctx);
+    d.view.page = crate::Page::Mobile;
+    for width in [360., 1250.] {
+        let output = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(width, 960.),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                d.browser_access(ctx);
+                d.render(ctx, [2, 2, 0, 0]);
+            },
+        );
+        let labels = output
+            .shapes
+            .into_iter()
+            .filter_map(|shape| match shape.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(labels.contains("เชื่อมต่อ 2 แท็บ"));
+        assert!(!labels.contains("รออนุญาต"));
+        let (used, available) = ctx
+            .data(|d| d.get_temp::<(f32, f32)>(egui::Id::new("content-width")))
+            .unwrap();
+        assert!(used <= available + 1., "LAN panel overflow at {width}");
+    }
     let frame = r#"{"seq":1,"width":1080,"height":720,"events":[]}"#;
-    assert_eq!(send("/frame", &key, frame).0, 202);
-    assert_eq!(send("/connect", "", "").0, 409);
-    let web = d.mobile.as_ref().unwrap();
-    let pending = web.device().unwrap();
-    web.decide(pending.id, false);
-    assert_eq!(send("/frame", &key, frame).0, 401);
-    let key = String::from_utf8(send("/connect", "", "").1).unwrap();
-    web.decide(pending.id, true);
-    assert_eq!(send("/frame", &key, frame).0, 202);
-    web.decide(web.device().unwrap().id, true);
     assert_eq!(send("/frame", "wrong", frame).0, 401);
-    assert_eq!(send("/frame", &key, "{}").0, 400);
+    assert_eq!(send("/frame", &first, "{}").0, 400);
     std::thread::scope(|scope| {
-        let task = scope.spawn(|| send("/frame", &key, frame));
-        for _ in 0..200 {
-            if d.pump_browser(&ctx, [2, 2, 0, 0]) {
+        let one = scope.spawn(|| send("/frame", &first, frame));
+        let two = scope.spawn(|| send("/frame", &second, frame));
+        let access = &d.mobile.as_ref().unwrap().access;
+        for _ in 0..300 {
+            if access.lock().unwrap().frames.len() == 2 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        let (status, bytes) = task.join().unwrap();
-        assert_eq!(status, 200);
-        let mut unzipped = vec![];
-        flate2::read::GzDecoder::new(bytes.as_slice())
-            .read_to_end(&mut unzipped)
-            .unwrap();
-        let len = u32::from_le_bytes(unzipped[..4].try_into().unwrap()) as usize;
-        let meta: serde_json::Value = serde_json::from_slice(&unzipped[4..4 + len]).unwrap();
-        assert!(!meta["meshes"].as_array().unwrap().is_empty());
-        assert!(!meta["textures"].as_array().unwrap().is_empty());
+        assert_eq!(access.lock().unwrap().frames.len(), 2);
+        assert_eq!(send("/frame", &first, frame).0, 429);
+        d.pump_browser(&ctx, [2, 2, 0, 0]);
+        d.pump_browser(&ctx, [2, 2, 0, 0]);
+        for task in [one, two] {
+            let (status, bytes) = task.join().unwrap();
+            assert_eq!(status, 200);
+            let mut data = vec![];
+            flate2::read::GzDecoder::new(bytes.as_slice())
+                .read_to_end(&mut data)
+                .unwrap();
+            let len = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+            let meta: serde_json::Value = serde_json::from_slice(&data[4..4 + len]).unwrap();
+            assert!(!meta["meshes"].as_array().unwrap().is_empty());
+            assert!(!meta["textures"].as_array().unwrap().is_empty());
+        }
     });
-    assert_eq!(send("/frame", &key, frame).0, 409);
-    assert_eq!(send("/disconnect", &key, "").0, 204);
-    assert_eq!(send("/frame", &key, frame).0, 401);
+    assert_eq!(d.mobile.as_ref().unwrap().browsers.len(), 2);
+    assert_eq!(send("/frame", &first, frame).0, 409);
+    assert_eq!(send("/disconnect", &first, "").0, 204);
+    assert_eq!(send("/frame", &first, frame).0, 401);
+    assert_eq!(send("/frame", &second, frame).0, 409);
+    d.pump_browser(&ctx, [2, 2, 0, 0]);
+    let web = d.mobile.as_ref().unwrap();
+    assert_eq!(web.browsers.len(), 1);
+    assert!(web
+        .browsers
+        .contains_key(&Uuid::parse_str(&second).unwrap()));
+    let third = connect();
+    let next = frame.replace("\"seq\":1", "\"seq\":2");
+    std::thread::scope(|scope| {
+        let task = scope.spawn(|| send("/frame", &second, &next));
+        for _ in 0..300 {
+            if !web.access.lock().unwrap().frames.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        web.disconnect(Uuid::parse_str(&second).unwrap());
+        assert_eq!(task.join().unwrap().0, 401);
+    });
+    assert_eq!(send("/disconnect", &third, "").0, 204);
+    d.pump_browser(&ctx, [2, 2, 0, 0]);
+    assert!(d.mobile.as_ref().unwrap().browsers.is_empty());
     drop(d.mobile.take());
     for _ in 0..100 {
         if TcpStream::connect(addr).is_err() {
@@ -116,10 +179,6 @@ fn lan_loopback_preview() {
     while start.elapsed() < Duration::from_secs(120)
         && std::fs::read_to_string(&path).ok().as_ref() == Some(&url)
     {
-        let web = app.mobile.as_ref().unwrap();
-        if let Some(device) = web.device().filter(|d| !d.approved && d.ip.is_loopback()) {
-            web.decide(device.id, true);
-        }
         app.pump_browser(&ctx, [2, 2, 0, 0]);
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -130,31 +189,28 @@ fn lan_address_and_session_boundaries() {
     for invalid in ["0.0.0.0", "127.0.0.1", "203.0.113.7", "::", "localhost"] {
         assert!(Mobile::resolve_ip(invalid).is_err());
     }
-    let ip = Mobile::resolve_ip(" 192.168.1.32 ").unwrap();
-    let id = Uuid::new_v4();
+
+    let ip = Mobile::resolve_ip("192.168.1.32").unwrap();
+    let mut access = Access::default();
+    let id = access.connect(ip).unwrap();
+    let other = access.connect("192.168.1.33".parse().unwrap()).unwrap();
     let mut headers = HeaderMap::new();
     headers.insert(
         header::AUTHORIZATION,
         format!("Bearer {id}").parse().unwrap(),
     );
-    let mut access = Access::default();
-    let mut device = Device {
-        id,
-        ip,
-        approved: false,
-        updated: Instant::now(),
-        seq: 0,
-    };
-    access.device = Some(device);
     assert!(access
         .authorize("192.168.1.33".parse().unwrap(), &headers)
         .is_err());
     assert!(access.authorize(ip, &headers).is_ok());
-    device.updated = Instant::now() - WAIT;
-    access.device = Some(device);
-    assert!(access.current().is_none());
-    device.approved = true;
-    device.updated = Instant::now() - TIMEOUT;
-    access.device = Some(device);
-    assert!(access.current().is_none());
+    access.devices[0].updated = Instant::now() - TIMEOUT;
+    assert!(access.authorize(ip, &headers).is_err());
+    assert_eq!(access.devices.len(), 1);
+    assert_eq!(access.devices[0].id, other);
+    for _ in 1..MAX_CLIENTS {
+        access.connect(ip).unwrap();
+    }
+    assert_eq!(access.connect(ip), Err(StatusCode::TOO_MANY_REQUESTS));
+    access.disconnect(other);
+    assert!(access.connect(ip).is_ok());
 }

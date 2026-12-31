@@ -13,14 +13,10 @@ pub fn now() -> u64 {
 pub struct Operations {
     pub jobs: Vec<(u64, bool)>,
     pub entries: Vec<(String, i64)>,
-    minutes: u32,
 }
 
 impl Operations {
     pub fn schedule(&mut self, ui: &mut egui::Ui, p: &Palette) {
-        if self.minutes == 0 {
-            self.minutes = 15;
-        }
         theme::pair(
             ui,
             self,
@@ -30,6 +26,8 @@ impl Operations {
     }
 
     fn new_job(&mut self, ui: &mut egui::Ui, p: &Palette) {
+        let id = egui::Id::new("schedule-draft");
+        let mut minutes = ui.data(|data| data.get_temp::<u32>(id)).unwrap_or(15);
         theme::card(p).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             theme::section(ui, theme::NavIcon::Schedule, "เพิ่มกำหนดการ", p);
@@ -43,8 +41,8 @@ impl Operations {
                     ("1 ชั่วโมง", 60),
                     ("3 ชั่วโมง", 180),
                 ] {
-                    if theme::chip(ui, self.minutes == mins, label, p).clicked() {
-                        self.minutes = mins;
+                    if theme::chip(ui, minutes == mins, label, p).clicked() {
+                        minutes = mins;
                     }
                 }
             });
@@ -52,7 +50,7 @@ impl Operations {
             ui.horizontal_wrapped(|ui| {
                 ui.label("ทำงานในอีก");
                 ui.add(
-                    egui::DragValue::new(&mut self.minutes)
+                    egui::DragValue::new(&mut minutes)
                         .range(1..=10080)
                         .suffix(" นาที"),
                 );
@@ -61,15 +59,16 @@ impl Operations {
                 if theme::primary_button(ui, "ตั้งเวลาเริ่มทั้งหมด", p).clicked()
                 {
                     self.jobs
-                        .push((now() + 60 * u64::from(self.minutes.max(1)), true));
+                        .push((now() + 60 * u64::from(minutes.max(1)), true));
                 }
                 if theme::danger_button(ui, "ตั้งเวลาหยุดทั้งหมด", p).clicked()
                 {
                     self.jobs
-                        .push((now() + 60 * u64::from(self.minutes.max(1)), false));
+                        .push((now() + 60 * u64::from(minutes.max(1)), false));
                 }
             });
         });
+        ui.data_mut(|data| data.insert_temp(id, minutes));
     }
     fn queue(&mut self, ui: &mut egui::Ui, p: &Palette) {
         theme::card(p).show(ui, |ui| {

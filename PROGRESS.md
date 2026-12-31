@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `509c3d1 Release 2.1.0: share the full dashboard over LAN with device approval` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 0 · checkpoint พร้อมใช้
-- งานและเหตุผล เพิ่ม AGENTS, WORK_PLAN และ CURRENT CHECKPOINT ก่อนประวัติเดิม
-- ทดสอบ git diff --cached --check ผ่าน PROGRESS เพิ่มด้านบน 13 บรรทัด ไม่มี diff เดิมท้ายไฟล์
-- ถัดไป เก็บ baseline Windows จาก working tree
-- ข้อจำกัด เก็บ diff เดิม 13 ไฟล์แยกจาก commit ตาม WORK_PLAN.md ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M .gitignore, M AGENTS.md, M README.md, M desktop/src/mobile.html, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/operations.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/session.rs
+- Branch `improvement/v2.2` · Git HEAD `195b49d docs: establish resumable Windows checkpoints and protect local edits` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 0 · ฐาน LAN หลายแท็บ
+- งานและเหตุผล ตามคำสั่ง push ใช้ชุด LAN ล่าสุดจากเครื่องซึ่งใหม่กว่า origin/main แยก commit ก่อนแก้ พบทั้ง 13 ไฟล์ตรงต้นฉบับ
+- ทดสอบ Windows x64 cargo test --locked --manifest-path core/Cargo.toml 3/3, desktop/Cargo.toml 48 ผ่าน ข้าม 3 (mock TCP, egui), cargo check --locked --manifest-path desktop/Cargo.toml และ npm.cmd run build ผ่าน ไม่ได้ตรวจ GUI จริง
+- ถัดไป push branch แล้วทดสอบการรั่วของ auth
+- ข้อจำกัด ชุด LAN เดิม 13 ไฟล์เป็นฐานตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M .gitignore, M README.md, M desktop/src/mobile.html, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/operations.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/session.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->
@@ -255,3 +255,13 @@ Windows native egui/eframe 0.31.1 บิลด์ release แบบ locked แ�
 - ผู้ใช้สั่ง git push และ git tag สำหรับงาน LAN เลือกเลขแอป 2.1.0 ให้แท็กเดิม v2.0.0 คงอยู่ ปรับ manifest, lockfile, README และรายละเอียด Release เฉพาะรุ่นแอป ไม่เปลี่ยนเลขโปรโตคอล Minecraft
 - ผลในเครื่อง npm.cmd run build ผ่าน ตรวจ metadata ของ desktop เป็น 2.1.0 และทดสอบ installed_icons ผ่าน 2/2 พบไอคอนจากไฟล์เกมที่ติดตั้ง 1,685/1,685 รายการ
 - ผลอัตโนมัติและจำลอง cargo test --manifest-path core/Cargo.toml ผ่าน 3/3 และ cargo test --locked --release --manifest-path desktop/Cargo.toml ผ่าน 48 รายการ ข้ามตามค่าเริ่มต้น 3 รายการ (ไอคอน 2 รายการรันแยกข้างต้น และ Edge loopback ที่ตรวจไว้ก่อนเปลี่ยนเลขรุ่น) เทสต์ updater.ps1 ผ่านด้วยเครือข่ายและการเปิดโปรแกรมจำลอง ยังไม่ได้ทดสอบกับมือถือผ่าน LAN หรือเซิร์ฟเวอร์ Minecraft จริง
+
+- เมื่อผู้ใช้ยืนยันการส่ง main และแท็ก v2.1.0 แล้ว ตรวจ refs บน GitHub ตรงกับ 509c3d1 ทั้งคู่ งาน GitHub Actions 52873281281 สำเร็จ เผยแพร่ไฟล์ Windows และตรวจไฟล์ SHA256 ทั้งสองชื่อตรงกับ digest บน GitHub
+
+## เปิด LAN หลายเครื่องโดยไม่ต้องขออนุญาต (31 ธันวาคม 2026 หลัง v2.1.0)
+
+- ผู้ใช้ขอให้เปิด URL แล้วเข้าได้ทันทีหลายเครื่อง แอปยังปิดเว็บเมื่อเริ่มใหม่ เมื่อเปิดเว็บจะแยกเซสชันตามแท็บแม้ IP เดียวกัน จำกัด 16 แท็บพร้อมกันเพื่อจำกัดหน่วยความจำที่ใช้เก็บภาพของแต่ละหน้า แยกคิวคำสั่ง ร่างแชต คำสั่งตามรอบที่ยังไม่ส่ง และค่าเวลาที่ยังไม่ได้ยืนยัน ดู IP กับเลขแท็บและตัดแยกได้ที่เครื่องหลัก ตัดแล้วเปิด URL ใหม่ได้ ปิดเว็บเพื่อหยุดทั้งหมด
+- ทุกเครื่องที่เข้าถึงพอร์ต LAN สามารถสั่งบอทได้ผ่าน HTTP ไม่เข้ารหัส ใช้เฉพาะ LAN ที่ไว้ใจได้ ปิดการส่งออกรหัสเกมจากเว็บเป็นค่าเริ่มต้น เครื่องหลักเลือกเปิดสำหรับรอบนั้นได้ ไม่เปลี่ยนรุ่นแอปหรือเลขโปรโตคอล ไม่ push/tag งานนี้
+- ผลในเครื่อง npm.cmd run build และ cargo build --locked --release --manifest-path desktop/Cargo.toml ผ่าน ไฟล์ DisIsCraft-LAN-Multi.exe ขนาด 18,743,808 ไบต์ เลขแอป 2.1.0 SHA256 ตรงกับไฟล์บิลด์ 2477233845D6E328FB274FA9C725B74772CABD92AEDB2246070622D0D4C1E9E1 ทดสอบ installed_icons ผ่าน 2/2 พบรูปจากเกมที่ติดตั้ง 1,685/1,685 รายการ
+- ผลอัตโนมัติและจำลอง พบข้อจำกัดเดิม HTTP 409 ที่แท็บที่สองก่อนแก้ หลังแก้ cargo test --manifest-path core/Cargo.toml ผ่าน 3/3 และ cargo test --locked --release --manifest-path desktop/Cargo.toml ผ่าน 48 รายการ ข้าม 3 รายการที่รันแยก (ไอคอน 2 และ Edge loopback 1) ทดสอบขอบเขต 16 เซสชัน การหมดเวลา การส่งเฟรมพร้อมกัน และการตัดเฉพาะแท็บรวมถึงคำสั่งที่รอคิว
+- ทดสอบ Edge แยกสองแท็บพร้อมกันบน 127.0.0.1 ในเครื่องเดียวด้วยบอทจำลอง เปิด URL โดยไม่ต้องคลิกทั้งสองแท็บ หนึ่งแท็บหน้า LAN 1250×830 อีกแท็บหน้าบันทึกระบบจำลองจอมือถือ 390×800 ตัดแท็บหลังแล้วแท็บแรกทำงานต่อ ตัวนับเปลี่ยนจาก 2 เป็น 1 ภาพอยู่ใน desktop/target/lan-multi-*.png ยังไม่ได้ทดสอบข้ามเครื่องจริงหรือเชื่อมต่อเซิร์ฟเวอร์ Minecraft จริง

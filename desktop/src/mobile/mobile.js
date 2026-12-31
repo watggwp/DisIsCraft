@@ -133,35 +133,34 @@ function stop(reason) {
   painter?.clear();
   $("app").hidden=true;
   $("welcome").hidden=false;
-  $("join").disabled=false;
-  $("join").textContent="ขอเชื่อมต่อ";
+  $("join").hidden=false;
   $("status").textContent=reason;
   if(old) post("/disconnect","",old).catch(()=>{});
 }
-function leave(){stop("ตัดการเชื่อมต่อแล้ว หากต้องการใช้อีกครั้งให้ขออนุญาตใหม่")}
-$("join").onclick=async()=>{
-  if(ticket) return leave();
+function leave(){stop("ตัดการเชื่อมต่อแท็บนี้แล้ว")}
+async function connect(){
+  if(ticket)return;
   const run=++epoch;
-  $("join").disabled=true;
+  $("join").hidden=true;
+  $("status").textContent="กำลังเปิดแดชบอร์ดผ่าน LAN…";
   try {
     painter??=renderer();
     const response=await post("/connect","");
     if(!response.ok && run!==epoch)return;
-    if(!response.ok) return stop(response.status===409?
-      "มีอุปกรณ์อื่นกำลังใช้งานหรือรออนุญาตอยู่ กรุณาตัดการเชื่อมต่อที่เครื่องหลักแล้วลองใหม่":
+    if(!response.ok) return stop(response.status===429?
+      "จำนวนการเชื่อมต่อเต็มแล้ว ปิดแท็บที่ไม่ใช้งานแล้วลองใหม่":
       "เชื่อมต่อไม่ได้ โปรดใช้ที่อยู่ LAN ที่แสดงในแอป");
     const newTicket=await response.text();
     if(run!==epoch){post("/disconnect","",newTicket).catch(()=>{});return}
     ticket=newTicket;
     seq=0;
-    $("status").textContent="รอเจ้าของเครื่องกดอนุญาตในแอป DisIsCraft…";
-    $("join").textContent="ยกเลิก";
-    $("join").disabled=false;
     schedule(0);
   }catch(e){if(run===epoch)stop(e.message)}
-};
+}
+$("join").onclick=connect;
 $("leave").onclick=leave;
 window.addEventListener("pagehide",leave);
+window.addEventListener("pageshow",e=>{if(e.persisted)connect()});
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();painter=null;stop("การแสดงผลหยุดลง กรุณาเชื่อมต่อใหม่")});
 function schedule(ms){
   clearTimeout(timer);
@@ -181,8 +180,7 @@ async function poll(){
     upload=undefined;
     const response=await post("/frame",JSON.stringify(request),ticket,request.upload!==undefined);
     if(run!==epoch)return;
-    if(response.status===202)return;
-    if(!response.ok)return stop(response.status===401?"ไม่ได้รับอนุญาต หรือสิ้นสุดการเชื่อมต่อแล้ว":"ขาดการเชื่อมต่อ กรุณาขอเชื่อมต่อใหม่");
+    if(!response.ok)return stop(response.status===401?"สิ้นสุดการเชื่อมต่อแท็บนี้แล้ว":"ขาดการเชื่อมต่อ กรุณาลองอีกครั้ง");
     const packet=await response.arrayBuffer();
     if(run!==epoch)return;
     seq++;
@@ -392,3 +390,4 @@ window.addEventListener("resize",resize);
 window.addEventListener("blur",()=>{mods=0;cancelPointer()});
 document.addEventListener("visibilitychange",()=>schedule(0));
 resize();
+connect();

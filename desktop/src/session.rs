@@ -213,7 +213,7 @@ pub struct Session {
     pub keep_chat: bool,
     capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub chat_limit: usize,
-    chat_draft: String,
+
     login_pass: String,
     auto_login: bool,
     sent_auto_login: bool,
@@ -224,8 +224,7 @@ pub struct Session {
     command: tokio::sync::watch::Sender<Option<(String, u64)>>,
     inv_feedback: String,
     inv_notice: u64,
-    draft: String,
-    seconds: u64,
+
     pub player: String,
     pub address: String,
     readings: tokio::sync::watch::Receiver<Option<Reading>>,
@@ -357,11 +356,15 @@ impl Session {
                 });
 
             ui.add_space(4.0);
-            // Instant Chat / Command Input
+            // Unsent input is local to this display, even when two tabs control the same bot.
+            let chat_id = egui::Id::new(("chat-draft", &self.address, &self.player));
+            let mut chat_draft = ui
+                .data(|data| data.get_temp::<String>(chat_id))
+                .unwrap_or_default();
             ui.horizontal_wrapped(|ui| {
                 let edit = ui.add_enabled(
                     online,
-                    egui::TextEdit::singleline(&mut self.chat_draft)
+                    egui::TextEdit::singleline(&mut chat_draft)
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text(egui::RichText::new("พิมพ์ข้อความหรือคำสั่ง").color(p.muted))
                         .desired_width((ui.available_width() - 103.0).max(110.0)),
@@ -370,15 +373,15 @@ impl Session {
                     edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 let send_clicked = ui
                     .add_enabled(
-                        online && !self.chat_draft.trim().is_empty(),
+                        online && !chat_draft.trim().is_empty(),
                         egui::Button::new(
                             egui::RichText::new("ส่งแชต").color(p.accent_ink).strong(),
                         )
                         .fill(p.accent),
                     )
                     .clicked();
-                if (enter_pressed || send_clicked) && !self.chat_draft.trim().is_empty() {
-                    let msg = std::mem::take(&mut self.chat_draft);
+                if (enter_pressed || send_clicked) && !chat_draft.trim().is_empty() {
+                    let msg = std::mem::take(&mut chat_draft);
                     match self.send_chat(&msg) {
                         Ok(()) => self.feedback = "ส่งข้อความ/คำสั่งแล้ว".into(),
                         Err(e) => self.feedback = e,
@@ -387,6 +390,7 @@ impl Session {
             });
 
             ui.add_space(4.0);
+            ui.data_mut(|data| data.insert_temp(chat_id, chat_draft));
             // Quick /login & /register bar
             ui.horizontal_wrapped(|ui| {
                 ui.label(egui::RichText::new("รหัสล็อกอิน:").size(12.5).color(p.muted));
@@ -723,9 +727,13 @@ impl Session {
                     theme::inner_card(p).show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         theme::section(ui, theme::NavIcon::Log, "ส่งข้อความหรือคำสั่งตามรอบ", p);
+                        let draft_id = egui::Id::new(("command-draft", &s.address, &s.player));
+                        let (mut draft, mut seconds) = ui
+                            .data(|data| data.get_temp::<(String, u64)>(draft_id))
+                            .unwrap_or_else(|| (String::new(), 60));
                         ui.horizontal_wrapped(|ui| {
                             ui.add(
-                                egui::TextEdit::singleline(&mut s.draft)
+                                egui::TextEdit::singleline(&mut draft)
                                     .margin(egui::Margin::symmetric(10, 8))
                                     .hint_text(
                                         egui::RichText::new("เช่น /sell all หรือข้อความแชต")
@@ -734,13 +742,13 @@ impl Session {
                                     .desired_width(ui.available_width()),
                             );
                             ui.add(
-                                egui::DragValue::new(&mut s.seconds)
+                                egui::DragValue::new(&mut seconds)
                                     .range(1..=86400)
                                     .suffix(" วินาที"),
                             );
                             if ui
                                 .add_enabled(
-                                    !s.draft.trim().is_empty() && s.draft.chars().count() <= 256,
+                                    !draft.trim().is_empty() && draft.chars().count() <= 256,
                                     egui::Button::new(
                                         egui::RichText::new("เริ่มส่งตามรอบ")
                                             .color(p.accent_ink)
@@ -750,10 +758,10 @@ impl Session {
                                 )
                                 .clicked()
                             {
-                                s.command
-                                    .send_replace(Some((s.draft.trim().into(), s.seconds)));
+                                s.command.send_replace(Some((draft.trim().into(), seconds)));
                             }
                         });
+                        ui.data_mut(|data| data.insert_temp(draft_id, (draft, seconds)));
                         let active = s.command.borrow().clone();
                         if let Some((cmd, sec)) = active {
                             ui.add_space(4.0);
@@ -822,7 +830,7 @@ impl Session {
             capture_chat: Default::default(),
             keep_chat: false,
             chat_limit: 120,
-            chat_draft: String::new(),
+
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
@@ -831,8 +839,7 @@ impl Session {
             command,
             inv_feedback: String::new(),
             inv_notice: 0,
-            draft: String::new(),
-            seconds: 60,
+
             readings,
             stop: None,
             restart: false,
@@ -1030,7 +1037,7 @@ impl Session {
             capture_chat,
             keep_chat: false,
             chat_limit: 120,
-            chat_draft: String::new(),
+
             login_pass: String::new(),
             auto_login: false,
             sent_auto_login: false,
@@ -1039,8 +1046,7 @@ impl Session {
             command,
             inv_feedback: String::new(),
             inv_notice: 0,
-            draft: String::new(),
-            seconds: 60,
+
             stop: Some(stop),
             events,
             status: "กำลังเข้าสู่ระบบ…".into(),
