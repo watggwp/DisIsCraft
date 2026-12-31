@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 7c73673 test: measure optimized Windows builds with the loopback fleet
-- Phase 4.4b · 4.5 สรุปหลักฐานและข้อจำกัดใน README.md, CHANGELOG.md, PROGRESS.md และ WORK_PLAN.md ครบแล้ว คงสถานะรอทดสอบรุ่นที่เซ็นจริง
-- ผลตรวจ cargo test --locked ทั้งสอง manifest รอบท้าย core 3/3 desktop 71 ผ่าน ข้าม 5 npm.cmd run build ผ่าน ตรวจ ZIP และภาพ 64 คู่แล้ว
-- ถัดไป เมื่อมีไฟล์รุ่นที่เจ้าของเซ็นและ pin ที่ตรวจแล้ว ให้ทดสอบการอัปเดตและ rollback ในโปรไฟล์ Windows แยกบนเครื่องทดสอบ ห้ามสร้างกุญแจเอง
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, CHANGELOG.md, README.md, DisIsCraft-Updated.exe.update-backup ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก be47280 docs: record Windows x64 validation and remaining release checks
+- Phase 4.4b · บันทึกเอกสารผลทดสอบแล้ว งานโปรแกรมชุดล่าสุดอยู่ที่ c6c2473 พร้อม benchmark 7c73673 ยังขาดไฟล์ที่เซ็นโดยเจ้าของสำหรับทดสอบการอัปเดตจริง
+- ผลตรวจ Windows core 3/3 desktop 71 ผ่าน ข้าม 5 ทั้ง debug และ release npm build ผ่าน Playwright 2 แท็บและ 4 ความกว้างผ่าน ZIP ยังไม่ได้เซ็น
+- ถัดไป ตรวจ public key pin และไฟล์ที่เจ้าของเซ็นสองรุ่นบน Windows แยก ตาม README แล้วตรวจติดตั้ง เปิดใหม่ และ rollback กับแอปจริง ห้ามสร้าง key เอง
+- ก่อน commit ปิด checkpoint มีเฉพาะ WORK_PLAN.md และ PROGRESS.md ที่แก้หลัง be47280 ตรวจ hash ของ commit ปิดด้วย `git log -1 --oneline` ไฟล์เดิม DisIsCraft-Updated.exe.update-backup เป็น untracked ห้ามแก้หรือ stage
 - คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
