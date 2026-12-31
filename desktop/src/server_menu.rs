@@ -119,7 +119,7 @@ impl Screen {
         self.notice = (self.notice.0.wrapping_add(1), text);
     }
 
-    fn change(&mut self, window: Option<i32>, dialog: Option<Arc<DialogView>>) {
+    pub(crate) fn change(&mut self, window: Option<i32>, dialog: Option<Arc<DialogView>>) {
         self.window = window;
         self.dialog = dialog;
         self.confirmation = None;

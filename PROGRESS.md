@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch feature/phase-a · Git HEAD ตอนบันทึก 1fbce32 feat: negotiate offline Java 1.20 through 1.21.11 with versioned packet schemas
-- Phase A5 · A4 แยก world และ play จาก Wire ใช้คิว Driver ร่วมและ screen เดียวกัน จำกัด chunk และจำนวนเป้าหมาย ปุ่มควบคุมใช้ได้ในรุ่น 763–774
-- ผลตรวจ Windows core 4 desktop 74 ข้าม 5 npm build ผ่าน TCP mock ทั้ง 12 กลุ่มเทียบ HP อาหาร hotbar ใช้ของ เดินทิศหน้าและทดสอบเป้าหมายหลังบล็อก ไม่ได้ทดสอบพื้นต่างระดับหรือเซิร์ฟเวอร์จริง
-- ถัดไป รองรับข้อมูลกระเป๋าเก่า NBT และ components ตาม schema
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/inventory.rs, desktop/src/legacy.rs, desktop/src/legacy/packets.rs, desktop/src/legacy/tests.rs, desktop/src/session.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs, desktop/tools/generate_protocols.cjs, desktop/src/legacy/geometry.json, desktop/src/legacy/play.rs, desktop/src/legacy/world.rs ตรวจ git log และ git status จริงเสมอ
+- Branch feature/phase-a · Git HEAD ตอนบันทึก bbbfc79 feat: drive 1.20 and 1.21 controls, health and scheduled actions
+- Phase A5 · เชื่อม BagSnapshot เข้ากับ Windows และ UI ใช้ stateId จากเซิร์ฟเวอร์ คุมขนาดไอเทมและรออัปเดตก่อนคลิกถัดไป
+- ผลตรวจ Windows core 4 desktop 76 ข้าม 5 npm build ผ่าน รวมเทสต์ไอเทม NBT, components, chest, shift-click, ข้อมูลหน้าต่างเก่าและ timeout ครบ 12 กลุ่มใน mock
+- ถัดไป ต่อ Java dialog ของ 771–774 ทดสอบก่อนอนุญาตส่งคำสั่ง
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/legacy.rs, desktop/src/legacy/packets.rs, desktop/src/legacy/play.rs, desktop/src/server_menu.rs, desktop/src/session/view.rs, desktop/tools/generate_protocols.cjs, desktop/src/legacy/items.json, desktop/src/legacy/items.rs, desktop/src/legacy/windows.rs, desktop/tools/slot_schema.cjs ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

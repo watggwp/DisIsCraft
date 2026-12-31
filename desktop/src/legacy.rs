@@ -1,5 +1,7 @@
+mod items;
 mod packets;
 mod play;
+mod windows;
 mod world;
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use std::io::{self, Read, Write};

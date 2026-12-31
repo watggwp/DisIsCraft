@@ -384,23 +384,6 @@ impl Session {
 
     pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool, p: &crate::theme::Palette) {
         use crate::theme;
-        if (763..=774).contains(&*self.selected.borrow()) {
-            ui.horizontal_wrapped(|ui| {
-                theme::status_dot(ui, if self.metric() == 1 { p.mint } else { p.muted }, false);
-                ui.label(egui::RichText::new(&self.player).strong().size(16.0));
-                theme::pill(
-                    ui,
-                    disiscraft::version::label(*self.selected.borrow()),
-                    p.violet,
-                    p.surface_alt,
-                    Some(p.border),
-                );
-                ui.label(
-                    egui::RichText::new("เครื่องมือในเกมรองรับ 26.2, 26.4 และ 26.4.1").color(p.muted),
-                );
-            });
-            return;
-        }
         if !inventory || self.metric() != 1 {
             ui.horizontal_wrapped(|ui| {
                 let online = self.metric() == 1;

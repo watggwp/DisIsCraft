@@ -121,6 +121,7 @@ pub(super) struct Game {
     health: Option<(i32, i32)>,
     sequence: u32,
     bag: BagSnapshot,
+    windows: windows::Windows,
     dirty: bool,
 }
 
@@ -146,6 +147,22 @@ impl Game {
                     self.bag.selected_hotbar = slot as u8;
                     self.dirty = true;
                 }
+            }
+            "open_window"
+            | "close_window"
+            | "window_items"
+            | "set_slot"
+            | "set_player_inventory"
+            | "set_cursor_item" => {
+                if self.windows.packet(&mut self.bag, v, name, b).is_err() {
+                    self.bag.screen.generation = self.bag.screen.generation.wrapping_add(1);
+                    self.bag
+                        .screen
+                        .notify("อ่านข้อมูลกระเป๋าไม่ได้ เปิดเมนูใหม่เพื่อตรวจสอบ");
+                    self.bag.resyncing = true;
+                    self.bag.pending = false;
+                }
+                self.dirty = true;
             }
             _ => self.world.packet(v, name, b)?,
         }
@@ -242,16 +259,44 @@ impl Game {
             p.chat(wire, &line).await?;
             events.dispatched();
         }
+        self.dirty |= self.windows.advance(&mut self.bag);
         let mut manual = false;
         if let Some(driver) = events.driver() {
+            if self.dirty {
+                driver.screen = self.bag.screen.clone();
+            }
             if driver.collect_inputs() {
                 self.motion.input = 0;
                 self.motion.remaining = 0;
             }
-            let action = driver.next_action(ready);
+            let action = if self.bag.pending {
+                None
+            } else {
+                driver.next_action(ready)
+            };
             let screen = &mut driver.screen;
             manual = action.is_some();
             match action {
+                Some(Action::Close) => {
+                    let body = self.windows.dismiss(p.0, &mut self.bag);
+                    out.push(("close_window", body));
+                    *screen = self.bag.screen.clone();
+                    self.dirty = true;
+                }
+                Some(a @ (Action::Click(..) | Action::InvClick(_))) => {
+                    let click = match a {
+                        Action::Click(slot, right) => {
+                            ghast_inventory::Click::Pickup { slot, right }
+                        }
+                        Action::InvClick(click) => click,
+                        _ => unreachable!(),
+                    };
+                    if let Some(body) = self.windows.click(p.0, &mut self.bag, click) {
+                        out.push(("window_click", body));
+                    }
+                    *screen = self.bag.screen.clone();
+                    self.dirty = true;
+                }
                 Some(Action::Chat(line)) => {
                     p.chat(wire, &line).await?;
                     events.dispatched();
