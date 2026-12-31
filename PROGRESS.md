@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 0f0d2d3 test: benchmark real Windows fleet windows with loopback bots
-- Phase 4.2c · 4.2b แก้ RUSTSEC-2023-0071 โดยปรับเฉพาะ ghast-auth ที่ใช้ใน desktop ทำ PATCH.md สำหรับถอดแพตช์เมื่อ upstream รองรับ
-- ผลตรวจ RustSec 0 ทั้ง 3 lockfiles ยังเตือน unmaintained 2 npm audit 0 fmt clippy -D warnings check core 3 desktop 71 ข้าม 5 npm build ผ่าน desktop debug build Windows scripts 4 ชุดและ Playwright 4 ขนาดและ 2 แท็บผ่าน
-- ถัดไป สร้าง notices สำหรับโปรแกรม Windows และรอ release build
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, THIRD_PARTY.md, desktop/Cargo.lock, desktop/Cargo.toml, desktop/tests/licenses.py, DisIsCraft-Updated.exe.update-backup, desktop/vendor/ ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 8c37f44 fix: update desktop authentication dependency to rsa 0.10
+- Phase 4.4c · 4.2c จัดชุด license และ THIRD-PARTY-NOTICES.txt จาก Windows dependency tree โดยไม่เพิ่ม binary ใน repo
+- ผลตรวจ ทวน generation 2 รอบ SHA256 ตรงกัน 205 packages + Noto 149 ข้อความ ไม่พบพาธส่วนตัว ปฏิเสธ revision ผิดและไฟล์ขาดได้ ตรวจ YAML และ parse PowerShell ผ่าน
+- ถัดไป ตรวจ build release และเอกสารสรุป
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, THIRD_PARTY.md, DisIsCraft-Updated.exe.update-backup, desktop/licenses/clipboard-win-BSL.txt, desktop/licenses/egui-MIT.txt, desktop/licenses/profiling-MIT.txt, desktop/tests/windows_notices.py ตรวจ git log และ git status จริงเสมอ
 - คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

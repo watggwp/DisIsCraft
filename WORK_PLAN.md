@@ -44,7 +44,7 @@
 - [x] 4.1b เพิ่ม Windows x64 CI PR/main
 - [x] 4.2a LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ตรวจ license metadata และ assets
 - [x] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
-- [~] 4.2c รวบรวมประกาศและใบอนุญาต dependency ของ Windows โดยอิงกราฟที่ใช้จริง แยกจากใบอนุญาตโครงการ
+- [x] 4.2c รวบรวมประกาศและใบอนุญาต dependency ของ Windows โดยอิงกราฟที่ใช้จริง แยกจากใบอนุญาตโครงการ
 - [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
@@ -184,3 +184,7 @@
 - 0f0d2d3 · 4.2b · ตรวจที่มาไฟล์ vendor และเทียบกับแพ็กเกจ checksum เดิม แตกต่างเฉพาะ manifest, chat.rs, crypto.rs และ PATCH.md ที่เพิ่มใหม่ · cargo test --locked core 3 desktop 71 ผ่าน ข้าม 5 npm build ผ่าน หลังเปลี่ยน dependency รอ Playwright และ release build · ต่อไป ตรวจ desktop regression ทั้ง scripts และ status ก่อน commit เฉพาะแพตช์
 - 0f0d2d3 · 4.2b · ผล Playwright หลัง patch dependency ยืนยันสองแท็บควบคุมบอทเดียวกันได้และ draft แยกกัน · 4 ความกว้างผ่าน 360@2 480@1.5 810@1.25 1440@1 ตัวจำลองได้รับครบสองข้อความ · ต่อไป ตรวจ Windows scripts แล้ว commit เฉพาะส่วน dependency และเก็บหลักฐาน release เป็นอีกขั้น
 - 0f0d2d3 · 4.2c · 4.2b แก้ RUSTSEC-2023-0071 โดยปรับเฉพาะ ghast-auth ที่ใช้ใน desktop ทำ PATCH.md สำหรับถอดแพตช์เมื่อ upstream รองรับ · RustSec 0 ทั้ง 3 lockfiles ยังเตือน unmaintained 2 npm audit 0 fmt clippy -D warnings check core 3 desktop 71 ข้าม 5 npm build ผ่าน desktop debug build Windows scripts 4 ชุดและ Playwright 4 ขนาดและ 2 แท็บผ่าน · ต่อไป สร้าง notices สำหรับโปรแกรม Windows และรอ release build
+- 8c37f44 · 4.2c · แพตช์ dependency เก็บแยกใน vendor พร้อม provenance และใบอนุญาตเดิม ไม่เปลี่ยนรุ่นแอปหรือเกม · RustSec จาก 1 เป็น 0 โดยไม่ตั้ง ignore ยังมี 2 unmaintained desktop 71 ผ่าน 5 ข้ามและ regression Windows ผ่าน · ต่อไป รวมไฟล์ประกาศของ dependency ที่ใช้จริงกับ release artifact
+- 8c37f44 · 4.2c · windows_notices.py รวบรวมข้อความ license ของกราฟ dependencies แบบ normal จากแพ็กเกจล็อก และไฟล์ MIT กับ BSL จาก repository ตรง SHA ที่ระบุในแต่ละ crate พร้อมแนบ LICENSE ใน release.yml · ตรวจชุดต้นทาง 205 ตัวกับ font แล้ว เริ่มตรวจ output และกรณี license ขาด · ต่อไป ตรวจ notices และ YAML ก่อน local commit
+- 8c37f44 · 4.2c · อ้างแหล่งที่มาของไฟล์ใบอนุญาตตาม revision ใน THIRD_PARTY.md เปิดให้ Cargo ใช้ registry ตาม lockfile ตอน CI ไม่มี cache · สร้าง notices 149 ชุดสำหรับ 205 แพ็กเกจและ Noto Sans Thai ทวนอีกครั้งหลังปรับวิธีเรียก Cargo · ต่อไป ตรวจ output และ regression กรณี revision เปลี่ยน
+- 8c37f44 · 4.4c · 4.2c จัดชุด license และ THIRD-PARTY-NOTICES.txt จาก Windows dependency tree โดยไม่เพิ่ม binary ใน repo · ทวน generation 2 รอบ SHA256 ตรงกัน 205 packages + Noto 149 ข้อความ ไม่พบพาธส่วนตัว ปฏิเสธ revision ผิดและไฟล์ขาดได้ ตรวจ YAML และ parse PowerShell ผ่าน · ต่อไป ตรวจ build release และเอกสารสรุป

@@ -1,6 +1,6 @@
 # DisIsCraft สำหรับ Windows x64
 
-ดาวน์โหลด EXE แบบ Native Portable พร้อมไฟล์ SHA256 ชื่อเดียวกัน ตรวจผู้เผยแพร่และ checksum ก่อนเปิด วางในโฟลเดอร์ที่เขียนได้เพื่อให้ตัวอัปเดตสำรองและแทนที่ไฟล์ได้ รุ่นเก่าใช้คู่ไฟล์ DisIsCraft.exe และ DisIsCraft.exe.sha256
+ดาวน์โหลด EXE แบบ Native Portable พร้อมไฟล์ SHA256 ชื่อเดียวกันและเอกสาร DisIsCraft-LICENSE.txt กับ THIRD-PARTY-NOTICES.txt ตรวจผู้เผยแพร่และ checksum ก่อนเปิด วางในโฟลเดอร์ที่เขียนได้เพื่อให้ตัวอัปเดตสำรองและแทนที่ไฟล์ได้ รุ่นเก่าใช้คู่ไฟล์ DisIsCraft.exe และ DisIsCraft.exe.sha256
 
 ## เว็บควบคุมในเครือข่ายที่ไว้ใจ
 

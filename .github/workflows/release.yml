@@ -51,6 +51,10 @@ jobs:
       - run: cargo test --locked --manifest-path desktop/Cargo.toml
       - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/updater.ps1
       - run: cargo build --locked --release --manifest-path desktop/Cargo.toml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python desktop/tests/windows_notices.py
       - name: Package Windows EXE and checksum
         id: package
         shell: pwsh
@@ -60,6 +64,8 @@ jobs:
           $version = $env:RELEASE_TAG.Substring(1)
           $name = "DisIsCraft-$version-Windows-x64-Native-Portable.exe"
           Copy-Item desktop/target/release/disiscraft-native.exe $name
+          Copy-Item desktop/target/third-party/THIRD-PARTY-NOTICES.txt THIRD-PARTY-NOTICES.txt
+          Copy-Item LICENSE DisIsCraft-LICENSE.txt
           (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant() | Set-Content "$name.sha256" -Encoding ascii
           "filename=$name" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
@@ -68,6 +74,8 @@ jobs:
           path: |
             ${{ steps.package.outputs.filename }}
             ${{ steps.package.outputs.filename }}.sha256
+            THIRD-PARTY-NOTICES.txt
+            DisIsCraft-LICENSE.txt
           if-no-files-found: error
   publish:
     needs: native-windows
@@ -117,5 +125,5 @@ jobs:
           }
           gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --verify-tag `
             --title "DisIsCraft $env:RELEASE_TAG" --notes-file .github/release-notes.md `
-            $name "$name.sha256" 'DisIsCraft.exe#DisIsCraft.exe (legacy updater)' 'DisIsCraft.exe.sha256#DisIsCraft.exe.sha256 (legacy updater)'
+            DisIsCraft-LICENSE.txt THIRD-PARTY-NOTICES.txt $name "$name.sha256" 'DisIsCraft.exe#DisIsCraft.exe (legacy updater)' 'DisIsCraft.exe.sha256#DisIsCraft.exe.sha256 (legacy updater)'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

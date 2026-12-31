@@ -1,6 +1,6 @@
 # ขอบเขตลิขสิทธิ์และรายการตรวจสำหรับ Windows
 
-[LICENSE](LICENSE) ใช้เฉพาะส่วนของเจ้าของ DisIsCraft การตรวจนี้อ่านข้อมูลกำกับ dependency และตรวจแหล่งที่มาของไฟล์ในโครงการ การตรวจสิทธิ์และประกาศที่ต้องแนบกับชุดแจกจริงยังค้างอยู่
+[LICENSE](LICENSE) ใช้เฉพาะส่วนของเจ้าของ DisIsCraft การตรวจนี้อ่านข้อมูลกำกับ dependency และตรวจแหล่งที่มาของไฟล์ในโครงการ เจ้าของยังต้องยืนยันสิทธิ์ของโลโก้และตรวจเอกสารที่แนบมากับชุดแจกจริงก่อนเผยแพร่
 
 | ส่วน | สิ่งที่ตรวจพบ |
 | --- | --- |
@@ -17,4 +17,8 @@
 
 รัน `python desktop/tests/licenses.py` เพื่อสร้าง `desktop/target/third-party/dependencies.csv` จาก lockfile ทั้งสามและ npm บนเครื่อง ข้อมูลนี้รวมแพ็กเกจที่อาจไม่ได้ถูกลิงก์เข้า EXE ด้วย ใช้ตรวจชื่อ เวอร์ชัน และใบอนุญาตที่ประกาศ
 
-ก่อนเผยแพร่ ให้ตรวจแพ็กเกจที่ถูกลิงก์จริงและรวบรวมข้อความลิขสิทธิ์ ใบอนุญาตและ NOTICE ที่เกี่ยวข้องให้ครบ รวมฟอนต์ใน epaint_default_fonts ด้วย ช่องไฟล์ว่างหมายถึงตัวตรวจไม่พบไฟล์ประกาศในตำแหน่งที่สแกน ต้องตรวจซอร์สของรุ่นที่ล็อกไว้เพิ่มเติม ห้ามใช้ CSV แทนข้อความใบอนุญาตฉบับเต็ม
+## เอกสารแนบในชุดแจก
+
+รัน `python desktop/tests/windows_notices.py` เพื่อสร้าง `desktop/target/third-party/THIRD-PARTY-NOTICES.txt` สำหรับ Windows x64 ตาม cargo tree แบบ normal จาก lockfile ปัจจุบัน 205 แพ็กเกจ และ Noto Sans Thai อีกหนึ่งรายการ รวมข้อความไม่ซ้ำ 149 ชุด ครอบคลุมฟอนต์จาก epaint_default_fonts ด้วย Workflow แนบไฟล์นี้และ DisIsCraft-LICENSE.txt พร้อม EXE เมื่อเจ้าของสั่งเผยแพร่
+
+บางแพ็กเกจไม่ใส่ไฟล์ใบอนุญาตหลักไว้ใน crate จึงคัดลอกข้อความจากต้นทางที่ revision ตรงกับ .cargo_vcs_info.json มาเก็บใน desktop/licenses ได้แก่ [egui และ crate ที่เกี่ยวข้อง](https://github.com/emilk/egui/blob/1669e52a7ccfc3489c1b0999b9ed48894a0b3887/LICENSE-MIT), [profiling](https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT) และ [clipboard-win](https://github.com/DoumanAsh/clipboard-win/blob/f5c82a7986ab40b61fc11969cdc10a243e73c175/LICENSE) ตัวสร้างเอกสารจะหยุดหาก revision ของแพ็กเกจเหล่านี้เปลี่ยน หรือไม่พบข้อความที่ต้องใช้ ให้ตรวจใหม่ก่อนออกชุดแจกเมื่อเปลี่ยน dependency
