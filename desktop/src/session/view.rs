@@ -525,6 +525,7 @@ impl Session {
         wake: &Wake,
         p: &crate::theme::Palette,
         scene: usize,
+        selection: &mut crate::fleet::Selection,
     ) -> RowAction {
         use crate::theme;
         use egui::{vec2, Align2, FontId, RichText};
@@ -537,7 +538,10 @@ impl Session {
         };
         let mut action = RowAction::Stay;
         let width = ui.available_width();
-        let wide = width >= 900.;
+        let wide = width >= 960.;
+        let key = (self.address.clone(), self.player.clone());
+        let mut marked = selection.marked.contains(&key);
+        let expanded = selection.details.as_ref() == Some(&key);
         let readings = if self.state.idle() {
             None
         } else {
@@ -545,9 +549,22 @@ impl Session {
         };
         let player = self.player.clone();
         let version = *self.selected.borrow();
-        let identity = |ui: &mut egui::Ui| {
-            theme::bot_avatar(ui, &player, scene, metric == 1);
-            let cell_width = (width - 151.).clamp(118., 166.);
+        let mut identity = |ui: &mut egui::Ui| {
+            if ui
+                .checkbox(&mut marked, "")
+                .on_hover_text("เลือกบอทนี้")
+                .changed()
+            {
+                if marked {
+                    selection.marked.insert(key.clone());
+                } else {
+                    selection.marked.remove(&key);
+                }
+            }
+            if width >= 480. {
+                theme::bot_avatar(ui, &player, scene, metric == 1);
+            }
+            let cell_width = (width - 148.).clamp(110., 166.);
             let (cell, resp) = ui.allocate_exact_size(vec2(cell_width, 42.), egui::Sense::hover());
             let pt = ui.painter_at(cell);
             pt.text(
@@ -602,14 +619,13 @@ impl Session {
         };
         ui.horizontal_wrapped(|ui| {
             identity(ui);
-            if width < 630. && readings.is_some() {
-                ui.end_row();
+            if width >= 680. {
+                stats(ui);
             }
-            stats(ui);
             if !wide {
                 ui.end_row();
             } else {
-                let buttons = if metric == 1 { 278. } else { 160. };
+                let buttons = if metric == 1 { 366. } else { 256. };
                 let remaining = ui.available_size_before_wrap().x;
                 if remaining > buttons {
                     ui.add_space(remaining - buttons);
@@ -636,6 +652,16 @@ impl Session {
                 .clicked()
             {
                 self.stop();
+            }
+            if ui
+                .button(if expanded {
+                    "ซ่อนข้อมูล"
+                } else {
+                    "ข้อมูล"
+                })
+                .clicked()
+            {
+                selection.details = if expanded { None } else { Some(key.clone()) };
             }
             ui.menu_button("ตัวเลือก", |ui| {
                 if ui.checkbox(&mut self.reconnect, "ต่อใหม่อัตโนมัติ").changed()
@@ -679,13 +705,38 @@ impl Session {
         {
             theme::hint(ui, &self.status, p);
         }
-        if let Some(reason) = &self.last_disconnect {
-            ui.collapsing(
-                format!("เหตุผลล่าสุด  ·  {}", reason.label),
-                |ui| {
+        if selection.details.as_ref() == Some(&key) {
+            theme::inner_card(p).show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.label(
+                    egui::RichText::new(format!("{}  ·  {}", self.player, self.address)).strong(),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    theme::pill(ui, label, tint, p.surface, None);
+                    let uptime = self
+                        .online_since
+                        .filter(|_| metric == 1)
+                        .map(|since| {
+                            ui.ctx()
+                                .request_repaint_after(std::time::Duration::from_secs(1));
+                            let n = since.elapsed().as_secs();
+                            format!("{:02}:{:02}:{:02}", n / 3600, (n / 60) % 60, n % 60)
+                        })
+                        .unwrap_or_else(|| "—".into());
+                    ui.label(format!("เวลาออนไลน์  {uptime}"));
+                });
+                if readings.is_some() {
+                    ui.horizontal_wrapped(stats);
+                } else {
+                    theme::hint(ui, "HP และอาหารจะแสดงเมื่อได้รับข้อมูลจากเกม", p);
+                }
+                if let Some(reason) = &self.last_disconnect {
+                    ui.colored_label(p.gold, format!("เหตุผลล่าสุด  ·  {}", reason.label));
                     ui.label(&reason.detail);
-                },
-            );
+                } else {
+                    theme::hint(ui, "ยังไม่มีประวัติการหลุด", p);
+                }
+            });
         }
         action
     }

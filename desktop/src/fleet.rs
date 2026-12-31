@@ -2,15 +2,73 @@ use super::*;
 use egui::{vec2, Align2, FontId, Rect, Sense, Stroke, Ui, Vec2};
 use theme::{mix, Palette};
 
+type BotKey = (String, String);
+#[derive(Default)]
+pub(crate) struct Selection {
+    pub marked: std::collections::BTreeSet<BotKey>,
+    pub details: Option<BotKey>,
+}
+
+impl Selection {
+    fn toolbar(
+        &mut self,
+        ui: &mut Ui,
+        p: &Palette,
+        visible: &std::collections::BTreeSet<BotKey>,
+    ) -> Option<bool> {
+        // Never apply a bulk command to rows hidden by a filter.
+        self.marked.retain(|key| visible.contains(key));
+        if self
+            .details
+            .as_ref()
+            .is_some_and(|key| !visible.contains(key))
+        {
+            self.details = None;
+        }
+        if visible.is_empty() {
+            return None;
+        }
+        let mut intent = None;
+        ui.horizontal_wrapped(|ui| {
+            let mut all = self.marked.len() == visible.len();
+            if ui
+                .checkbox(&mut all, format!("เลือกทั้งหมด ({})", visible.len()))
+                .changed()
+            {
+                if all {
+                    self.marked.clone_from(visible);
+                } else {
+                    self.marked.clear();
+                }
+            }
+            if !self.marked.is_empty() {
+                ui.label(format!("เลือก {} บอท", self.marked.len()));
+                if theme::chip(ui, true, "เริ่มที่เลือก", p).clicked() {
+                    intent = Some(true);
+                }
+                if theme::danger_button(ui, "หยุดที่เลือก", p).clicked() {
+                    intent = Some(false);
+                }
+                if ui.button("ล้างที่เลือก").clicked() {
+                    self.marked.clear();
+                }
+            }
+        });
+        intent
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Filter {
     state: usize,
+    server: Option<String>,
     text: String,
 }
 
 impl Filter {
     fn matches(&self, bot: &session::Session, query: &str) -> bool {
-        (self.state == 0 || self.state == bot.metric())
+        self.server.as_ref().is_none_or(|a| a == &bot.address)
+            && (self.state == 0 || self.state == bot.metric())
             && (query.is_empty()
                 || bot.player.to_lowercase().contains(query)
                 || bot.address.to_lowercase().contains(query))
@@ -156,13 +214,79 @@ impl Dashboard {
                 self.view.page = Page::Connect;
             }
         });
+        let servers = self
+            .engine
+            .sessions
+            .iter()
+            .map(|s| &s.address)
+            .collect::<std::collections::BTreeSet<_>>();
+        if self
+            .view
+            .filter
+            .server
+            .as_ref()
+            .is_some_and(|s| !servers.contains(s))
+        {
+            self.view.filter.server = None;
+        }
+        ui.horizontal_wrapped(|ui| {
+            egui::ComboBox::from_id_salt("fleet-server")
+                .width((ui.available_width() - 4.).min(265.))
+                .truncate()
+                .selected_text(self.view.filter.server.as_deref().unwrap_or("ทุกเซิร์ฟเวอร์"))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.view.filter.server, None, "ทุกเซิร์ฟเวอร์");
+                    for addr in servers {
+                        ui.selectable_value(&mut self.view.filter.server, Some(addr.clone()), addr);
+                    }
+                });
+            if self.view.filter.server.is_some() && ui.button("ล้างตัวกรอง").clicked()
+            {
+                self.view.filter = Filter::default();
+            }
+        });
         let query = self.view.filter.text.trim().to_lowercase();
-        let filtered = !query.is_empty() || self.view.filter.state != 0;
+        let filtered =
+            self.view.filter.server.is_some() || !query.is_empty() || self.view.filter.state != 0;
         let mut groups = std::collections::BTreeMap::<String, Vec<usize>>::new();
         for (i, bot) in self.engine.sessions.iter().enumerate() {
             if self.view.filter.matches(bot, &query) {
                 groups.entry(bot.address.clone()).or_default().push(i);
             }
+        }
+        let visible = groups
+            .values()
+            .flatten()
+            .map(|&i| {
+                let bot = &self.engine.sessions[i];
+                (bot.address.clone(), bot.player.clone())
+            })
+            .collect();
+        if let Some(start) = self.view.selection.toolbar(ui, p, &visible) {
+            let count = self.view.selection.marked.len();
+            for s in &mut self.engine.sessions {
+                if self
+                    .view
+                    .selection
+                    .marked
+                    .contains(&(s.address.clone(), s.player.clone()))
+                {
+                    if start {
+                        s.start(self.runtime.handle(), &self.wake);
+                    } else {
+                        s.stop();
+                    }
+                }
+            }
+            self.notify(format!(
+                "ขอ{} {} บอท",
+                if start {
+                    "เริ่ม"
+                } else {
+                    "หยุด"
+                },
+                count
+            ));
         }
         if groups.is_empty() {
             theme::card(p).show(ui, |ui| {
@@ -239,7 +363,14 @@ impl Dashboard {
                         ui.separator();
                         let result = ui
                             .push_id(&s.player.clone(), |ui| {
-                                s.row(ui, self.runtime.handle(), &self.wake, p, self.scene)
+                                s.row(
+                                    ui,
+                                    self.runtime.handle(),
+                                    &self.wake,
+                                    p,
+                                    self.scene,
+                                    &mut self.view.selection,
+                                )
                             })
                             .inner;
                         match result {

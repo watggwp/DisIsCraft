@@ -175,6 +175,25 @@ fn metrics_filter_the_fleet_and_sidebar_switches_pages() {
 }
 
 #[test]
+fn group_selection_follows_filter_and_does_not_leak_to_another_view() {
+    let mut app = sample();
+    let ctx = egui::Context::default();
+    configure_fonts(&ctx);
+    click(&mut app, &ctx, 1440., "เลือกทั้งหมด (2)");
+    assert_eq!(app.view.selection.marked.len(), 2);
+    click(&mut app, &ctx, 1440., "ข้อมูล");
+    let labels = frame(&mut app, &ctx, 1440., vec![]);
+    assert!(labels.iter().any(|(t, _)| t.starts_with("เวลาออนไลน์")));
+    let mut other = View::default();
+    std::mem::swap(&mut app.view, &mut other);
+    assert!(app.view.selection.marked.is_empty() && app.view.selection.details.is_none());
+    std::mem::swap(&mut app.view, &mut other);
+    click(&mut app, &ctx, 1440., "ออฟไลน์");
+    frame(&mut app, &ctx, 1440., vec![]);
+    assert!(app.view.selection.marked.is_empty() && app.view.selection.details.is_none());
+}
+
+#[test]
 fn compact_navigation_opens_and_selects_a_page() {
     let mut d = sample();
     let ctx = egui::Context::default();

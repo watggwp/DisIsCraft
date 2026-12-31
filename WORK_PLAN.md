@@ -34,8 +34,8 @@
 ## P3 • Pine UI
 - [x] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
 - [x] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
-- [~] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
-- [ ] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
+- [x] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
+- [~] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
 - [ ] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
 - [ ] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
 
@@ -128,3 +128,6 @@
 - be4dfb8 · 3.2 · ตรวจ Playwright จุดกดจริงเพื่อหาสาเหตุข้อความไม่ถึงเซิร์ฟเวอร์ทดสอบ · core 3 npm build desktop 69 ผ่าน 4 ข้าม hash ผิดถูกปฏิเสธ ขนาด 4 จอและ font โหลดผ่าน แต่ไม่พบไฟล์ received จากการส่งแชตคู่ · ต่อไป ตรวจตำแหน่งปุ่มพร้อมภาพ
 - be4dfb8 · 3.2 · ภาพ LAN กดตรงปุ่ม แต่ draft ปรากฏจาก metadata ก่อนเฟรมเสร็จได้ ให้ browser รอเฟรมถัดไปก่อนคลิกครั้งเดียว ไม่ส่งซ้ำ · ทวนครั้งสองผ่านทั้งคู่ ตรวจภาพ lan-send จริง · ต่อไป รันซ้ำเพื่อเช็คความคงที่ 2 ครั้ง
 - be4dfb8 · 3.3 · 3.2 build.rs ตรวจ SHA256 และฝัง Noto Sans Thai พร้อม OFL ใช้ใน main และ mobile.css เพิ่มวิธี offline build ใน README · Windows cargo test --locked core 3/3 desktop 69 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบ hash ผิดและ offline สำเร็จ layout 4 สเกล Playwright โหลด OFL และฟอนต์ผ่าน 4 จอ และ 2 clients ส่งพร้อมกันผ่าน 2 รอบหลังรอเฟรมถัดไป · ต่อไป เพิ่ม multi-select และข้อมูลบอทใน Fleet
+- 15c36e8 · 3.3 · commit ก่อนหน้าผ่านการตรวจ · build.rs ตรวจ SHA256 และฝัง Noto Sans Thai พร้อม OFL ใช้ใน main และ mobile.css เพิ่มวิธี offline build ใน README · Windows desktop 69 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบ hash ผิดและ offline สำเร็จ layout 4 สเกล Playwright โหลด OFL และฟอนต์ผ่าน 4 จอ และ 2 clients ส่งพร้อมกันผ่าน 2 รอบหลังรอเฟรมถัดไป · ต่อไป เพิ่ม multi-select และข้อมูลบอทใน Fleet
+- 15c36e8 · 3.3 · fleet.rs และ session/view.rs เลือกตามคู่ server+ชื่อ ป้องกันคำสั่งกลุ่มกระทบแถวที่กรองออก เพิ่ม panel รายละเอียดและ uptime ต่อจอ · เริ่มทดสอบกดผ่าน egui และเทียบสอง View · ต่อไป ตรวจ desktop และ browser controls หลังกระชับแถว
+- 15c36e8 · 3.4 · 3.3 fleet.rs main.rs และ session/view.rs เลือกหลายบอทข้ามเซิร์ฟเวอร์ต่อจอ กรองสถานะและเซิร์ฟเวอร์ เปิดรายละเอียด HP อาหาร เวลาออนไลน์ และเหตุหลุด · Windows cargo test --locked core 3/3 desktop 70 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเลือก กลับจอ กรอง และ Playwright 4 ขนาดกับสองแท็บ ส่งแชตถึง mock บอทเดียวกัน · ต่อไป แยกสถานะ queued, dispatched และผลของการคลิกที่เกมรายงาน
