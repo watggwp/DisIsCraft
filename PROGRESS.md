@@ -1,3 +1,16 @@
+# CURRENT CHECKPOINT
+
+- Branch `improvement/v2.2` · Git HEAD `509c3d1 Release 2.1.0: share the full dashboard over LAN with device approval` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 0 · checkpoint พร้อมใช้
+- งานและเหตุผล เพิ่ม AGENTS, WORK_PLAN และ CURRENT CHECKPOINT ก่อนประวัติเดิม
+- ทดสอบ git diff --cached --check ผ่าน PROGRESS เพิ่มด้านบน 13 บรรทัด ไม่มี diff เดิมท้ายไฟล์
+- ถัดไป เก็บ baseline Windows จาก working tree
+- ข้อจำกัด เก็บ diff เดิม 13 ไฟล์แยกจาก commit ตาม WORK_PLAN.md ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M .gitignore, M AGENTS.md, M README.md, M desktop/src/mobile.html, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/operations.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/session.rs
+- ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
+
+<!-- checkpoint end -->
+
 # สถานะ DisIsCraft
 
 Windows ใน workspace นี้คอมไพล์แกน Rust ได้ มี CLI status และ GUI เรียกฟังก์ชันเดียวกัน เทสต์ mock TCP เปิด listener ได้แต่เชื่อมต่อ loopback ไม่สำเร็จ ยังไม่ได้ตรวจเซิร์ฟเวอร์ Minecraft จริง
