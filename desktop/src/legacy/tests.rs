@@ -23,6 +23,7 @@ async fn exchange(v: u16) {
     use Phase::*;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap().to_string();
+    let (tx, rx) = std::sync::mpsc::sync_channel(4);
     let mock = async {
         let socket = listener.accept().await.unwrap().0;
         socket.set_nodelay(true).unwrap();
@@ -150,12 +151,49 @@ async fn exchange(v: u16) {
                 [protocol.id(Play, "player_loaded").unwrap()]
             );
         }
+        let mut hp = 16.0f32.to_be_bytes().to_vec();
+        hp.push(11);
+        hp.extend(0.0f32.to_be_bytes());
+        wire.send(server(v, Play, "update_health"), &hp)
+            .await
+            .unwrap();
+        let actions = crate::control::parse("slot 4\nuse\nmove forward").unwrap();
+        tx.send(crate::control::Input::Run(actions)).unwrap();
+        let mut selected = false;
+        let mut used = false;
+        let mut moved = false;
+        for _ in 0..30 {
+            let frame = wire.recv().await.unwrap();
+            let packet = |name| frame[0] == protocol.id(Play, name).unwrap();
+            if packet("held_item_slot") {
+                assert_eq!(&frame[1..], &[0, 3]);
+                selected = true;
+            }
+            if packet("use_item") {
+                assert!(selected);
+                assert_eq!(frame.len(), if v >= 767 { 11 } else { 3 });
+                used = true;
+            }
+            if packet("position_look")
+                && f64::from_be_bytes(frame[17..25].try_into().unwrap()) > -2.
+            {
+                assert!(used);
+                moved = true;
+                break;
+            }
+        }
+        assert!(moved);
     };
-    let mut events = TestEvents::default();
+    let mut events = TestEvents {
+        driver: Some(crate::control::Driver::new(rx)),
+        ..Default::default()
+    };
     let (_, result) = tokio::join!(mock, run(v, &address, "Bot", &mut events));
     assert!(result.is_err() && events.joined);
     assert_eq!(events.sent, 2);
     assert_eq!(events.chat, ["hello"]);
+    assert_eq!(events.hp.get(), Some((16, 11)));
+    assert_eq!(events.hotbar.get(), 3);
 }
 
 #[test]
@@ -291,11 +329,23 @@ async fn offline_774_compressed_login_configuration_and_play() {
 
 #[derive(Default)]
 struct TestEvents {
+    driver: Option<crate::control::Driver>,
+    hp: std::cell::Cell<Option<(i32, i32)>>,
+    hotbar: std::cell::Cell<u8>,
     joined: bool,
     sent: usize,
     chat: Vec<String>,
 }
 impl Events for TestEvents {
+    fn driver(&mut self) -> Option<&mut crate::control::Driver> {
+        self.driver.as_mut()
+    }
+    fn readings(&self, v: (i32, i32, i32, i32, i32)) {
+        self.hp.set(Some((v.0, v.1)));
+    }
+    fn inventory(&self, bag: &crate::inventory::BagSnapshot) {
+        self.hotbar.set(bag.selected_hotbar);
+    }
     fn joined(&mut self) {
         self.joined = true;
     }

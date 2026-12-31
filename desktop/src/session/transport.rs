@@ -16,6 +16,29 @@ struct Reporter {
 }
 
 impl Reporter {
+    fn schedule_command(&mut self, tick: u64) {
+        if let Some((cmd, seconds)) = &*self.command.borrow() {
+            if tick > 0
+                && tick.is_multiple_of(20 * seconds.max(&1))
+                && self.scheduled.try_send(cmd.clone()).is_err()
+            {
+                self.driver.screen.notify("คิวแชตเต็ม ข้ามคำสั่งรอบนี้");
+            }
+        }
+    }
+    fn update_readings(&self, value: Reading) {
+        if self.readings.send_if_modified(|old| {
+            if *old == Some(value) {
+                false
+            } else {
+                *old = Some(value);
+                true
+            }
+        }) {
+            (self.wake)();
+        }
+    }
+
     fn report(&self, message: SessionEvent) {
         let _ = self.events.send(message);
         (self.wake)();
@@ -23,6 +46,26 @@ impl Reporter {
 }
 
 impl crate::legacy::Events for Reporter {
+    fn driver(&mut self) -> Option<&mut crate::control::Driver> {
+        Some(&mut self.driver)
+    }
+    fn inventory(&self, bag: &crate::inventory::BagSnapshot) {
+        if self.bag.publish(bag.clone()) {
+            (self.wake)();
+        }
+    }
+    fn readings(&self, value: Reading) {
+        self.update_readings(value);
+    }
+    fn combat(&self) -> (bool, bool) {
+        *self.combat.borrow()
+    }
+    fn schedule(&mut self, tick: u64) {
+        self.schedule_command(tick);
+    }
+    fn chat_ready(&self) -> bool {
+        self.pacer.ready(Instant::now())
+    }
     fn joined(&mut self) {
         self.report(SessionEvent::Joined);
     }
@@ -122,14 +165,7 @@ impl Behavior for Reporter {
         if ctx.tick() % 20 != 0 {
             return;
         }
-        if let Some((cmd, seconds)) = &*self.command.borrow() {
-            if ctx.tick() > 0
-                && ctx.tick().is_multiple_of(20 * seconds.max(&1))
-                && self.scheduled.try_send(cmd.clone()).is_err()
-            {
-                self.driver.screen.notify("คิวแชตเต็ม ข้ามคำสั่งรอบนี้");
-            }
-        }
+        self.schedule_command(ctx.tick());
         let (attack, protect) = *self.combat.borrow();
         if attack {
             let inv = ctx.inventory();
@@ -159,16 +195,7 @@ impl Behavior for Reporter {
             p.y.floor() as i32,
             p.z.floor() as i32,
         );
-        if self.readings.send_if_modified(|old| {
-            if *old == Some(value) {
-                false
-            } else {
-                *old = Some(value);
-                true
-            }
-        }) {
-            (self.wake)();
-        }
+        self.update_readings(value);
     }
 }
 

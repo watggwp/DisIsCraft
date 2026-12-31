@@ -23,8 +23,8 @@ const states = {
     'settings cookie_response finish_configuration keep_alive pong select_known_packs resource_pack_receive'
   ],
   play: [
-    'login kick_disconnect position update_health keep_alive ping chunk_batch_finished start_configuration cookie_request system_chat profileless_chat player_chat resource_pack_send add_resource_pack respawn',
-    'settings chat_command chat_message teleport_confirm position_look player_loaded keep_alive pong chunk_batch_received configuration_acknowledged cookie_response resource_pack_receive'
+    'login kick_disconnect position update_health keep_alive ping chunk_batch_finished start_configuration cookie_request system_chat profileless_chat player_chat resource_pack_send add_resource_pack respawn spawn_entity entity_destroy entity_teleport rel_entity_move entity_move_look sync_entity_position map_chunk unload_chunk block_change multi_block_change held_item_slot',
+    'settings chat_command chat_message teleport_confirm position_look player_loaded keep_alive pong chunk_batch_received configuration_acknowledged cookie_response resource_pack_receive tick_end held_item_slot player_input arm_animation use_item use_entity block_dig block_place'
   ]
 }
 
@@ -56,3 +56,24 @@ for (const [i, direction] of ['toClient','toServer'].entries()) {
   rust += '];\n'
 }
 fs.writeFileSync(__dirname + '/../src/legacy/packets.rs', rust)
+
+// Compact collision ranges and bounding boxes for the controls in the native client.
+const geometry = db.map(d => {
+  const empty = []
+  for (const b of d.blocksArray) {
+    const shapes = d.blockCollisionShapes.blocks[b.name]
+    for (let i = b.minStateId; i <= b.maxStateId; i++) {
+      const shape = Array.isArray(shapes) ? shapes[i - b.minStateId] : shapes
+      if (d.blockCollisionShapes.shapes[shape]?.length === 0) {
+        if (empty.at(-1)?.[1] === i - 1) empty.at(-1)[1] = i
+        else empty.push([i, i])
+      }
+    }
+  }
+  const entities = []
+  for (const e of d.entitiesArray) {
+    entities[e.id] = [e.width ?? 0, e.height ?? 0, ['mob','animal','hostile','passive','ambient'].includes(e.type)]
+  }
+  return JSON.stringify({empty, entities})
+})
+fs.writeFileSync(__dirname + '/../src/legacy/geometry.json', '[\n' + geometry.join(',\n') + '\n]\n')

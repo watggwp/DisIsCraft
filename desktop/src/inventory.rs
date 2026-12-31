@@ -105,6 +105,9 @@ impl InventoryService {
         }
         let mut next = snapshot_inventory(inv);
         next.screen = screen.clone();
+        self.publish(next)
+    }
+    pub(crate) fn publish(&self, next: BagSnapshot) -> bool {
         self.0.send_if_modified(|last| {
             if *last == next {
                 return false;

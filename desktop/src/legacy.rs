@@ -1,4 +1,6 @@
 mod packets;
+mod play;
+mod world;
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use std::io::{self, Read, Write};
 use tokio::{
@@ -238,6 +240,18 @@ pub(crate) trait Events {
     fn dispatched(&mut self);
     fn incoming(&mut self, line: String);
     fn outgoing(&mut self) -> Option<String>;
+    fn driver(&mut self) -> Option<&mut crate::control::Driver> {
+        None
+    }
+    fn inventory(&self, _bag: &crate::inventory::BagSnapshot) {}
+    fn readings(&self, _value: (i32, i32, i32, i32, i32)) {}
+    fn combat(&self) -> (bool, bool) {
+        (false, true)
+    }
+    fn schedule(&mut self, _tick: u64) {}
+    fn chat_ready(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -465,7 +479,7 @@ pub(crate) async fn run(
     wire.send(protocol.id(Phase::Login, "login_start")?, &body)
         .await?;
     let mut phase = Phase::Login;
-    let mut pose = Pose::default();
+    let mut game = play::Game::default();
     let mut joined = false;
     let timeout = Duration::from_secs(45);
     let mut deadline = Instant::now() + timeout;
@@ -475,13 +489,7 @@ pub(crate) async fn run(
         let frame = tokio::select! {
             res = tokio::time::timeout_at(deadline, wire.recv()) => res??,
             _ = timer.tick(), if joined && phase==Phase::Play => {
-                if let Some(text)=events.outgoing() {
-                    protocol.chat(&mut wire,&text).await?;
-                    events.dispatched();
-                }
-                if pose.loaded && v>=768 {
-                    wire.send(protocol.id(phase,"tick_end")?,&[]).await?;
-                }
+                game.tick(protocol,&mut wire,events).await?;
                 continue;
             }
         };
@@ -518,7 +526,7 @@ pub(crate) async fn run(
                 )
                 .await?;
                 phase = Phase::Configuration;
-                pose = Pose::default();
+                game = play::Game::default();
                 protocol.settings(&mut wire, phase).await?;
             }
             "compress" => wire.threshold = usize::try_from(take(&mut b)? as i32).ok(),
@@ -567,7 +575,7 @@ pub(crate) async fn run(
                     joined = true;
                 }
             }
-            "respawn" => pose.loaded = false,
+            "respawn" => game = play::Game::default(),
             "system_chat" | "profileless_chat" | "player_chat" => {
                 let message = if name == "player_chat" {
                     player_message(v, &mut b)
@@ -581,20 +589,23 @@ pub(crate) async fn run(
                 }
             }
             "position" => {
-                let teleport = pose.teleport(v, &mut b)?;
+                let teleport = game.teleport(v, &mut b)?;
                 let mut reply = Vec::new();
                 var(teleport, &mut reply);
                 wire.send(id("teleport_confirm")?, &reply).await?;
-                wire.send(id("position_look")?, &pose.position(false))
+                wire.send(id("position_look")?, &game.pose.position(false))
                     .await?;
-                if !pose.loaded && v >= 769 {
+                if !game.pose.loaded && v >= 769 {
                     wire.send(id("player_loaded")?, &[]).await?;
                 }
-                pose.loaded = true;
+                game.pose.loaded = true;
             }
             "chunk_batch_finished" => {
                 wire.send(id("chunk_batch_received")?, &4f32.to_be_bytes())
                     .await?
+            }
+            _ if phase == Phase::Play => {
+                game.packet(v, name, b)?;
             }
             _ => {}
         }

@@ -48,12 +48,8 @@ impl Driver {
         }
     }
 
-    pub fn tick(&mut self, ctx: &mut TickContext<'_>, pacer: &mut ChatPacer) {
-        let changed = self.screen.observe(ctx, false);
-        if let Some(result) = ctx.events().inventory.clicks.last() {
-            self.screen.notify(click_feedback(result.outcome));
-        }
-        self.report.update(ctx.tick(), changed, &mut self.screen);
+    pub(crate) fn collect_inputs(&mut self) -> bool {
+        let mut reset = false;
         // A producer refilling the channel cannot monopolize a game tick.
         for _ in 0..INPUT_CAPACITY {
             let Ok(input) = self.rx.try_recv() else { break };
@@ -62,21 +58,13 @@ impl Driver {
                     self.queue.clear();
                     self.remaining = 0;
                     self.retry_wait = 0;
-                    ctx.set_controls(Controls::NONE);
-                    ctx.set_buttons(Buttons {
-                        left: false,
-                        right: false,
-                    });
+                    reset = true;
                 }
                 Input::Run(actions) => {
                     self.queue.clear();
                     self.remaining = 0;
                     self.retry_wait = 0;
-                    ctx.set_controls(Controls::NONE);
-                    ctx.set_buttons(Buttons {
-                        left: false,
-                        right: false,
-                    });
+                    reset = true;
                     self.queue.extend(actions.into_iter().map(|a| (None, a)));
                 }
                 Input::Queue(generation, actions) => {
@@ -89,6 +77,42 @@ impl Driver {
                         .extend(actions.into_iter().map(|a| (Some(generation), a)));
                 }
             }
+        }
+        reset
+    }
+
+    pub(crate) fn next_action(&mut self, chat_ready: bool) -> Option<Action> {
+        if self.remaining > 0 {
+            self.remaining -= 1;
+            return None;
+        }
+        if !chat_ready && matches!(self.queue.front(), Some((_, Action::Chat(_)))) {
+            return None;
+        }
+        let (generation, action) = self.queue.pop_front()?;
+        if generation.is_some_and(|g| g != self.screen.generation) {
+            self.screen.notify("เมนูเปลี่ยนแล้ว เลือกช่องใหม่อีกครั้ง");
+            return None;
+        }
+        if let Action::Wait(ticks) = action {
+            self.remaining = ticks;
+            return None;
+        }
+        Some(action)
+    }
+
+    pub fn tick(&mut self, ctx: &mut TickContext<'_>, pacer: &mut ChatPacer) {
+        let changed = self.screen.observe(ctx, false);
+        if let Some(result) = ctx.events().inventory.clicks.last() {
+            self.screen.notify(click_feedback(result.outcome));
+        }
+        self.report.update(ctx.tick(), changed, &mut self.screen);
+        if self.collect_inputs() {
+            ctx.set_controls(Controls::NONE);
+            ctx.set_buttons(Buttons {
+                left: false,
+                right: false,
+            });
         }
         if self.remaining > 0 {
             self.remaining -= 1;

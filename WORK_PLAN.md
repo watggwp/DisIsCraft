@@ -15,8 +15,8 @@
 - [x] A1 ตรวจ Mojang และ minecraft-data แยกแต่ละ state และกลุ่มโปรโตคอล ออกแบบทะเบียนรุ่นกลาง
 - [x] A2 รองรับ 26.1.x, 26.3 ด้วย Ghast ตรวจ auto/manual, fallback, profiles, desktop, LAN และรุ่นเดิม
 - [x] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
-- [~] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
-- [ ] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
+- [x] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
+- [~] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
 - [ ] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
 - [ ] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
 - [ ] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
@@ -259,3 +259,8 @@
 - 9708608 · A3 · ต่อ Wire จากตาราง 763–774 เข้ากับ Reporter แล้ว รองรับ Login ตรงหรือผ่าน configuration แชต JSON/NBT และตำแหน่งสองแบบ จำกัดเวลาส่ง · ตรวจ schema ของ settings, resource pack, chat, position จาก minecraft-data แล้ว · ต่อไป รัน regression และเขียน mock 12 กลุ่ม
 - 9708608 · A3 · ย้าย legacy tests และเพิ่ม TCP mock สำหรับ 12 โปรโตคอลตรวจ Login Start การบีบอัด การตั้งค่า รูปแบบแชตและตำแหน่งจริงระดับไบต์ · cargo test legacy:: เดิมผ่าน 5 ก่อนเพิ่ม matrix · ต่อไป รันทดสอบทั้งหมด ตรวจ generator แล้ว commit
 - 9708608 · A4 · A3 ผ่านแล้ว อัปเดต registry, legacy.rs, packets.rs, tests.rs, session/transport.rs ใช้คิวเดิมเมื่อ Auto ลองใหม่ · Windows cargo fmt, cargo test --locked core 4 desktop 73 ข้าม 5 และ npm.cmd run build ผ่าน รวม compressed_offline_matrix ของ 763–774 เฉพาะ mock · ต่อไป เพิ่มการควบคุมและอ่านค่าโดยใช้ Driver และ Scheduler ร่วมกัน
+- 1fbce32 · A4 · เพิ่ม 763–774 พร้อมเทสต์ TCP แยก 12 รุ่น สำเร็จ · core 4 desktop 73 ข้าม 5 npm build ผ่าน · ต่อไป เพิ่ม Driver รับคำสั่งและตำแหน่ง ตรวจแผนที่และเป้าหมายก่อนใช้เมาส์
+- 1fbce32 · A4 · ตรวจ minecraft-data ของ position, input, use, interaction, block update, entity, map_chunk และรูปแบบ palette จาก prismarine-chunk ก่อนเพิ่มตาราง เลือกใช้คิว Driver เดียวกัน · TCP 12 ผ่านใน 1fbce32 ยังไม่ได้ตรวจการเดิน · ต่อไป เพิ่มแผนที่จำกัดขนาดและเทสต์การชน เป้าหมาย และปุ่มควบคุม
+- 1fbce32 · A4 · เชื่อม play.rs, world.rs กับ Driver และ Reporter ให้เคลื่อนที่ อ่าน HP/อาหาร เลือกช่อง ใช้มือ และตั้งเวลา ตรวจเป้าหมายก่อนใช้เมาส์ · generator ตรวจ packet IDs ผ่าน แผนที่รองรับการชนระดับบล็อกในโลกมาตรฐาน · ต่อไป รัน cargo check และเพิ่มเทสต์คำสั่งจาก Driver
+- 1fbce32 · A4 · เพิ่ม mock 12 กลุ่มตรวจ hotbar ใช้ของ เดิน และ HP พร้อมเทสต์ palette และกำแพงขวางเป้าหมาย · cargo check desktop ผ่าน · ต่อไป รัน test ทั้งชุด ตรวจ limitation รูปร่างบล็อก
+- 1fbce32 · A5 · A4 แยก world และ play จาก Wire ใช้คิว Driver ร่วมและ screen เดียวกัน จำกัด chunk และจำนวนเป้าหมาย ปุ่มควบคุมใช้ได้ในรุ่น 763–774 · Windows core 4 desktop 74 ข้าม 5 npm build ผ่าน TCP mock ทั้ง 12 กลุ่มเทียบ HP อาหาร hotbar ใช้ของ เดินทิศหน้าและทดสอบเป้าหมายหลังบล็อก ไม่ได้ทดสอบพื้นต่างระดับหรือเซิร์ฟเวอร์จริง · ต่อไป รองรับข้อมูลกระเป๋าเก่า NBT และ components ตาม schema

@@ -193,17 +193,6 @@ impl Session {
             ui.add(egui::Label::new(egui::RichText::new(&self.feedback).color(color)).wrap());
         }
 
-        if (763..=774).contains(&*self.selected.borrow()) {
-            ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(
-                    "รุ่นนี้รองรับการเข้าเกม ส่งแชต และ /login ส่วน D-Pad และกระเป๋าใช้กับ 26.2–26.4.1",
-                )
-                .size(12.0)
-                .color(p.muted),
-            );
-            return;
-        }
         if self.metric() != 1 {
             ui.add_space(4.0);
             theme::hint(
