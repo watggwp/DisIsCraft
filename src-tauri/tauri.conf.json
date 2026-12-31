@@ -1,6 +1,6 @@
 {
   "productName": "DisIsCraft",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "identifier": "app.disiscraft.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

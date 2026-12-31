@@ -552,11 +552,11 @@ dependencies = [
 
 [[package]]
 name = "disiscraft"
-version = "2.2.0"
+version = "2.3.0"
 
 [[package]]
 name = "disiscraft-desktop"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "disiscraft",
  "serde_json",

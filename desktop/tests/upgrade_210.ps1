@@ -3,8 +3,8 @@
 param([switch]$Live, [string]$ExpectedSha256)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$version = 'v2.2.0'
-$assetName = 'DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe'
+$version = 'v2.3.0'
+$assetName = 'DisIsCraft-2.3.0-Windows-x64-Native-Portable.exe'
 $prefix = "https://github.com/watggwp/DisIsCraft/releases/download/$version/"
 $source = "$root/target/release/disiscraft-native.exe"
 
@@ -59,10 +59,10 @@ try {
     & $install
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($targetFile)
     if (!$script:restartRequested -or $info.ProductName -cne 'disiscraft-native' -or
-        $info.ProductVersion -cne '2.2.0' -or (Get-FileHash -LiteralPath $targetFile).Hash -ne $ExpectedSha256) {
-        throw '2.1.0 failed to install the expected 2.2.0 executable'
+        $info.ProductVersion -cne '2.3.0' -or (Get-FileHash -LiteralPath $targetFile).Hash -ne $ExpectedSha256) {
+        throw '2.1.0 failed to install the expected 2.3.0 executable'
     }
-    "PASS: 2.1.0 check, download, checksum, replace and mock restart for 2.2.0 (live download: $Live)"
+    "PASS: 2.1.0 check, download, checksum, replace and mock restart for 2.3.0 (live download: $Live)"
 } finally {
     [IO.File]::Delete($targetFile)
     [IO.File]::Delete("$targetFile.update-backup")

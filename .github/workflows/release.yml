@@ -30,8 +30,8 @@ jobs:
         env:
           PUBLISH_REQUESTED: ${{ inputs.publish_release }}
         run: |
-          # Only this legacy-compatible tag is built for separate manual publication.
-          $artifactOnly = $env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_REF -ceq 'refs/tags/v2.2.0'
+          # Only the two explicitly approved unsigned tags are staged for manual publication.
+          $artifactOnly = $env:GITHUB_EVENT_NAME -ceq 'push' -and $env:GITHUB_REF -cin @('refs/tags/v2.2.0', 'refs/tags/v2.3.0')
           if (!$artifactOnly -and ($env:GITHUB_REF_TYPE -eq 'tag' -or $env:PUBLISH_REQUESTED -eq 'true')) {
             if ($env:DISISCRAFT_SIGNER_SHA256 -notmatch '\A[0-9a-fA-F]{64}\z') { throw 'Configure the trusted public key pin before a release' }
           }
@@ -83,7 +83,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: native-windows
-    if: (github.event_name == 'push' && github.ref_type == 'tag' && github.ref != 'refs/tags/v2.2.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main')
+    if: (github.event_name == 'push' && github.ref_type == 'tag' && github.ref != 'refs/tags/v2.2.0' && github.ref != 'refs/tags/v2.3.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main')
     runs-on: windows-2022
     environment: windows-release
     env:

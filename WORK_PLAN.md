@@ -18,8 +18,8 @@
 - [x] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
 - [x] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
 - [x] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
-- [~] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
-- [ ] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
+- [x] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
+- [~] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
 
 ## P0 • เริ่มต่อได้
 - [x] 0.1 ตรวจประวัติ เอกสาร โครงสร้าง baseline และ dirty files แยก branch
@@ -285,3 +285,6 @@
 - 7790959 · A7 · เพิ่มประกาศ MIT ของ minecraft-data ตาม package metadata เข้า THIRD_PARTY และ windows_notices ไม่เก็บ dependency ทดสอบหรือ capture เข้า Git · git diff ยืนยัน lockfile เปลี่ยนเฉพาะ app version กำลัง build release · ต่อไป ตรวจประกาศแนบไฟล์และ regression Windows ของ 2.3.0
 - 7790959 · A7 · เตรียม README ตารางรุ่น ข้อจำกัด ขั้นตอนตรวจแพ็กเก็ต CHANGELOG และ release notes สำหรับ EXE ไม่เซ็น · รอบิลด์ตรวจผลจริง เก็บลิงก์ดาวน์โหลด 2.2.0 จนกว่า 2.3.0 จะเผยแพร่ · ต่อไป ตรวจ EXE และ test Windows ก่อน commit
 - 7790959 · A7 · เพิ่มใบประกาศ MIT สำหรับตารางที่สร้างจาก PrismarineJS minecraft-data · python desktop/tests/windows_notices.py ผ่าน 205 dependencies พร้อมข้อมูลและฟอนต์ 150 ข้อความ npm audit พบ 0 ตรวจ guard tag ผ่านทั้ง 5 กรณี · ต่อไป commit ประกาศสิทธิ์แยกจากงาน release รอผล Windows build
+- c6df1e1 · A7 · บันทึกประกาศสิทธิ์สำหรับการแจกแล้ว · windows_notices.py ผ่าน 150 ข้อความ ตรวจการแยก v2.3.0 ออกจาก tag อื่นและ manual publish 5 กรณีผ่าน · ต่อไป ตรวจ Windows build และ updater ก่อน commit ชุดปล่อย
+- c6df1e1 · A7 · บิลด์ EXE Windows x64 2.3.0 แยกไว้ที่รากโครงการพร้อม .sha256 ไม่ทับไฟล์เดิม · cargo build --locked --release ผ่าน 26,135,040 bytes ไม่เซ็น SHA256 eb3ba4826eabced174cb1474c403444bc71db29c718d86ea96756c1a76be78a4 ตรวจ fmt, clippy, check, core 4 desktop 78 ข้าม 6 npm build/audit ผ่าน Windows build_font, updater, release และ upgrade_210 จาก 2.1.0 ผ่านแบบ mock restart · ต่อไป รอภาพ native ตรวจ staged diff แล้ว commit ปล่อย v2.3.0
+- c6df1e1 · A8 · เตรียม 2.3.0 และ workflow ข้อยกเว้นไม่เซ็นตามอนุมัติ เอกสารและ checksum ในเครื่องพร้อม ไม่มี binary ใน Git · Windows core 4 desktop 78 ผ่าน ข้าม 6 รันเพิ่ม replay 26.x และ native screenshots 56 ภาพที่ desktop/target/phase-a-native, Playwright ผ่าน 4 ขนาดและ 2 แท็บที่ desktop/target/phase-a-lan ตัวติดตั้ง 2.1.0 ทดสอบ mock download/restart ผ่าน SHA256 EXE ในเครื่อง eb3ba4826eabced174cb1474c403444bc71db29c718d86ea96756c1a76be78a4 · ต่อไป ตรวจ remote main 804289b แล้ว fast-forward, push main และ annotated tag v2.3.0 ตรวจ GitHub Actions กับไฟล์ดาวน์โหลด
