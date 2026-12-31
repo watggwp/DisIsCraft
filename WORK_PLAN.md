@@ -17,8 +17,8 @@
 - [x] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
 - [x] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
 - [x] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
-- [~] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
-- [ ] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
+- [x] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
+- [~] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
 - [ ] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
 
 ## P0 • เริ่มต่อได้
@@ -277,3 +277,6 @@
 - bcfa951 · A6 · เพิ่ม replay_26_sessions ผ่าน Session::connect, 26.4.1 ใช้ capture 26.4 เช่นเดียวกับ Ghast เลือกเลข 779 ตาม handshake จริง · กำลังตรวจ Playwright · ต่อไป ทดสอบ fixture จาก Cargo registry ใน loopback เท่านั้น
 - bcfa951 · A6 · replay 26.x ผ่านทุกกลุ่ม ทดสอบการส่งในสถานะ play และเพิ่ม check_protocols.cjs ให้ minecraft-protocol ถอดไบต์จาก Rust รวมการคลิก · Windows cargo test replay_26_sessions -- --ignored ผ่าน 775–779 รวม 779 เล่น trace ของ 778, Playwright 360/480/810/1440 ที่ 2/1.5/1.25/1x ผ่านและสองแท็บส่งเข้า mock bot เดียวกัน ภาพ desktop/target/phase-a-lan · ต่อไป ตรวจ independent decoder พร้อม clippy และทดสอบทั้งหมด
 - bcfa951 · A6 · ครบ TCP mock 763–774 และ replay 775–779 เพิ่ม check_protocols.cjs ตรวจไบต์ 9 แบบต่อกลุ่มผ่านตัวอ่านอิสระ · node desktop/tests/check_protocols.cjs ผ่าน 108 รายการ clippy desktop -D warnings ผ่าน Windows core 4 desktop 77 ข้าม 6 npm ผ่าน แยกรัน replay และ Playwright แล้ว · ต่อไป ทวนข้อจำกัด UTF-16 และการกรอกคำสั่งไม่ครบก่อนบิลด์
+- 5c53811 · A6 · commit หลักฐาน TCP mock และ replay แล้ว พบกรณีกรอก / อย่างเดียวหรือ emoji เกิน 256 หน่วย UTF-16 แล้ว transport ปฏิเสธภายหลัง · ผลชุดล่าสุดผ่าน ยังต้องทดสอบ input อีกครั้ง · ต่อไป คุม input ร่วมตั้งแต่ก่อนเข้าคิว
+- 5c53811 · A6 · ใช้ session::queue::valid_message ตรวจ chat, auto-login, say และ scheduled command ก่อนส่ง ป้องกันตัดการเชื่อมต่อกรณี / หรืออักขระนอก BMP · ทดสอบเดิมผ่าน เพิ่มเคสขอบ 128 และ 129 emoji · ต่อไป ทดสอบซ้ำทั้งหมดแล้ว commit ก่อน A7
+- 5c53811 · A7 · A6 ผ่าน ใช้ valid_message ในทุกทางเข้าคิว ป้องกันการหลุดจากข้อความ UTF-16 ยาวเกินและคำสั่งว่าง · Windows core 4 desktop 78 ข้าม 6 npm build และ clippy desktop ผ่าน รวมทดสอบ 128/129 emoji · ต่อไป เตรียม manifest และ build Windows ตาม v2.3.0 ที่อนุมัติ

@@ -331,7 +331,7 @@ pub fn parse(text: &str) -> Result<Vec<Action>, String> {
             "say"
                 if !arg.is_empty()
                     && !crate::session::auth::is_auth(arg)
-                    && arg.chars().count() <= 256 =>
+                    && crate::session::queue::valid_message(arg) =>
             {
                 Some(Action::Chat(arg.into()))
             }

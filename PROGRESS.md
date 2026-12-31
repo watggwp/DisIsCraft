@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch feature/phase-a · Git HEAD ตอนบันทึก bcfa951 feat: confirm commands and handle server dialog buttons in Java 1.21.6 and newer
-- Phase A6 · ครบ TCP mock 763–774 และ replay 775–779 เพิ่ม check_protocols.cjs ตรวจไบต์ 9 แบบต่อกลุ่มผ่านตัวอ่านอิสระ
-- ผลตรวจ node desktop/tests/check_protocols.cjs ผ่าน 108 รายการ clippy desktop -D warnings ผ่าน Windows core 4 desktop 77 ข้าม 6 npm ผ่าน แยกรัน replay และ Playwright แล้ว
-- ถัดไป ทวนข้อจำกัด UTF-16 และการกรอกคำสั่งไม่ครบก่อนบิลด์
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/legacy/tests.rs, desktop/tests/check_protocols.cjs ตรวจ git log และ git status จริงเสมอ
+- Branch feature/phase-a · Git HEAD ตอนบันทึก 5c53811 test: decode 1.20 and 1.21 client packets and replay 26.x sessions on loopback
+- Phase A7 · A6 ผ่าน ใช้ valid_message ในทุกทางเข้าคิว ป้องกันการหลุดจากข้อความ UTF-16 ยาวเกินและคำสั่งว่าง
+- ผลตรวจ Windows core 4 desktop 78 ข้าม 6 npm build และ clippy desktop ผ่าน รวมทดสอบ 128/129 emoji
+- ถัดไป เตรียม manifest และ build Windows ตาม v2.3.0 ที่อนุมัติ
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/session.rs, desktop/src/session/queue.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

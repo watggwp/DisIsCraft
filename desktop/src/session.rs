@@ -291,7 +291,7 @@ impl Session {
                         Ok(()) => self.auto_login_due = false,
                         Err(message) => {
                             self.feedback = message;
-                            if cmd.chars().count() > 256 || cmd.chars().any(char::is_control) {
+                            if !queue::valid_message(&cmd) {
                                 self.auto_login_due = false;
                             }
                         }

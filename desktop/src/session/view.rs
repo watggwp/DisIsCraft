@@ -474,9 +474,7 @@ impl Session {
                             );
                             if ui
                                 .add_enabled(
-                                    !auth::is_auth(&draft)
-                                        && !draft.trim().is_empty()
-                                        && draft.chars().count() <= 256,
+                                    !auth::is_auth(&draft) && queue::valid_message(&draft),
                                     egui::Button::new(
                                         egui::RichText::new("เริ่มส่งตามรอบ")
                                             .color(p.accent_ink)
