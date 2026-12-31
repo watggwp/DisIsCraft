@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 592bcef fix: verify Thai font SHA256 without Get-FileHash on Windows runners
-- Phase 4.7 · test แยกผลของ Get-FileHash ออกจากโมดูลของ shell หลักด้วย alias เฉพาะสคริปต์
-- ผลตรวจ desktop/tests/build_font.ps1 ผ่านใน Windows PowerShell รวมกรณีโหลด Utility ล่วงหน้า cargo test --locked core 3 desktop 71 ผ่าน ข้าม 5 และ npm.cmd run build ผ่าน
-- ถัดไป ตรวจ run ใหม่ของ PR #1 ให้ผ่านทั้งงาน windows และ rustsec
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/tests/build_font.ps1 ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 64b3af7 test: isolate the font hash regression from preloaded PowerShell modules
+- Phase 4.4b · 4.6 และ 4.7 ผ่านแล้ว แก้ desktop/build_font.ps1 ที่ 592bcef และทดสอบโดยดักการเรียก Get-FileHash ที่ 64b3af7 ใน [PR #1](https://github.com/watggwp/DisIsCraft/pull/1)
+- ผลตรวจ [GitHub Actions 52957416104](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104) ผ่านทั้ง windows และ rustsec บน 64b3af7 รวม Rust checks, build, SHA256 ฟอนต์, updater, packaging, notices และ Playwright
+- ถัดไป เหลือทดสอบการอัปเดตและ rollback ด้วยไฟล์ DisIsCraft สองรุ่นที่เจ้าของเซ็นจริงบน Windows แยก ตรวจ public key pin ตาม README โดยไม่สร้างกุญแจเอง
+- ก่อน commit ปิด checkpoint มีเพียง WORK_PLAN.md, PROGRESS.md และ CHANGELOG.md ที่แก้จาก 64b3af7 ตรวจ hash ล่าสุดด้วย `git log -1 --oneline` และสถานะไฟล์ด้วย `git status --short --branch`
 - คง main และเลขแอป 2.1.0 ผู้ใช้สั่ง push และเปิด PR #1 จาก improvement/v2.2 ไว้แล้ว ยังไม่อนุญาต merge, tag หรือเผยแพร่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
@@ -29,7 +29,7 @@
 
 ไม่ได้เปิด EXE ใน ZIP กับโปรไฟล์จริงของผู้ใช้ เพราะ eframe ใช้โฟลเดอร์ Roaming ของ Windows และแอปอาจเริ่มบอทที่ตั้งไว้โดยอัตโนมัติ
 
-ก่อนแจกยังต้องยืนยันสิทธิ์โลโก้และชุดประกาศ ทดสอบไฟล์จริงที่เจ้าของลงนามพร้อม pin ตรงกันตาม [วิธีตั้งค่า](README.md) และรัน CI บน GitHub เมื่อได้รับคำสั่ง ยังไม่ได้ทดลองโทรศัพท์ข้ามเครื่องหรือเชื่อมต่อเซิร์ฟเวอร์เกมจริง ห้ามนำ ZIP ทดสอบนี้ไปใช้แทน release ที่เซ็นแล้ว
+ก่อนแจกยังต้องยืนยันสิทธิ์โลโก้และชุดประกาศ ทดสอบไฟล์จริงที่เจ้าของลงนามพร้อม pin ตรงกันตาม [วิธีตั้งค่า](README.md) ยังไม่ได้ทดลองโทรศัพท์ข้ามเครื่องหรือเชื่อมต่อเซิร์ฟเวอร์เกมจริง ห้ามนำ ZIP ทดสอบนี้ไปใช้แทน release ที่เซ็นแล้ว
 
 ---
 

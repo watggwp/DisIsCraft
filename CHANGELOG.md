@@ -13,7 +13,8 @@
 
 ### การตรวจและเงื่อนไขแจก
 
-- 8e505a4 แก้คำเตือน Clippy 915321a เพิ่ม CI Windows x64 และ 3b243cf ตรวจ package ที่เซ็นก่อนเผยแพร่ ยังไม่ได้รันบน GitHub หรือเซ็นด้วยใบรับรองจริง
+- 8e505a4 แก้คำเตือน Clippy 915321a เพิ่ม CI Windows x64 และ 3b243cf ตรวจ package ที่เซ็นก่อนเผยแพร่ ยังไม่ได้ทดสอบไฟล์ DisIsCraft ที่เซ็นด้วยใบรับรองจริง
+- 592bcef และ 64b3af7 ตรวจ SHA256 ของฟอนต์ไทยด้วย .NET พร้อมทดสอบการปฏิเสธไฟล์เสียและซ่อมแคชเมื่อใช้ Get-FileHash ไม่ได้ ผ่าน [Windows x64 และ RustSec บน GitHub Actions](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104)
 - 5f432b5 ใช้ [LICENSE](LICENSE) เฉพาะส่วนของเจ้าของและแยกสิทธิ์บุคคลที่สามใน [THIRD_PARTY.md](THIRD_PARTY.md) ส่วน c6c2473 รวมประกาศจากไลบรารีไว้ในชุดแจก
 - 8c37f44 ใช้ ghast-auth ที่ปรับ dependency เป็น rsa 0.10.0 แก้ข้อแจ้งเตือน RUSTSEC-2023-0071 โดยคง license เดิมของ upstream
 - 0f0d2d3 และ 7c73673 เพิ่ม [ผลทดสอบเปิดและย่อหน้าต่าง](BENCHMARK.md) โหมด debug และ release กับบอทจำลอง 0, 1, 5 และ 10 ตัว ทั้งสองชุดตอบกลับครบชุดละ 3,200 ครั้ง

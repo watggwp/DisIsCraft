@@ -53,7 +53,7 @@
 - [x] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
 - [x] 4.6 แก้ขั้นตอนตรวจ SHA256 ฟอนต์ที่ล้มเมื่อ Windows PowerShell ไม่มี Get-FileHash และเพิ่ม regression test ใน PR #1
-- [~] 4.7 ตรวจ GitHub Actions ของ PR #1 หลังแก้ แยกจากผล Windows ในเครื่อง
+- [x] 4.7 ตรวจ GitHub Actions ของ PR #1 หลังแก้ แยกจากผล Windows ในเครื่อง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -214,3 +214,6 @@
 - 592bcef · 4.7 · Actions 52956543648 ของ 592bcef รัน Rust checks และ cargo build ผ่าน แต่ desktop/tests/build_font.ps1:16 ตรวจพบ Get-FileHash ใน shell ของ runner หลัง Remove-Module แล้วจึงหยุดก่อนทดสอบ · งาน windows 163958853998 core และ desktop ผ่าน 71 ข้าม 5 ภายหลังแก้ปัญหาจริงใน build script แล้ว งาน rustsec ผ่าน · ต่อไป แทนที่การถอดโมดูลด้วยการดักเรียก Get-FileHash เฉพาะภายในชุดทดสอบ แล้วเทียบกับโค้ดก่อนแก้และหลังแก้
 - 592bcef · 4.7 · แก้ desktop/tests/build_font.ps1 ให้ดัก Get-FileHash เฉพาะ scope ของสคริปต์ทดสอบ ไม่ยุ่งกับโมดูลใน shell ของ runner · ก่อนแก้จำลอง Expected no Get-FileHash ได้เมื่อเรียกคำสั่งใน parent ก่อนทดสอบ หลังแก้เทียบ 4 กรณี PowerShell ปกติและโหลด Utility ล่วงหน้า ทั้งสองกรณีโค้ดเดิมที่ bed55ac ถูกดักและโค้ดใหม่ที่ 592bcef ผ่าน ไม่กระทบ shell หลัก · ต่อไป ทวน regression ที่เกี่ยวข้องก่อน commit และตรวจ PR #1 รอบถัดไป
 - 592bcef · 4.7 · test แยกผลของ Get-FileHash ออกจากโมดูลของ shell หลักด้วย alias เฉพาะสคริปต์ · desktop/tests/build_font.ps1 ผ่านใน Windows PowerShell รวมกรณีโหลด Utility ล่วงหน้า cargo test --locked core 3 desktop 71 ผ่าน ข้าม 5 และ npm.cmd run build ผ่าน · ต่อไป ตรวจ run ใหม่ของ PR #1 ให้ผ่านทั้งงาน windows และ rustsec
+- 64b3af7 · 4.7 · แก้ test กับ Windows PowerShell ที่โหลด Utility อัตโนมัติใน shell หลัก · ยืนยันโค้ดก่อนแก้ไม่ผ่าน และหลังแก้ผ่านทั้ง shell ใหม่และ shell ที่โหลด Get-FileHash ไว้ · ต่อไป ตรวจ GitHub Actions รอบใหม่หลัง push PR #1
+- 64b3af7 · 4.7 · ส่ง 64b3af7 ขึ้น PR #1 แล้ว ตรวจ GitHub Actions 52957416104 · ยืนยัน PR head ตรงกับในเครื่อง main ยังเป็น 509c3d1 · ต่อไป รอผล CI บน Windows หลังแก้การจำลอง Get-FileHash และตรวจสถานะของ PR อีกครั้ง
+- 64b3af7 · 4.4b · 4.6 และ 4.7 ผ่านแล้ว แก้ desktop/build_font.ps1 ที่ 592bcef และทดสอบโดยดักการเรียก Get-FileHash ที่ 64b3af7 ใน [PR #1](https://github.com/watggwp/DisIsCraft/pull/1) · [GitHub Actions 52957416104](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104) ผ่านทั้ง windows และ rustsec บน 64b3af7 รวม Rust checks, build, SHA256 ฟอนต์, updater, packaging, notices และ Playwright · ต่อไป เหลือทดสอบการอัปเดตและ rollback ด้วยไฟล์ DisIsCraft สองรุ่นที่เจ้าของเซ็นจริงบน Windows แยก ตรวจ public key pin ตาม README โดยไม่สร้างกุญแจเอง
