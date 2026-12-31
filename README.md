@@ -10,9 +10,9 @@
 
 ดูรุ่นที่เปิดให้ดาวน์โหลดจริงใน [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases) เลขรุ่นในซอร์สอาจใหม่กว่าชุดที่เผยแพร่แล้ว
 
-**[ดาวน์โหลด DisIsCraft 2.2.0 สำหรับ Windows x64 (.exe)](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe)** · [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe.sha256) · [หน้า Release](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0)
+**[ดาวน์โหลด DisIsCraft 2.3.0 สำหรับ Windows x64 (.exe)](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.0/DisIsCraft-2.3.0-Windows-x64-Native-Portable.exe)** · [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.0/DisIsCraft-2.3.0-Windows-x64-Native-Portable.exe.sha256) · [หน้า Release](https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.0)
 
-SHA256 ของไฟล์ EXE คือ `477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330`
+SHA256 ของไฟล์ EXE คือ `d517f03b904782d90032be01a5918af3ed687fa0c14522d29fa1b17267a43602`
 
 รุ่นนี้ยังไม่มีลายเซ็น Authenticode จึงอาจมีคำเตือนจาก Windows ตรวจแหล่งดาวน์โหลดและ checksum ก่อนเปิด ดู [วิธีตรวจไฟล์](.github/release-notes.md)
 
@@ -24,7 +24,7 @@ SHA256 ของไฟล์ EXE คือ `477f3ac6ddb0e32ebc5fc5c78f322e12b5d3
 4. เลือกบอทหนึ่งตัวเพื่อดูแชตและเครื่องมือรายตัว กด **เปิดกระเป๋า** แล้วเลือกบอทใน dropdown คลิกซ้ายเพื่อหยิบ/วางทั้งกอง คลิกขวาเพื่อแบ่งครึ่ง/วางหนึ่งชิ้น และ Shift+คลิกเพื่อย้ายด่วน
 5. ใน **การเก็บข้อความเซิร์ฟเวอร์** เลือกบอทที่ต้องการเก็บข้อความได้หลายตัว จำกัด 1–500 ข้อความต่อตัว ค่าเริ่มต้นไม่เก็บ ปิดแล้วล้างประวัติในหน่วยความจำทันที ค่าที่เลือกบันทึกข้ามการเปิดแอป แต่ตัวข้อความไม่ได้บันทึกลงดิสก์
 
-ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ หากต้องการอัปเดตจาก 2.1.0 เป็น 2.2.0 ให้เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้ หากติดตั้งล้มเหลวให้ดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
+ชื่อไฟล์เก่า DisIsCraft-Offline.exe เป็นสำเนาของแอปเดียวกัน ไม่ใช่รุ่นที่ทำงานได้โดยไม่ใช้เครือข่าย ใช้ DisIsCraft.exe เพียงไฟล์เดียวได้ หากต้องการอัปเดตจาก 2.1.0 เป็น 2.3.0 ให้เปิดหน้า “รุ่นและอัปเดต” กดตรวจสอบ → ดาวน์โหลดอัปเดต → ติดตั้งและเปิดใหม่ → ยืนยัน แอปตรวจรุ่นเมื่อเปิดและตรวจ SHA256 จาก Release ก่อนติดตั้ง การยืนยันจะปิดแอป ตัดการเชื่อมต่อบอท แล้วแทนที่ EXE และเปิดใหม่ หากแทนที่หรือเปิดใหม่ล้มเหลวจะพยายามคืน EXE เดิม โฟลเดอร์แอปต้องเขียนได้ หากติดตั้งล้มเหลวให้ดู install.log ในโฟลเดอร์ DisIsCraft-update-* ของ Windows Temp
 
 **จาก 2.2.0 ให้ดาวน์โหลดด้วยตนเอง** ปิดโปรแกรมเดิม สำรองโปรไฟล์และวาง EXE ใหม่ในโฟลเดอร์เดิม รุ่น 2.2.0 และ 2.3.0 แจ้งเตือนรุ่นใหม่ได้ แต่ไม่มีคีย์ผู้เผยแพร่ที่เชื่อถือได้ฝังไว้ การติดตั้งอัตโนมัติในแอปจึงถูกปิดไว้ รุ่น 2.1.0 ใช้ตัวตรวจ SHA256 เดิมได้
 
@@ -202,9 +202,9 @@ cargo build --locked --release --manifest-path desktop/Cargo.toml
 
 ## ขอบเขตผลทดสอบ
 
-บน Windows x64 ก่อนแก้มี core ผ่าน 3 และ desktop ผ่าน 48 ข้าม 3 จาก working tree ที่มีงาน LAN เดิม ผลหลังแก้ core ผ่าน 3 และ desktop ผ่าน 71 ข้าม 5 ทั้ง debug และ release ทดสอบแยกด้วยหน้าต่าง Windows จริง, mock TCP, Playwright และ EXE จำลองสำหรับอัปเดต ยังไม่ได้ทดสอบกับเซิร์ฟเวอร์เกมจริง อุปกรณ์ LAN ข้ามเครื่อง หรือ DisIsCraft ที่เซ็นโดยผู้เผยแพร่จริง ดู [รายละเอียดการตรวจ](WORK_PLAN.md)
+บน Windows x64 ที่ [016ef50](https://github.com/watggwp/DisIsCraft/commit/016ef5057f6216bb2f88c245ffda2b10c605e564) ชุดปกติผ่าน core 4 และ desktop 78 ข้าม 6 รันเพิ่มแยกสำหรับ replay ของ 26.x ภาพ native 56 ภาพ และ Playwright ที่ 360, 480, 810, 1440 รวมสองแท็บควบคุมบอทจำลองตัวเดียวกัน ตรวจ 108 แพ็กเก็ตด้วย minecraft-protocol ดู [Windows CI](https://github.com/watggwp/DisIsCraft/actions/runs/53040665427) และ [งานสร้างไฟล์แจก](https://github.com/watggwp/DisIsCraft/actions/runs/53040665082)
 
-ตัวอัปเดตตรวจ HTTPS, SHA256, Authenticode, pin และข้อมูลผลิตภัณฑ์ก่อนแทนที่ไฟล์ ทดสอบผ่าน `desktop/tests/updater.ps1`, `desktop/tests/release.ps1` และ `desktop/tests/windows_restart.ps1` ในเครื่อง เครือข่ายสำหรับการทดสอบอัปเดตใช้ข้อมูลจำลอง
+ตัวอัปเดตตรวจ HTTPS, SHA256, Authenticode, pin และข้อมูลผลิตภัณฑ์ก่อนแทนที่ไฟล์ ทดสอบผ่าน `desktop/tests/updater.ps1`, `desktop/tests/release.ps1` และ `desktop/tests/windows_restart.ps1` ในเครื่อง ชุดนี้ใช้ข้อมูลจำลอง ส่วนสคริปต์อัปเดตรุ่น 2.1.0 ทดสอบดาวน์โหลดจาก GitHub จริง ตรวจ SHA256 และแทนที่สำเนา EXE ในโฟลเดอร์ทดสอบแล้ว จำลองเฉพาะการสั่งเปิดใหม่
 
 เมื่อมีรุ่นใหม่ native Windows จะแสดงแถบแจ้งเตือนด้านบนทุกหน้า พร้อมปุ่ม “ดูอัปเดต” ตรวจตอนเปิดแอปและทุก 1 ชั่วโมง ปุ่ม “ไว้ภายหลัง” ซ่อนเฉพาะรุ่นนั้นจนปิดแอป โดยยังแจ้งรุ่นที่ใหม่กว่าได้ การติดตั้งในแอปต้องมีคีย์ผู้เผยแพร่ที่กำหนดไว้และผู้ใช้ยืนยัน
 
