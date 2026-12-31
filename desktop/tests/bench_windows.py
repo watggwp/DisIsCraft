@@ -3,6 +3,7 @@
 Run on interactive Windows x64 with Python and psutil. No external game address.
 The fixture uses the same frames as legacy.rs's TCP test. No compression.
 """
+import argparse
 import ctypes as ct
 import json
 import math
@@ -153,13 +154,18 @@ def cohort(exe, count):
 
 if __name__=="__main__":
     assert sys.platform=="win32" and ct.sizeof(ct.c_void_p)==8
-    build = subprocess.check_output(["cargo","test","--locked","--no-run","--message-format=json"],
-                                    cwd=root)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Use optimized Windows test binary")
+    args = parser.parse_args()
+    command = ["cargo", "test", "--locked", "--no-run", "--message-format=json"]
+    if args.release:
+        command.append("--release")
+    build = subprocess.check_output(command, cwd=root)
     binaries = [m["executable"] for m in map(json.loads,build.splitlines())
                 if m.get("executable") and m["target"]["name"]=="disiscraft-native"]
     assert len(binaries)==1, binaries
     rows=[]
-    out=root/"target/benchmark.json"
+    out=root/"target"/("benchmark-release.json" if args.release else "benchmark.json")
     for count in (0,1,5,10):
         for result in cohort(binaries[0],count):
             rows.append(result)

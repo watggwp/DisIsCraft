@@ -46,10 +46,11 @@
 - [x] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
 - [x] 4.2c รวบรวมประกาศและใบอนุญาต dependency ของ Windows โดยอิงกราฟที่ใช้จริง แยกจากใบอนุญาตโครงการ
 - [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
+- [x] 4.3b ทวนผล benchmark บน test binary โหมด release หลังแก้ dependency แยกจากผล debug เดิม
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
-- [~] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
-- [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
+- [x] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
+- [~] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -188,3 +189,10 @@
 - 8c37f44 · 4.2c · windows_notices.py รวบรวมข้อความ license ของกราฟ dependencies แบบ normal จากแพ็กเกจล็อก และไฟล์ MIT กับ BSL จาก repository ตรง SHA ที่ระบุในแต่ละ crate พร้อมแนบ LICENSE ใน release.yml · ตรวจชุดต้นทาง 205 ตัวกับ font แล้ว เริ่มตรวจ output และกรณี license ขาด · ต่อไป ตรวจ notices และ YAML ก่อน local commit
 - 8c37f44 · 4.2c · อ้างแหล่งที่มาของไฟล์ใบอนุญาตตาม revision ใน THIRD_PARTY.md เปิดให้ Cargo ใช้ registry ตาม lockfile ตอน CI ไม่มี cache · สร้าง notices 149 ชุดสำหรับ 205 แพ็กเกจและ Noto Sans Thai ทวนอีกครั้งหลังปรับวิธีเรียก Cargo · ต่อไป ตรวจ output และ regression กรณี revision เปลี่ยน
 - 8c37f44 · 4.4c · 4.2c จัดชุด license และ THIRD-PARTY-NOTICES.txt จาก Windows dependency tree โดยไม่เพิ่ม binary ใน repo · ทวน generation 2 รอบ SHA256 ตรงกัน 205 packages + Noto 149 ข้อความ ไม่พบพาธส่วนตัว ปฏิเสธ revision ผิดและไฟล์ขาดได้ ตรวจ YAML และ parse PowerShell ผ่าน · ต่อไป ตรวจ build release และเอกสารสรุป
+- c6c2473 · 4.4c · ใบอนุญาตและ notices ผูกกับ GitHub workflow บิลด์และ publish สำหรับ Windows x64 เท่านั้น · ทวน output 2 ครั้งและกรณีผิดพลาด 2 แบบผ่าน ยังไม่ได้รัน CI บน GitHub · ต่อไป ตรวจ release binary ที่สร้างใน desktop/target เท่านั้น สรุปหลักฐานและข้อจำกัดในเอกสาร
+- c6c2473 · 4.3b 4.4c · bench_windows.py รองรับ --release เก็บผลแยก benchmark-release.json ใช้ workload เดียวกับ debug เพื่อวัดผลหลังแก้ dependency · บันทึกผล debug ใน 0f0d2d3 แล้ว รอ cargo build --release และ EXE สำหรับทดสอบแบบ optimize · ต่อไป ตรวจ release artifact และรัน benchmark --release หลังไม่มีการ compile อื่น
+- c6c2473 · 4.3b 4.4c 4.5 · ปรับ README กับ CHANGELOG ให้ตรงกับการลงนาม การใช้ LAN ทดสอบ UI และข้อจำกัด แก้ข้อความเก่าที่ระบุว่าไม่ต้องตั้ง signing key · ตรวจผลจริง Windows ก่อนงาน 48 ผ่าน ข้าม 3 หลังแก้ 71 ผ่าน ข้าม 5 เทียบหลักฐานใน WORK_PLAN · ต่อไป ตรวจ links และ hashes ในเอกสาร พร้อมผล EXE package และ benchmark optimized
+- c6c2473 · 4.3b 4.5 · 4.4c cargo build --locked --release Windows x64 ผ่าน สร้าง ZIP เฉพาะ local ด้วยขั้น Package ของ workflow ใน temp แยก ไฟล์ EXE unsigned ไม่มีการเซ็นหรือเผยแพร่ · ตรวจ PE AMD64, ProductName disiscraft-native ProductVersion 2.1.0, SHA256 39ab51f6f4ffd41b9a68d0d419724df9aad816c9f9bc219f93fcff5cbbd1f90c และ ZIP 4 ไฟล์ครบพร้อม licenses · ต่อไป รอผล benchmark release ตรวจสอบผลและ commit แยกจากเอกสาร
+- c6c2473 · 4.3b 4.5 · ยืนยันสถานะไฟล์ด้วย Get-AuthenticodeSignature เป็น NotSigned และมี ZIP เฉพาะทดสอบใน desktop/target/DisIsCraft-Windows-x64-local-unsigned-c6c2473.zip · ตรวจ hash ใน ZIP ตรงกับ EXE และ git diff 509c3d1..HEAD ไม่มีไฟล์ binary หรือ target ใหม่ · ต่อไป รอ test mode release แล้วอ่าน desktop/target/benchmark-release.json หลังครบ 8 รายการ
+- c6c2473 · 4.3b 4.5 · ชุดทดสอบโหมด release หลังแก้ dependency เปิดหน้าต่าง Windows จริง เริ่มวัด 8 กรณี · cargo test --release --locked --manifest-path desktop/Cargo.toml ผ่าน 71 ข้าม 5 เวลา 6.06s · ต่อไป รอการวัด release จบ แล้วตรวจจำนวน echo, byte, memory และระยะเวลา
+- c6c2473 · 4.5 · 4.3b เพิ่ม --release ใน desktop/tests/bench_windows.py และตาราง BENCHMARK.md แยกผลจากโหมด debug · python desktop/tests/bench_windows.py --release วัด 8 กรณีบน Windows จริงกับ TCP mock ครบ 3,200 echo และ 163,200 ไบต์ เงื่อนไขระยะเวลาและ RSS ผ่าน · ต่อไป commit เฉพาะ benchmark แล้วทวนเอกสารรอบสุดท้าย
