@@ -10,7 +10,11 @@
 
 ดูรุ่นที่เปิดให้ดาวน์โหลดจริงใน [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases) เลขรุ่นในซอร์สอาจใหม่กว่าชุดที่เผยแพร่แล้ว
 
-สำหรับ [รุ่น 2.2.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0) เลือก **DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe** พร้อมไฟล์ .sha256 รุ่นนี้ยังไม่มีลายเซ็น Authenticode จึงอาจมีคำเตือนจาก Windows ตรวจแหล่งดาวน์โหลดและ checksum ก่อนเปิด ดู [วิธีตรวจไฟล์](.github/release-notes.md)
+**[ดาวน์โหลด DisIsCraft 2.2.0 สำหรับ Windows x64 (.exe)](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe)** · [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe.sha256) · [หน้า Release](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0)
+
+SHA256 ของไฟล์ EXE คือ `477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330`
+
+รุ่นนี้ยังไม่มีลายเซ็น Authenticode จึงอาจมีคำเตือนจาก Windows ตรวจแหล่งดาวน์โหลดและ checksum ก่อนเปิด ดู [วิธีตรวจไฟล์](.github/release-notes.md)
 
 เลือกไฟล์ **Windows x64 Native Portable** ในส่วน **Assets** ของรุ่นที่ต้องการ ไฟล์ Source code เป็นซอร์สสำหรับนักพัฒนา รุ่น native ใช้ egui/OpenGL ไม่ต้องติดตั้ง WebView2
 

@@ -1,14 +1,23 @@
 # CURRENT CHECKPOINT
 
-- Branch main · Git HEAD ตอนบันทึก 4fc3209 chore: prepare DisIsCraft 2.2.0 for Windows x64
-- Phase 4.11 · 4.10 workflow สร้าง artifact บน tag v2.2.0 โดยไม่ให้ job publish เซ็นหรือปล่อยเอง ตรวจไฟล์ก่อนสร้าง Release ปกติแยก
-- ผลตรวจ ทวนเงื่อนไข workflow 5 แบบผ่าน ปฏิเสธรุ่นอื่นที่ไม่มี pin และ tag ผิดรุ่น cargo test --locked core 3 desktop 71 ข้าม 5 npm build, release.ps1 และ upgrade_210.ps1 ผ่าน
-- ถัดไป ตรวจสถานะ remote อีกครั้งแล้ว push main และ tag v2.2.0 ตรวจ Windows artifact, hash และทดสอบ legacy updater กับไฟล์ที่เผยแพร่
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, desktop/tests/upgrade_210.ps1 ตรวจ git log และ git status จริงเสมอ
+- Branch main · Git HEAD ตอนบันทึก 02abddf build: stage the 2.2.0 Windows artifact and test upgrades from 2.1.0
+- Phase 4.4b · เผยแพร่ [v2.2.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0) ที่ 02abddf เป็น Latest เรียบร้อยแล้ว GitHub และ local เหลือสาขา main สาขาเดียว ไม่มีงานเผยแพร่ค้างสำหรับรุ่นนี้
+- ผลตรวจ ตรวจไฟล์สาธารณะครบ 6 รายการและ SHA256 ตรงกัน สคริปต์จาก 2.1.0 ดาวน์โหลดจริงแล้วแทนที่สำเนา EXE 2.1.0 ในโฟลเดอร์ชั่วคราวสำเร็จ จำลองเฉพาะการเปิดใหม่
+- ถัดไป สำหรับรุ่นถัดไป หากมีใบรับรองเจ้าของ ให้ทดสอบการเซ็นและติดตั้งตาม README ห้ามเผยแพร่รุ่นอื่นเอง
+- หลัง tag มีการแก้เอกสาร README.md, WORK_PLAN.md และ PROGRESS.md เพื่อบันทึกผลจริงเท่านั้น ตรวจ commit เอกสารล่าสุดด้วย `git log -1 --oneline` และ `git status --short --branch`
 - ผู้ใช้อนุมัติเฉพาะ v2.2.0 เป็น Release ปกติแบบ EXE ยังไม่ได้เซ็น พร้อม SHA256 ให้อัปเดตจากรุ่นเก่าได้ คงการตรวจลายเซ็นของแอป 2.2.0 และไม่สร้างกุญแจเอง
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->
+
+## Release 2.2.0 บน Windows x64
+
+- รุ่นแอป 4fc3209 และขั้นจัดไฟล์ 02abddf รวมอยู่ใน tag v2.2.0 โดยไม่แก้โปรโตคอลเกม [Windows CI และ RustSec](https://github.com/watggwp/DisIsCraft/actions/runs/52994098154) ผ่าน [งานสร้าง EXE](https://github.com/watggwp/DisIsCraft/actions/runs/52994098506) ผ่าน ส่วนงานลงนามอัตโนมัติถูกข้ามเฉพาะ tag นี้ตามคำสั่งเจ้าของ
+- [EXE ที่เผยแพร่](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe) และ DisIsCraft.exe มีข้อมูลตรงกัน ขนาด 19,499,520 ไบต์ ไม่มีลายเซ็น Authenticode [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.2.0/DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe.sha256) คือ `477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330` ค่า hash ของ build ในเครื่องที่ปรากฏในประวัติใช้ตรวจเฉพาะชุดทดสอบ
+- ทดลองจากสคริปต์เดิมของ 509c3d1 กับ API releases/latest จริงแบบไม่ใช้ token ตรวจไฟล์และแทนที่สำเนาของ EXE ที่ดาวน์โหลดจาก v2.1.0 จริงในโฟลเดอร์แยก ตรวจ metadata และบันทึกคำขอเปิดซ้ำโดยไม่รัน EXE กับโปรไฟล์ผู้ใช้ สคริปต์ตรวจและติดตั้งใน v1.0.2, v1.1.0 และ v2.0.0 ตรงกับ v2.1.0 แต่ไม่ได้เปิดใช้งาน GUI ของแต่ละรุ่น
+- ทวนการดาวน์โหลดได้ด้วย `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File desktop/tests/upgrade_210.ps1 -Live -ExpectedSha256 477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330` ขณะที่ Latest ยังเป็น v2.2.0 การทดสอบมาตรฐานใช้ไฟล์เดิมจำลองและจำลองการเปิดซ้ำ
+- แอป 2.2.0 ชุดนี้ไม่ฝัง pin ของผู้เผยแพร่ ผู้ใช้จึงต้องดาวน์โหลดรุ่นถัดไปด้วยตนเองจาก GitHub ข้อกำหนดตรวจลายเซ็นของตัวติดตั้งยังคงเดิม
+
 
 ## ผลตรวจรอบ Windows x64 และเว็บ LAN ใน branch ปรับปรุง
 

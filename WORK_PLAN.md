@@ -48,7 +48,7 @@
 - [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [x] 4.3b ทวนผล benchmark บน test binary โหมด release หลังแก้ dependency แยกจากผล debug เดิม
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
-- [~] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
+- [~] 4.4b รอรุ่นที่ลงนามในอนาคตเพื่อทดสอบการติดตั้งและ rollback ของไฟล์ที่ลงนามจริง ห้ามสร้างกุญแจเอง เจ้าของอนุมัติให้ 2.2.0 แจกโดยไม่เซ็น
 - [x] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
 - [x] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
@@ -58,7 +58,7 @@
 - [x] 4.8 ตรวจ merge ของ #1 และเก็บ main สาขาเดียวทั้ง local และ GitHub
 - [x] 4.9 เตรียม 2.2.0 และ lockfiles ทวน regression และบิลด์ Windows x64 โดยคงเลข protocol เดิม
 - [x] 4.10 เตรียม artifact แบบไม่เซ็นเฉพาะ tag v2.2.0 ตรวจความเข้ากันได้กับตัวอัปเดตเดิมและรักษาการตรวจลายเซ็นสำหรับรุ่นถัดไป
-- [~] 4.11 ผลัก main และ tag v2.2.0 หลังทดสอบ ตรวจ artifact แล้วเปิด Release ปกติและยืนยันการดาวน์โหลดจริงจากรุ่นก่อน
+- [x] 4.11 ผลัก main และ tag v2.2.0 หลังทดสอบ ตรวจ artifact แล้วเปิด Release ปกติและยืนยันการดาวน์โหลดจริงจากรุ่นก่อน
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -231,3 +231,8 @@
 - 4fc3209 · 4.10 · ทวนงานต่อหลัง limit และบันทึกเลขรุ่น 2.2.0 บน main แล้ว · ไม่มี tag หรือ release v2.2.0 ยืนยัน SHA256 ของ EXE ในเครื่องตรงกับการทดสอบรอบก่อน 276587B5…E6CD · ต่อไป ทวนการติดตั้งจาก 2.1.0 ด้วย EXE จริงในที่เก็บชั่วคราว ไม่เปิดโปรไฟล์ผู้ใช้ แล้วเตรียม artifact จาก workflow สำหรับ v2.2.0
 - 4fc3209 · 4.10 · เพิ่ม desktop/tests/upgrade_210.ps1 ใช้โค้ดจาก 509c3d1 กับไฟล์ EXE 2.2.0 จริง แยกการเปิดแอปออกจากโปรไฟล์ผู้ใช้ ปรับ .github/workflows/release.yml ให้สร้างเฉพาะ artifact ของ tag นี้ ส่วนการ publish อัตโนมัติยังต้องเซ็น · แก้ mock ให้คืนข้อมูลชนิดเดียวกับ Invoke-RestMethod แล้ว powershell.exe -NoProfile -NonInteractive -File desktop/tests/upgrade_210.ps1 ผ่านการตรวจรุ่น ดาวน์โหลดจำลอง SHA256 แทนที่และขอเปิดไฟล์เดิมแบบ mock · ต่อไป ทวน workflow กับ tag ต่างรุ่นและการตั้งค่าที่ไม่ครบ ตรวจ regression ก่อน push main และ tag v2.2.0
 - 4fc3209 · 4.11 · 4.10 workflow สร้าง artifact บน tag v2.2.0 โดยไม่ให้ job publish เซ็นหรือปล่อยเอง ตรวจไฟล์ก่อนสร้าง Release ปกติแยก · ทวนเงื่อนไข workflow 5 แบบผ่าน ปฏิเสธรุ่นอื่นที่ไม่มี pin และ tag ผิดรุ่น cargo test --locked core 3 desktop 71 ข้าม 5 npm build, release.ps1 และ upgrade_210.ps1 ผ่าน · ต่อไป ตรวจสถานะ remote อีกครั้งแล้ว push main และ tag v2.2.0 ตรวจ Windows artifact, hash และทดสอบ legacy updater กับไฟล์ที่เผยแพร่
+- 02abddf · 4.11 · push main และ annotated tag v2.2.0 พร้อมกันสำเร็จที่ 02abddf ไม่มีการย้าย tag เก่า · git ls-remote ยืนยันเหลือ main สาขาเดียว GitHub เริ่ม Windows CI 52994098154 และสร้าง artifact ของ tag 52994098506 · ต่อไป หลัง CI จบให้ตรวจ archive, PE x64, เวอร์ชัน, notices, checksum แล้วเผยแพร่ไฟล์คู่ทั้งสองชื่อเป็น Release ปกติและทดสอบ upgrade_210.ps1 -Live
+- 02abddf · 4.11 · รอผล Windows build ของ 02abddf เตรียมทดสอบด้วยสำเนา 2.1.0 จาก release เดิมโดยไม่ใช้ token และไม่เปิดแอปจริง · RustSec บน main ผ่าน ดาวน์โหลด EXE เก่าจาก GitHub แล้วตรวจ metadata เป็น disiscraft-native 2.1.0 SHA256 ตรงกับ GitHub edc07984…6bab7 · ต่อไป ทวนผล native-windows 52994098506 และ Windows checks 52994098154 แล้วตรวจไฟล์ก่อนเผยแพร่
+- 02abddf · 4.11 · ผ่าน CI 52994098154 และขั้น native-windows ของ tag 52994098506 งาน publish อัตโนมัติถูกข้ามตามที่ตั้งไว้ · artifact 18342720525 SHA256 ของ ZIP ตรงกับ GitHub ยืนยัน PE AMD64 2.2.0 ไม่เซ็น ขนาด 19499520 SHA256 477f3ac6ddb0e32ebc5fc5c78f322e12b5d3c9418a1d730e97fc029e2c578330 ตรวจ license และทดสอบแทนที่สำเนา EXE 2.1.0 จริงในโฟลเดอร์แยก โดยจำลองการดาวน์โหลดและเปิดแอปแล้ว · ต่อไป อัปโหลดเป็น draft ให้ครบ 6 รายการและเทียบ digest จาก GitHub ก่อนเผยแพร่
+- 02abddf · 4.11 · เผยแพร่ Release ปกติ https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0 จาก tag 02abddf แล้ว · GitHub ยืนยัน draft=false และ prerelease=false ตรวจ SHA256 ของไฟล์บน GitHub ทั้ง 6 รายการตรงกับไฟล์ที่ตรวจแล้วก่อนและหลังเผยแพร่ · ต่อไป ตรวจ /releases/latest กับตัวอัปเดต 2.1.0 และดาวน์โหลดทั้งสองชื่อโดยไม่ใช้ token
+- 02abddf · 4.4b · เผยแพร่ [v2.2.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.2.0) ที่ 02abddf เป็น Latest เรียบร้อยแล้ว GitHub และ local เหลือสาขา main สาขาเดียว ไม่มีงานเผยแพร่ค้างสำหรับรุ่นนี้ · ตรวจไฟล์สาธารณะครบ 6 รายการและ SHA256 ตรงกัน สคริปต์จาก 2.1.0 ดาวน์โหลดจริงแล้วแทนที่สำเนา EXE 2.1.0 ในโฟลเดอร์ชั่วคราวสำเร็จ จำลองเฉพาะการเปิดใหม่ · ต่อไป สำหรับรุ่นถัดไป หากมีใบรับรองเจ้าของ ให้ทดสอบการเซ็นและติดตั้งตาม README ห้ามเผยแพร่รุ่นอื่นเอง
