@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch feature/phase-a · Git HEAD ตอนบันทึก 5c53811 test: decode 1.20 and 1.21 client packets and replay 26.x sessions on loopback
-- Phase A7 · A6 ผ่าน ใช้ valid_message ในทุกทางเข้าคิว ป้องกันการหลุดจากข้อความ UTF-16 ยาวเกินและคำสั่งว่าง
-- ผลตรวจ Windows core 4 desktop 78 ข้าม 6 npm build และ clippy desktop ผ่าน รวมทดสอบ 128/129 emoji
-- ถัดไป เตรียม manifest และ build Windows ตาม v2.3.0 ที่อนุมัติ
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/session.rs, desktop/src/session/queue.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
+- Branch feature/phase-a · Git HEAD ตอนบันทึก 7790959 fix: reject incomplete commands and oversized Java chat before enqueue
+- Phase A7 · เพิ่มใบประกาศ MIT สำหรับตารางที่สร้างจาก PrismarineJS minecraft-data
+- ผลตรวจ python desktop/tests/windows_notices.py ผ่าน 205 dependencies พร้อมข้อมูลและฟอนต์ 150 ข้อความ npm audit พบ 0 ตรวจ guard tag ผ่านทั้ง 5 กรณี
+- ถัดไป commit ประกาศสิทธิ์แยกจากงาน release รอผล Windows build
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, .github/workflows/release.yml, .gitignore, CHANGELOG.md, README.md, THIRD_PARTY.md, core/Cargo.lock, core/Cargo.toml, desktop/Cargo.lock, desktop/Cargo.toml, desktop/tests/upgrade_210.ps1, desktop/tests/windows_notices.py, package-lock.json, package.json, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/tauri.conf.json, desktop/licenses/minecraft-data-MIT.txt ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

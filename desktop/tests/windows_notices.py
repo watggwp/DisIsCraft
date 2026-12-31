@@ -62,13 +62,15 @@ def main():
         package = packages[key]
         indexes = ", ".join(str(include(path)) for path in collect(package))
         manifest.append(f"{key[0]} {key[1]} | {package['license']} | texts {indexes}")
+    data = include(desktop / "licenses/minecraft-data-MIT.txt")
+    manifest.append(f"PrismarineJS minecraft-data 3.120.0 | MIT | text {data}")
     noto = include(desktop / "licenses/NotoSansThai-OFL.txt")
     manifest.append(f"Noto Sans Thai | OFL-1.1 | text {noto}")
     manifest.extend(f"\n--- Text {n} ---\n\n{text}" for text, n in texts.items())
     output = desktop / "target/third-party/THIRD-PARTY-NOTICES.txt"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(manifest)+"\n", encoding="utf8")
-    print(f"{len(required)} runtime dependencies plus Noto Sans Thai, {len(texts)} texts")
+    print(f"{len(required)} runtime dependencies plus minecraft-data and Noto Sans Thai, {len(texts)} texts")
 
 
 if __name__ == "__main__":

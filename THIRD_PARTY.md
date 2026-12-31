@@ -19,6 +19,10 @@
 
 ## เอกสารแนบในชุดแจก
 
-รัน `python desktop/tests/windows_notices.py` เพื่อสร้าง `desktop/target/third-party/THIRD-PARTY-NOTICES.txt` สำหรับ Windows x64 ตาม cargo tree แบบ normal จาก lockfile ปัจจุบัน 205 แพ็กเกจ และ Noto Sans Thai อีกหนึ่งรายการ รวมข้อความไม่ซ้ำ 149 ชุด ครอบคลุมฟอนต์จาก epaint_default_fonts ด้วย Workflow แนบไฟล์นี้และ DisIsCraft-LICENSE.txt พร้อม EXE เมื่อเจ้าของสั่งเผยแพร่
+รัน `python desktop/tests/windows_notices.py` เพื่อสร้าง `desktop/target/third-party/THIRD-PARTY-NOTICES.txt` สำหรับ Windows x64 ตาม cargo tree แบบ normal จาก lockfile ปัจจุบัน 205 แพ็กเกจ พร้อมข้อมูล minecraft-data และ Noto Sans Thai รวมข้อความไม่ซ้ำ 150 ชุด ครอบคลุมฟอนต์จาก epaint_default_fonts ด้วย Workflow แนบไฟล์นี้และ DisIsCraft-LICENSE.txt พร้อม EXE เมื่อเจ้าของสั่งเผยแพร่
 
 บางแพ็กเกจไม่ใส่ไฟล์ใบอนุญาตหลักไว้ใน crate จึงคัดลอกข้อความจากต้นทางที่ revision ตรงกับ .cargo_vcs_info.json มาเก็บใน desktop/licenses ได้แก่ [egui และ crate ที่เกี่ยวข้อง](https://github.com/emilk/egui/blob/1669e52a7ccfc3489c1b0999b9ed48894a0b3887/LICENSE-MIT), [profiling](https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT) และ [clipboard-win](https://github.com/DoumanAsh/clipboard-win/blob/f5c82a7986ab40b61fc11969cdc10a243e73c175/LICENSE) ตัวสร้างเอกสารจะหยุดหาก revision ของแพ็กเกจเหล่านี้เปลี่ยน หรือไม่พบข้อความที่ต้องใช้ ให้ตรวจใหม่ก่อนออกชุดแจกเมื่อเปลี่ยน dependency
+
+## ข้อมูลเกมในรุ่น 2.3.0
+
+ตารางแพ็กเก็ตและข้อมูลบล็อก เอนทิตี ไอเทม กับรูปแบบ component ใน desktop/src/legacy สร้างจาก [PrismarineJS minecraft-data](https://github.com/PrismarineJS/minecraft-data#license) ผ่าน [แพ็กเกจ 3.120.0](https://www.npmjs.com/package/minecraft-data/v/3.120.0) ซึ่งระบุ MIT ดู [ข้อความใบอนุญาตและเครดิต](desktop/licenses/minecraft-data-MIT.txt) ที่รวมไว้ใน THIRD-PARTY-NOTICES.txt ตัวอ่านทดสอบ minecraft-protocol และไฟล์ capture สำหรับทดสอบของ Ghast ใช้ในเครื่องพัฒนาเท่านั้น ไม่มีไฟล์เกม เซิร์ฟเวอร์ หรือ texture ของ Minecraft ในตารางที่สร้าง
