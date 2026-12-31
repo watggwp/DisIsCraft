@@ -126,7 +126,7 @@ impl Dashboard {
         counts: [usize; 4],
     ) {
         self.view.filter.metrics(ui, p, counts);
-        if self.sessions.is_empty() {
+        if self.engine.sessions.is_empty() {
             self.no_bots(ui, p);
             ui.checkbox(&mut self.auto, "เริ่มบอทอัตโนมัติเมื่อเปิดแอป");
             return;
@@ -159,7 +159,7 @@ impl Dashboard {
         let query = self.view.filter.text.trim().to_lowercase();
         let filtered = !query.is_empty() || self.view.filter.state != 0;
         let mut groups = std::collections::BTreeMap::<String, Vec<usize>>::new();
-        for (i, bot) in self.sessions.iter().enumerate() {
+        for (i, bot) in self.engine.sessions.iter().enumerate() {
             if self.view.filter.matches(bot, &query) {
                 groups.entry(bot.address.clone()).or_default().push(i);
             }
@@ -179,7 +179,7 @@ impl Dashboard {
             let mut collapsed = self.view.collapsed_servers.contains(&address) && !filtered;
             let online = indices
                 .iter()
-                .filter(|&&i| self.sessions[i].metric() == 1)
+                .filter(|&&i| self.engine.sessions[i].metric() == 1)
                 .count();
             ui.push_id(&address, |ui| {
                 theme::card(p).inner_margin(13).show(ui, |ui| {
@@ -217,7 +217,8 @@ impl Dashboard {
                                 .clicked()
                             {
                                 for &i in &indices {
-                                    self.sessions[i].start(&self.runtime, ctx);
+                                    self.engine.sessions[i]
+                                        .start(&self.runtime, &crate::engine_wake(ctx));
                                 }
                             }
                             if theme::danger_button(ui, "หยุดทั้งหมด", p)
@@ -225,7 +226,7 @@ impl Dashboard {
                                 .clicked()
                             {
                                 for &i in &indices {
-                                    self.sessions[i].stop();
+                                    self.engine.sessions[i].stop();
                                 }
                             }
                         }
@@ -234,7 +235,7 @@ impl Dashboard {
                         return;
                     }
                     for &i in &indices {
-                        let s = &mut self.sessions[i];
+                        let s = &mut self.engine.sessions[i];
                         ui.separator();
                         let result = ui
                             .push_id(&s.player.clone(), |ui| {
@@ -264,7 +265,7 @@ impl Dashboard {
             }
         }
         if let Some(i) = remove {
-            self.sessions.remove(i);
+            self.engine.sessions.remove(i);
         }
         if let Some((target, page)) = jump {
             self.open_bot(target, page);

@@ -1,20 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `e392530 fix: verify Windows startup before removing the update backup` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1 ผ่านชุดทดสอบในเครื่อง · จุดเริ่มต่อ Phase 2.1
-- งานและเหตุผล โค้ดล่าสุดรวม rollback Windows และ LAN ไม่จับคู่ ไม่กำหนด role เปิด URL เดียว ตั้งค่าเว็บ ส่งออกรหัสและติดตั้งอัปเดตเฉพาะเครื่องหลัก Local 99b089d, d8d9463, 94038a0 หลังคำสั่งใหม่ ห้าม push/tag/publish จนกว่าจะสั่งอีกครั้ง GitHub ยังค้างที่ ba9586b ซึ่งยังมี pairing
-- ทดสอบ core 3/3 desktop 58 ผ่าน 4 ข้าม npm build ผ่าน Playwright Chromium loopback 4 ขนาดและสองจอส่งเข้าคิวบอทจำลองเดียวกันผ่าน ภาพ desktop/target/review-multi PowerShell updater และ windows_restart ผ่านจริงเฉพาะ Windows fixture จำลอง signing ไม่มี key ของเจ้าของ ยังไม่ได้ทดสอบเซิร์ฟเวอร์หรือมือถือจริง
-- ถัดไป อ่าน AGENTS.md, WORK_PLAN.md, CURRENT CHECKPOINT, git log และ git status ตรวจ session.rs Reporter::report, Session::refresh / metric และ main.rs Dashboard::update ก่อนแยก lifecycle/event API ใน Phase 2.1 จากนั้นทำ Phase 2–4 ตามแผน
-- ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ที่รอบันทึกใน commit เอกสารนี้มี PROGRESS.md, WORK_PLAN.md และ CHANGELOG.md เท่านั้น ตรวจ git status --short --branch ซ้ำก่อนทำต่อ
-- ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
-
-### จุดบันทึกทันทีตามคำสั่งผู้ใช้
-
-- HEAD โค้ดที่ทดสอบแล้ว `e392530ededf829e4f57910ce8cb98c86fcc5baf` บน branch `improvement/v2.2` ตัว commit ถัดมาเป็นเอกสาร checkpoint เท่านั้น ใช้ `git log -1 --format=%H` ดู HEAD ล่าสุด
-- ห้าม push, tag, publish หรือเปลี่ยนรุ่นเอง ห้ามดึง branch บน GitHub มาทับงานในเครื่อง บน GitHub ยังเป็นระบบอนุมัติเก่า
-- งานที่ค้างอยู่คือ Phase 2–4, ทดสอบข้ามอุปกรณ์และเซิร์ฟเวอร์ที่ได้อนุญาต, เซ็น release จริงหลังเจ้าของตั้งค่า และรอเจ้าของเลือก license ก่อนเพิ่ม LICENSE
-- หลักฐานในเครื่อง `desktop/target/review-before`, `review-layout` และ `review-multi` ไม่ได้ใส่ไฟล์รูป, EXE หรือ key ลงใน Git
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก e3eef7c docs: save Windows and direct LAN checkpoint after phase one
+- Phase 2.2 · 2.1 แยก BotState, SessionEvent, SessionManager และ transport, view, tests ออกจาก session.rs ใช้ Wake callback แทน egui ใน engine
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 59 ผ่าน ข้าม 4 npm.cmd run build ผ่าน เทสต์ข้อความเลียนแบบสถานะจากเซิร์ฟเวอร์ผ่าน mock
+- ถัดไป ย้าย timer และ processing เข้า Tokio พร้อม shutdown และทดสอบโดยไม่วาดเฟรม
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/fleet.rs, desktop/src/layout_tests.rs, desktop/src/legacy.rs, desktop/src/main.rs, desktop/src/mobile/frame.rs, desktop/src/mobile/tests.rs, desktop/src/pages.rs, desktop/src/profiles.rs, desktop/src/selection_ui.rs, desktop/src/session.rs, desktop/src/shell.rs, desktop/src/session/manager.rs, desktop/src/session/tests.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
+- ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
+- ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 
 <!-- checkpoint end -->
 

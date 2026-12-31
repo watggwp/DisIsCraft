@@ -130,9 +130,13 @@ struct Dashboard {
     scene: usize,
     weather: usize,
     auto: bool,
-    history: std::collections::VecDeque<String>,
+    engine: session::SessionManager,
     runtime: tokio::runtime::Runtime,
-    sessions: Vec<session::Session>,
+}
+
+fn engine_wake(ctx: &egui::Context) -> session::Wake {
+    let host = mobile::host(ctx);
+    std::sync::Arc::new(move || host.request_repaint())
 }
 
 impl Dashboard {
@@ -155,8 +159,7 @@ impl Dashboard {
             scene: 5,
             weather: 0,
             auto: false,
-            history: Default::default(),
-            sessions: Vec::new(),
+            engine: Default::default(),
         }
     }
 
@@ -182,6 +185,7 @@ impl Dashboard {
 
     fn connect_form(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, pal: &theme::Palette) {
         let existing_servers: Vec<String> = self
+            .engine
             .sessions
             .iter()
             .map(|s| s.address.clone())
@@ -387,12 +391,17 @@ impl Dashboard {
                         } else {
                             format!("{host}:{port}")
                         };
-                        if this.sessions.iter().any(|s| s.active(player, &address)) {
+                        if this
+                            .engine
+                            .sessions
+                            .iter()
+                            .any(|s| s.active(player, &address))
+                        {
                             this.view.login_error = "ชื่อนี้กำลังเชื่อมต่ออยู่".into();
                         } else {
                             match session::Session::connect(
                                 &this.runtime,
-                                mobile::host(ctx),
+                                engine_wake(ctx),
                                 address,
                                 player.into(),
                                 this.view.version,
@@ -407,13 +416,13 @@ impl Dashboard {
                                             &mut this.view.login_cmd,
                                         ));
                                     }
-                                    this.sessions.retain(|s| {
+                                    this.engine.sessions.retain(|s| {
                                         !(s.address.eq_ignore_ascii_case(&session.address)
                                             && s.player.eq_ignore_ascii_case(&session.player))
                                     });
                                     this.view.filter = Default::default();
                                     this.view.collapsed_servers.remove(&session.address);
-                                    this.sessions.push(session);
+                                    this.engine.sessions.push(session);
                                     this.view.page = Page::Fleet;
                                     this.notify(format!("เริ่มเชื่อมต่อบอท {added_name} แล้ว"));
                                 }
@@ -464,6 +473,7 @@ impl eframe::App for Dashboard {
             serde_json::json!(self.view.collapsed_servers).to_string(),
         );
         let chat: Vec<_> = self
+            .engine
             .sessions
             .iter()
             .map(|s| (&s.address, &s.player, s.keep_chat, s.chat_limit))
@@ -471,6 +481,7 @@ impl eframe::App for Dashboard {
         storage.set_string("chat_retention", serde_json::json!(chat).to_string());
         storage.set_string("motion", self.motion.to_string());
         let reconnect: Vec<_> = self
+            .engine
             .sessions
             .iter()
             .map(|s| (&s.address, &s.player, s.reconnect))
@@ -488,12 +499,14 @@ impl eframe::App for Dashboard {
             serde_json::json!([self.ops.jobs, self.ops.entries]).to_string(),
         );
         let versions: Vec<_> = self
+            .engine
             .sessions
             .iter()
             .map(|s| (&s.address, &s.player, s.version))
             .collect();
         storage.set_string("profile_versions", serde_json::json!(versions).to_string());
         let profiles: Vec<_> = self
+            .engine
             .sessions
             .iter()
             .map(|s| (&s.address, &s.player))
@@ -510,25 +523,11 @@ impl eframe::App for Dashboard {
         if self.view.page != Page::Version && self.updater.notification(ctx) {
             self.view.page = Page::Version;
         }
-        let mut counts = [self.sessions.len(), 0, 0, 0];
-        for session in &mut self.sessions {
-            let before = session.metric();
-            let before_status = session.status().to_owned();
-            session.refresh(&self.runtime, ctx);
-            if before != session.metric() || before_status != session.status() {
-                self.history.push_back(format!(
-                    "{}  ·  {}  ·  {}",
-                    session.address,
-                    session.player,
-                    session.status()
-                ));
-                if self.history.len() > 300 {
-                    self.history.pop_front();
-                }
-            }
-            counts[session.metric()] += 1;
+        if let Some(deadline) = self.engine.refresh(&self.runtime, &engine_wake(ctx)) {
+            ctx.request_repaint_after(
+                deadline.saturating_duration_since(std::time::Instant::now()),
+            );
         }
-
         let now = operations::now();
         self.ops.jobs.sort_by_key(|(time, _)| *time);
         self.ops.jobs.retain(|(time, start)| {
@@ -536,9 +535,9 @@ impl eframe::App for Dashboard {
                 ctx.request_repaint_after(std::time::Duration::from_secs(time - now));
                 return true;
             }
-            for s in &mut self.sessions {
+            for s in &mut self.engine.sessions {
                 if *start {
-                    s.start(&self.runtime, ctx);
+                    s.start(&self.runtime, &crate::engine_wake(ctx));
                 } else {
                     s.stop();
                 }
@@ -546,6 +545,7 @@ impl eframe::App for Dashboard {
             false
         });
 
+        let counts = self.engine.counts();
         self.poll_status();
         self.browser_access(ctx);
         self.render(ctx, counts);
@@ -651,9 +651,9 @@ fn main() -> eframe::Result<()> {
                         .unwrap_or(0);
                     let mut s = session::Session::saved(address, player, mode);
                     if auto {
-                        s.start(&app.runtime, &cc.egui_ctx);
+                        s.start(&app.runtime, &crate::engine_wake(&cc.egui_ctx));
                     }
-                    app.sessions.push(s);
+                    app.engine.sessions.push(s);
                 }
             }
             if let Some(settings) = cc
@@ -663,6 +663,7 @@ fn main() -> eframe::Result<()> {
             {
                 for (a, p, keep, limit) in settings {
                     if let Some(s) = app
+                        .engine
                         .sessions
                         .iter_mut()
                         .find(|s| s.address == a && s.player == p)
@@ -679,6 +680,7 @@ fn main() -> eframe::Result<()> {
             {
                 for (address, player, enabled) in settings {
                     if let Some(s) = app
+                        .engine
                         .sessions
                         .iter_mut()
                         .find(|s| s.address == address && s.player == player)

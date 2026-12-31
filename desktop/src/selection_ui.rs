@@ -2,8 +2,12 @@ use super::*;
 
 impl Dashboard {
     pub(crate) fn bot_dropdowns(&mut self, ui: &mut egui::Ui, all: bool, p: &theme::Palette) {
-        let servers: std::collections::BTreeSet<_> =
-            self.sessions.iter().map(|s| s.address.clone()).collect();
+        let servers: std::collections::BTreeSet<_> = self
+            .engine
+            .sessions
+            .iter()
+            .map(|s| s.address.clone())
+            .collect();
         if self
             .view
             .control_server
@@ -14,6 +18,7 @@ impl Dashboard {
         }
         if self.view.selected_bot.as_ref().is_some_and(|(a, p)| {
             !self
+                .engine
                 .sessions
                 .iter()
                 .any(|s| &s.address == a && &s.player == p)
@@ -92,7 +97,7 @@ impl Dashboard {
                                 "ทั้งหมดในเซิร์ฟเวอร์ที่เลือก",
                             );
                         }
-                        for s in self.sessions.iter().filter(|s| {
+                        for s in self.engine.sessions.iter().filter(|s| {
                             self.view
                                 .control_server
                                 .as_ref()
@@ -124,7 +129,8 @@ impl Dashboard {
         });
     }
     pub(crate) fn selected_indices(&self) -> Vec<usize> {
-        self.sessions
+        self.engine
+            .sessions
             .iter()
             .enumerate()
             .filter(|(_, s)| {
@@ -148,7 +154,7 @@ impl Dashboard {
         ctx: &egui::Context,
         pal: &theme::Palette,
     ) {
-        if self.sessions.is_empty() {
+        if self.engine.sessions.is_empty() {
             self.no_bots(ui, pal);
             return;
         }
@@ -157,7 +163,7 @@ impl Dashboard {
         let targets = self.selected_indices();
         let online = targets
             .iter()
-            .filter(|&&i| self.sessions[i].metric() == 1)
+            .filter(|&&i| self.engine.sessions[i].metric() == 1)
             .count();
         theme::card(pal).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
@@ -173,12 +179,12 @@ impl Dashboard {
                 if theme::primary_button(ui, "เริ่มที่เลือก", pal).clicked()
                 {
                     for &i in &targets {
-                        self.sessions[i].start(&self.runtime, ctx);
+                        self.engine.sessions[i].start(&self.runtime, &crate::engine_wake(ctx));
                     }
                 }
                 if theme::danger_button(ui, "หยุดที่เลือก", pal).clicked() {
                     for &i in &targets {
-                        self.sessions[i].stop();
+                        self.engine.sessions[i].stop();
                     }
                 }
             });
@@ -206,7 +212,7 @@ impl Dashboard {
                         let sent = targets
                             .iter()
                             .filter(|&&i| {
-                                self.sessions[i]
+                                self.engine.sessions[i]
                                     .send_from_display(&msg, mobile::remote(ctx))
                                     .is_ok()
                             })
@@ -228,7 +234,7 @@ impl Dashboard {
                             if ui.button(label).clicked() {
                                 let sent = targets
                                     .iter()
-                                    .filter(|&&i| self.sessions[i].control_action(cmd))
+                                    .filter(|&&i| self.engine.sessions[i].control_action(cmd))
                                     .count();
                                 self.notify(format!(
                                     "ส่งคำสั่งสำเร็จ {sent}/{} ตัว (ต้องออนไลน์และรองรับการควบคุม)",
@@ -249,8 +255,8 @@ impl Dashboard {
                         {
                             if ui.button(label).clicked() {
                                 for &i in &targets {
-                                    self.sessions[i].keep_chat = keep;
-                                    self.sessions[i].trim_chat();
+                                    self.engine.sessions[i].keep_chat = keep;
+                                    self.engine.sessions[i].trim_chat();
                                 }
                             }
                         }
@@ -260,7 +266,7 @@ impl Dashboard {
                                 egui::ScrollArea::vertical()
                                     .max_height(260.0)
                                     .show(ui, |ui| {
-                                        for s in &mut self.sessions {
+                                        for s in &mut self.engine.sessions {
                                             ui.push_id((&s.address, &s.player), |ui| {
                                                 ui.checkbox(
                                                     &mut s.keep_chat,
@@ -285,7 +291,7 @@ impl Dashboard {
         });
         if self.view.selected_bot.is_some() {
             if let Some(&i) = targets.first() {
-                let s = &mut self.sessions[i];
+                let s = &mut self.engine.sessions[i];
                 ui.push_id((s.address.clone(), s.player.clone()), |ui| {
                     theme::card(pal).show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
@@ -306,7 +312,7 @@ mod tests {
             .build()
             .unwrap();
         let mut d = Dashboard::new(rt);
-        d.sessions = vec![
+        d.engine.sessions = vec![
             session::Session::saved("one:25565".into(), "Bot".into(), 779),
             session::Session::saved("two:25565".into(), "Bot".into(), 779),
         ];

@@ -314,8 +314,8 @@ mod tests {
             for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, items)| *items) {
                 browser.view.page = page;
                 browser.view.selected_bot = Some((
-                    app.sessions[0].address.clone(),
-                    app.sessions[0].player.clone(),
+                    app.engine.sessions[0].address.clone(),
+                    app.engine.sessions[0].player.clone(),
                 ));
                 let packet = browser.render(&mut app, [2, 2, 0, 0], input(width, json!([])));
                 let len = u32::from_le_bytes(packet[..4].try_into().unwrap()) as usize;

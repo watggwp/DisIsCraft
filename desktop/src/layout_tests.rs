@@ -9,10 +9,11 @@ pub(super) fn sample() -> Dashboard {
     for host in ["play.example.org:25565", "second.example.org:25565"] {
         let mut s = session::Session::saved(host.into(), "Player0123456789".into(), 779);
         s.sample_online();
-        d.sessions.push(s);
+        d.engine.sessions.push(s);
     }
     d.ops.jobs.push((operations::now() + 2500, false));
-    d.history
+    d.engine
+        .history
         .push_back("play.example.org:25565  ·  Player0123456789  ·  เข้าเกมแล้ว".into());
     d
 }
@@ -21,7 +22,7 @@ pub(super) fn sample() -> Dashboard {
 fn bot_shortcuts_follow_the_correct_server() {
     let mut d = sample();
     for (i, page) in [(1, Page::Manual), (0, Page::Inventory)] {
-        let s = &d.sessions[i];
+        let s = &d.engine.sessions[i];
         d.open_bot((s.address.clone(), s.player.clone()), page);
         assert_eq!(d.view.page, page);
         assert_eq!(d.selected_indices(), [i]);
@@ -52,8 +53,12 @@ fn all_pages_fit_the_window_width() {
                         continue;
                     }
                     d.view.page = page;
-                    d.view.selected_bot = selected
-                        .then(|| (d.sessions[0].address.clone(), d.sessions[0].player.clone()));
+                    d.view.selected_bot = selected.then(|| {
+                        (
+                            d.engine.sessions[0].address.clone(),
+                            d.engine.sessions[0].player.clone(),
+                        )
+                    });
                     for _ in 0..2 {
                         let mut input = egui::RawInput {
                             screen_rect: Some(egui::Rect::from_min_size(
@@ -215,8 +220,8 @@ fn windows_screenshots() {
             self.app.view.page = page;
             self.app.motion = false;
             self.app.view.selected_bot = Some((
-                self.app.sessions[0].address.clone(),
-                self.app.sessions[0].player.clone(),
+                self.app.engine.sessions[0].address.clone(),
+                self.app.engine.sessions[0].player.clone(),
             ));
             if self.frames == 0 {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, 740.)));

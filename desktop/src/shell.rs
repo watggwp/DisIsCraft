@@ -112,8 +112,8 @@ impl Dashboard {
                         if active { p.accent } else { p.text },
                     );
                     let n = match id {
-                        Page::Fleet => self.sessions.len(),
-                        Page::Log => self.history.len(),
+                        Page::Fleet => self.engine.sessions.len(),
+                        Page::Log => self.engine.history.len(),
                         Page::Schedule => self.ops.jobs.len(),
                         _ => 0,
                     };

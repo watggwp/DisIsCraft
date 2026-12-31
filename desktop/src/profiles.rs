@@ -344,10 +344,10 @@ mod tests {
         let mut backup = BackupUi::default();
         let ctx = egui::Context::default();
         ctx.data_mut(|data| data.insert_temp(egui::Id::new("lan-host"), egui::Context::default()));
-        app.sessions[0].set_auto_login("test-password".into());
+        app.engine.sessions[0].set_auto_login("test-password".into());
         // Import opt-in must never grant secret export on the web.
         backup.secrets = true;
-        backup.export(&app.sessions, &ctx);
+        backup.export(&app.engine.sessions, &ctx);
         let Some(WebFile::Export(text)) = backup.web_file.take() else {
             panic!("expected JSON export")
         };
@@ -360,7 +360,7 @@ mod tests {
         assert!(matches!(backup.web_file, Some(WebFile::Import)));
         backup.receive_web_file(&text);
         assert_eq!(backup.imported.as_ref().unwrap().len(), 2);
-        assert_eq!(app.sessions.len(), 2);
+        assert_eq!(app.engine.sessions.len(), 2);
     }
     #[test]
     fn secrets_require_opt_in_on_export_and_import() {

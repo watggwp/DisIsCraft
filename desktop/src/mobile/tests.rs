@@ -187,7 +187,7 @@ fn lan_loopback_preview() {
     let web = Mobile::listen(&runtime, ctx.clone(), listener).unwrap();
     let url = web.url.clone();
     app.mobile = Some(web);
-    let mut chat = app.sessions[0].sample_chat();
+    let mut chat = app.engine.sessions[0].sample_chat();
     let mut received = Vec::new();
     std::fs::write(&path, &url).unwrap();
     let start = Instant::now();
