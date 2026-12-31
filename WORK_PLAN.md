@@ -44,7 +44,7 @@
 - [x] 4.1b เพิ่ม Windows x64 CI PR/main
 - [x] 4.2a LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ตรวจ license metadata และ assets
 - [~] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
-- [~] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
+- [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
@@ -170,3 +170,6 @@
 - 5f432b5 · 4.2b 4.3 4.4 · ตรวจ release.yml และ windows-ci.yml ในเครื่อง ลำดับตรวจ artifact ก่อนส่ง GitHub สคริปต์รันเฉพาะการตรวจด้านลบ · release.ps1 ผ่านทั้ง hash ผิด ไม่มี pin ไม่มีข้อมูลการลงนาม และ EXE ไม่เซ็น ยังไม่ได้ทดสอบ signing จริง · ต่อไป วัด benchmark หลังเครื่องมือ audit พร้อม ทวน release และ regression
 - 5f432b5 · 4.2b 4.3 4.4 · ใช้ pin ที่ส่งมาจาก job ที่ build โดยตรง ไม่ให้ environment ทับค่า เพิ่มวิธีตั้งค่าและแก้ notes เรื่อง LAN ที่ล้าสมัย · ตรวจ artifact ปฏิเสธ 4 กรณีแล้ว ต้องทวน workflow ฉบับแก้ไข · ต่อไป รอ audit และ benchmark
 - 5f432b5 · 4.2b 4.3 · release.yml, windows-package.ps1, release.ps1 ตรวจ package และป้องกันการเผยแพร่ EXE ไม่เซ็น ใช้ public pin เดียวกับ build แก้คำแนะนำ LAN และ README · ตรวจ YAML และ parse shell steps ทุกขั้น ผ่าน windows_dialogs.ps1 updater.ps1 windows_restart.ps1 release.ps1 สองรุ่นและคืนไฟล์จริงเป็น fixture ตรวจด้านลบด้วย EXE ที่บิลด์จริง ยังไม่มี signature เจ้าของ · ต่อไป รอ audit และวัด benchmark จาก fixture ที่เปิดหน้าต่าง Windows
+- 3b243cf · 4.2b 4.3 · เพิ่ม release gates ผ่านการทดสอบด้านลบบนเครื่องเท่านั้น ยังไม่มีการลงนามหรือเผยแพร่ · ตรวจสคริปต์ 4 ชุดผ่าน รวม rollback fixture ของ Windows · ต่อไป อ่าน RustSec แล้วตรวจ benchmark 8 แถว
+- 3b243cf · 4.2b 4.3 · กลับจาก limit อ่าน AGENTS แผนและ checkpoint ตรวจ git diff ทั้งสองส่วน พบ backup ที่ root เพิ่มมา ไม่แตะหรือ stage · benchmark.json มี 8 แถวครบ audit เดิม core และ Tauri 0 desktop RUSTSEC-2023-0071 จาก rsa 0.9.10 ผ่าน ghast-auth ยังไม่ผ่าน · ต่อไป ตรวจผลทุกแถว บันทึก benchmark จากเดิม และตรวจวิธีใช้ dependency รุ่นแก้ไข
+- 3b243cf · 4.2b · 4.3 ผล Windows interactive ใน BENCHMARK.md จาก desktop/src/layout_tests.rs และ desktop/tests/bench_windows.py · ตรวจไฟล์ JSON ที่วัดไว้ครบ 8 แถว 3200 replies จาก mock TCP 127.0.0.1 ตัวเลข RSS CPU และ bytes ครบ ทวนโค้ดและไวยากรณ์ ก่อนพัก core 3 desktop 71 ข้าม 5 npm build clippy ผ่าน · ต่อไป แก้ dependency ที่ทำให้ audit ไม่ผ่านโดยไม่ข้าม RustSec

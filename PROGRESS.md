@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 5f432b5 docs: define noncommercial use and inventory third-party licenses
-- Phase 4.2b 4.3 · release.yml, windows-package.ps1, release.ps1 ตรวจ package และป้องกันการเผยแพร่ EXE ไม่เซ็น ใช้ public pin เดียวกับ build แก้คำแนะนำ LAN และ README
-- ผลตรวจ ตรวจ YAML และ parse shell steps ทุกขั้น ผ่าน windows_dialogs.ps1 updater.ps1 windows_restart.ps1 release.ps1 สองรุ่นและคืนไฟล์จริงเป็น fixture ตรวจด้านลบด้วย EXE ที่บิลด์จริง ยังไม่มี signature เจ้าของ
-- ถัดไป รอ audit และวัด benchmark จาก fixture ที่เปิดหน้าต่าง Windows
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, README.md, desktop/src/layout_tests.rs, .github/windows-package.ps1, desktop/tests/bench_windows.py, desktop/tests/release.ps1 ตรวจ git log และ git status จริงเสมอ
-- ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
-- ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 3b243cf ci: gate Windows publishing on pinned and timestamped signatures
+- Phase 4.2b · 4.3 ผล Windows interactive ใน BENCHMARK.md จาก desktop/src/layout_tests.rs และ desktop/tests/bench_windows.py
+- ผลตรวจ ตรวจไฟล์ JSON ที่วัดไว้ครบ 8 แถว 3200 replies จาก mock TCP 127.0.0.1 ตัวเลข RSS CPU และ bytes ครบ ทวนโค้ดและไวยากรณ์ ก่อนพัก core 3 desktop 71 ข้าม 5 npm build clippy ผ่าน
+- ถัดไป แก้ dependency ที่ทำให้ audit ไม่ผ่านโดยไม่ข้าม RustSec
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/layout_tests.rs, BENCHMARK.md, DisIsCraft-Updated.exe.update-backup, desktop/tests/bench_windows.py ตรวจ git log และ git status จริงเสมอ
+- คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
+- ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->
 

@@ -305,3 +305,66 @@ fn windows_screenshots() {
     )
     .unwrap();
 }
+
+#[cfg(windows)]
+#[test]
+#[ignore = "interactive Windows benchmark with the loopback server in tests/bench_windows.py"]
+fn windows_benchmark() {
+    use winit::platform::windows::EventLoopBuilderExtWindows;
+    let Some(test) = std::env::var_os("DISISCRAFT_BENCH_PORT") else {
+        return;
+    };
+    let port = test.to_str().unwrap().parse::<u16>().unwrap();
+    let count = std::env::var("DISISCRAFT_BENCH_BOTS")
+        .unwrap()
+        .parse::<usize>()
+        .unwrap();
+    assert!(matches!(count, 0 | 1 | 5 | 10));
+    struct Bench(Desktop);
+    impl eframe::App for Bench {
+        fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+            // Render the real fleet, excluding updater HTTP requests and user storage.
+            self.0.with_manager(|app| {
+                app.resources.tick(ctx);
+                app.render(ctx, app.engine.counts());
+            });
+        }
+        fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+            self.0.on_exit(gl);
+        }
+    }
+    let title = format!("DisIsCraft benchmark {}", std::process::id());
+    eframe::run_native(
+        &title,
+        eframe::NativeOptions {
+            event_loop_builder: Some(Box::new(|builder| {
+                builder.with_any_thread(true);
+            })),
+            persist_window: false,
+            viewport: egui::ViewportBuilder::default()
+                .with_title(title.clone())
+                .with_inner_size([1080., 680.]),
+            ..Default::default()
+        },
+        Box::new(move |cc| {
+            configure_fonts(&cc.egui_ctx);
+            let mut app = Dashboard::new(
+                tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(2)
+                    .enable_all()
+                    .build()?,
+            );
+            app.motion = false;
+            for n in 0..count {
+                let mut bot =
+                    session::Session::saved(format!("127.0.0.1:{port}"), format!("Bench{n}"), 774);
+                bot.reconnect = false;
+                bot.keep_chat = true;
+                bot.start(app.runtime.handle(), &app.wake);
+                app.engine.sessions.push(bot);
+            }
+            Ok(Box::new(Bench(Desktop::new(app, cc.egui_ctx.clone()))))
+        }),
+    )
+    .unwrap();
+}
