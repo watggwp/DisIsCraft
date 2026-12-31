@@ -1,7 +1,7 @@
 //! Wire format for the egui renderer. A little-endian JSON byte count, padded
 //! JSON, RGBA texture patches, then each mesh's packed vertices and u32 indices.
-use super::{host_id, StatusCode, Uuid};
-use crate::{Dashboard, Page, View};
+use super::{host_id, Role, StatusCode, Uuid};
+use crate::{Dashboard, View};
 use eframe::egui::{self, epaint::Primitive, pos2, vec2, Event, Modifiers, TextureId};
 use serde::Deserialize;
 use serde_json::json;
@@ -53,12 +53,30 @@ impl Input {
             }
             _ => false,
         };
-        if input.events.len() > 128 || !input.scale.is_finite() || input.events.iter().any(too_long)
+        if input.width == 0
+            || input.height == 0
+            || input.width > 4096
+            || input.height > 3072
+            || input.mods > 7
+            || input
+                .upload
+                .as_ref()
+                .is_some_and(|text| text.len() > 5 * 1024 * 1024)
+            || input.events.len() > 128
+            || !input.scale.is_finite()
+            || input.events.iter().any(too_long)
         {
             return Err(StatusCode::BAD_REQUEST);
         }
         Ok(input)
     }
+    pub(super) fn authorize(&self, role: Role) -> Result<(), StatusCode> {
+        if self.upload.is_some() && role != Role::Admin {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        Ok(())
+    }
+
     fn raw(self, time: f64) -> egui::RawInput {
         let size = vec2(
             self.width.clamp(360, 4096) as f32,
@@ -121,10 +139,11 @@ pub(super) struct Browser {
     since: Instant,
 }
 impl Browser {
-    pub fn new(host: &egui::Context, id: Uuid) -> Self {
+    pub fn new(host: &egui::Context, id: Uuid, role: Role) -> Self {
         let ctx = egui::Context::default();
         crate::configure_fonts(&ctx);
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-role"), role));
         ctx.data_mut(|d| d.insert_temp(host_id(), host.clone()));
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-session"), id));
         Self {
@@ -143,9 +162,6 @@ impl Browser {
         std::mem::swap(&mut self.view, &mut app.view);
         app.poll_status();
         let output = self.ctx.run(raw, |ctx| {
-            if app.view.page != Page::Version && app.updater.notification(ctx) {
-                app.view.page = Page::Version;
-            }
             app.render(ctx, counts);
         });
         std::mem::swap(&mut self.view, &mut app.view);
@@ -254,7 +270,7 @@ fn encode(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{layout_tests::sample, SIDEBAR_SECTIONS};
+    use crate::{layout_tests::sample, Page, SIDEBAR_SECTIONS};
     fn input(width: u16, events: serde_json::Value) -> Input {
         let bytes =
             serde_json::to_vec(&json!({"seq":1,"width":width,"height":790,"events":events}))
@@ -266,7 +282,7 @@ mod tests {
         let mut app = sample();
         app.view.page = Page::Mobile;
         app.view.login_cmd = "private draft".into();
-        let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4());
+        let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4(), Role::Admin);
         for width in [360, 1250] {
             for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, items)| *items) {
                 browser.view.page = page;
@@ -294,6 +310,51 @@ mod tests {
         assert_eq!(app.view.login_cmd, "private draft");
         assert!(crate::mobile::remote(&browser.ctx));
     }
+    #[test]
+    fn rejects_unbounded_input_and_limits_roles() {
+        for invalid in [
+            json!({"width":0,"height":320,"seq":1,"events":[]}),
+            json!({"width":4097,"height":320,"seq":1,"events":[]}),
+            json!({"width":360,"height":320,"seq":1,"events":vec!["leave";129]}),
+            json!({"width":360,"height":320,"seq":1,"events":[{"text":"x".repeat(32769)}]}),
+        ] {
+            assert!(Input::parse(&serde_json::to_vec(&invalid).unwrap()).is_err());
+        }
+        let mut app = sample();
+        for role in [Role::Viewer, Role::Controller, Role::Admin] {
+            let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4(), role);
+            assert_eq!(crate::mobile::role(&browser.ctx), Some(role));
+            browser.view.page = Page::Maintenance;
+            let mut request = input(480, json!([]));
+            request.upload = Some("{}".into());
+            assert_eq!(request.authorize(role).is_ok(), role == Role::Admin);
+            for page in [Page::Manual, Page::Maintenance, Page::Version] {
+                let output = browser.ctx.run(input(810, json!([])).raw(1.), |ctx| {
+                    app.view.page = page;
+                    app.render(ctx, [2, 2, 0, 0]);
+                });
+                let labels = output
+                    .shapes
+                    .iter()
+                    .filter_map(|s| match &s.shape {
+                        egui::Shape::Text(t) => Some(t.galley.text()),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if page == Page::Maintenance {
+                    assert_eq!(labels.contains("สำรองเป็นไฟล์"), role == Role::Admin);
+                }
+                if page == Page::Manual {
+                    assert_eq!(labels.contains("เริ่มที่เลือก"), role != Role::Viewer);
+                }
+                if page == Page::Version {
+                    assert!(labels.contains("เครื่องหลักเท่านั้น"));
+                }
+            }
+        }
+    }
+
     #[test]
     fn browser_maps_thai_text_and_shift_right_click() {
         let raw = input(

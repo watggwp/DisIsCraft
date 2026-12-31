@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `8ba456a fix: preserve reconnect preferences across restart and stop` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.4 · แก้ layout ที่ความกว้างแคบ
-- งานและเหตุผล selection_ui, main, pages, mobile/panel, profiles, session, shell และ layout_tests วัดฟอนต์จริง winit เป็น dev dependency
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 53 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Windows egui fallback ก่อนแก้ล้น 360/480/810 หลังแก้ผ่าน Native จริงข้อมูลจำลอง 56 ภาพต่อรอบ 125% และ Playwright 4/4 ต่อรอบ desktop/target/review-before และ review-layout ตรวจภาพตัวอย่าง ไม่มีการทดสอบ Linux
-- ถัดไป แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame
+- Branch `improvement/v2.2` · Git HEAD `d63e1f2 fix: fit control and maintenance layouts with fallback fonts` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.5a · สิทธิ์ LAN และอายุแท็บ
+- งานและเหตุผล mobile.rs, frame.rs, mobile.js, panel.rs, pages.rs ตรวจ role ก่อนแสดงหน้าและรับไฟล์ แยก viewer/controller/admin ต้องเทียบรหัสก่อนอนุมัติ คง 16 แท็บ
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน HTTP loopback และ Playwright ผ่าน 4 ขนาด ใช้ auto-approval เฉพาะ fixture ข้ามเครื่องจริงยังไม่ทดสอบ
+- ถัดไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/Cargo.lock, M desktop/Cargo.toml, M desktop/src/layout_tests.rs, M desktop/src/main.rs, M desktop/src/mobile/panel.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/selection_ui.rs, M desktop/src/session.rs, M desktop/src/shell.rs, ?? desktop/tests/lan_layout.py
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/pages.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

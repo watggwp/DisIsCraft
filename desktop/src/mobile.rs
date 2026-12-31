@@ -1,4 +1,4 @@
-//! The desktop opts in once. Each LAN tab gets an independent view and input queue slot.
+//! The desktop approves each tab. Each LAN tab gets an independent view and input queue slot.
 //! Browser events are processed on the UI thread against the same Dashboard.
 mod frame;
 mod panel;
@@ -37,7 +37,26 @@ fn local(ip: IpAddr) -> bool {
     matches!(ip, IpAddr::V4(v) if v.is_private() || v.is_loopback() || v.is_link_local())
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Role {
+    Viewer,
+    Controller,
+    Admin,
+}
+impl Role {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Viewer => "ดูอย่างเดียว",
+            Self::Controller => "ควบคุม",
+            Self::Admin => "ผู้ดูแล",
+        }
+    }
+}
+
 struct Device {
+    role: Option<Role>,
+    pairing: String,
+    created: Instant,
     id: Uuid,
     number: u64,
     ip: IpAddr,
@@ -57,8 +76,11 @@ struct Access {
 impl Access {
     fn retain(&mut self, keep: impl Fn(&Device) -> bool) {
         let before = self.devices.len();
-        self.devices
-            .retain(|device| device.updated.elapsed() < TIMEOUT && keep(device));
+        self.devices.retain(|device| {
+            device.updated.elapsed() < TIMEOUT
+                && device.created.elapsed() < Duration::from_secs(8 * 3600)
+                && keep(device)
+        });
         if before != self.devices.len() {
             // Drop queued input before it can reach the shared Dashboard.
             self.frames
@@ -79,6 +101,9 @@ impl Access {
         let id = Uuid::new_v4();
         self.last_number += 1;
         self.devices.push(Device {
+            role: None,
+            pairing: Uuid::new_v4().simple().to_string()[..8].to_ascii_uppercase(),
+            created: Instant::now(),
             id,
             number: self.last_number,
             ip,
@@ -87,6 +112,19 @@ impl Access {
             slot: Arc::new(tokio::sync::Semaphore::new(1)),
         });
         Ok(id)
+    }
+    fn approve(&mut self, id: Uuid, role: Role) -> bool {
+        self.expire();
+        let Some(device) = self
+            .devices
+            .iter_mut()
+            .find(|d| d.id == id && d.role.is_none())
+        else {
+            return false;
+        };
+        device.role = Some(role);
+        device.updated = Instant::now();
+        true
     }
     fn disconnect(&mut self, id: Uuid) {
         self.retain(|d| d.id != id);
@@ -107,6 +145,7 @@ impl Access {
 }
 
 struct RequestFrame {
+    role: Role,
     id: Uuid,
     input: frame::Input,
     reply: oneshot::Sender<Vec<u8>>,
@@ -178,16 +217,21 @@ async fn render(
     req: Request,
 ) -> Result<Response, StatusCode> {
     let (parts, body) = req.into_parts();
-    let _permit = s
-        .access
-        .lock()
-        .unwrap()
-        .authorize(addr.ip(), &parts.headers)?
-        .slot
-        .clone()
+    let (role, slot) = {
+        let mut access = s.access.lock().unwrap();
+        let device = access.authorize(addr.ip(), &parts.headers)?;
+        let Some(role) = device.role else {
+            return Ok((StatusCode::ACCEPTED, device.pairing.clone()).into_response());
+        };
+        (role, device.slot.clone())
+    };
+    let _permit = slot
         .try_acquire_owned()
         .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     let limit = if parts.headers.contains_key("x-lan-import") {
+        if role != Role::Admin {
+            return Err(StatusCode::FORBIDDEN);
+        }
         11 * 1024 * 1024
     } else {
         64 * 1024
@@ -197,17 +241,23 @@ async fn render(
         .map_err(|_| StatusCode::REQUEST_TIMEOUT)?
         .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?;
     let input = frame::Input::parse(&bytes)?;
+    input.authorize(role)?;
     let (reply, rx) = oneshot::channel();
     {
         let mut access = s.access.lock().unwrap();
         let device = access.authorize(addr.ip(), &parts.headers)?;
-        if input.seq != device.seq + 1 {
+        if device.seq.checked_add(1) != Some(input.seq) {
             return Err(StatusCode::CONFLICT);
         }
         device.seq = input.seq;
         device.updated = Instant::now();
         let id = device.id;
-        access.frames.push_back(RequestFrame { id, input, reply });
+        access.frames.push_back(RequestFrame {
+            role,
+            id,
+            input,
+            reply,
+        });
     }
     s.ctx.request_repaint();
     let bytes = tokio::time::timeout(Duration::from_secs(8), rx)
@@ -275,6 +325,9 @@ impl Mobile {
 
     fn listen(runtime: &Runtime, ctx: egui::Context, listener: TcpListener) -> io::Result<Self> {
         let addr = listener.local_addr()?;
+        if !local(addr.ip()) {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
         let host = if addr.port() == 80 {
             addr.ip().to_string()
         } else {
@@ -331,13 +384,13 @@ impl Mobile {
             task,
         })
     }
-    fn clients(&self) -> Vec<(Uuid, u64, IpAddr)> {
+    fn clients(&self) -> Vec<(Uuid, u64, IpAddr, Option<Role>, String)> {
         let mut access = self.access.lock().unwrap();
         access.expire();
         access
             .devices
             .iter()
-            .map(|d| (d.id, d.number, d.ip))
+            .map(|d| (d.id, d.number, d.ip, d.role, d.pairing.clone()))
             .collect()
     }
     fn disconnect(&self, id: Uuid) {
@@ -360,6 +413,17 @@ pub fn host(ctx: &egui::Context) -> egui::Context {
     ctx.data(|d| d.get_temp(host_id()))
         .unwrap_or_else(|| ctx.clone())
 }
+pub(crate) fn role(ctx: &egui::Context) -> Option<Role> {
+    if remote(ctx) {
+        Some(
+            ctx.data(|d| d.get_temp(egui::Id::new("lan-role")))
+                .unwrap_or(Role::Viewer),
+        )
+    } else {
+        None
+    }
+}
+
 pub fn remote(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<egui::Context>(host_id()).is_some())
 }
@@ -382,7 +446,11 @@ impl crate::Dashboard {
             let Some(web) = self.mobile.as_mut() else {
                 return;
             };
-            let req = web.access.lock().unwrap().frames.pop_front();
+            let req = {
+                let mut access = web.access.lock().unwrap();
+                access.expire();
+                access.frames.pop_front()
+            };
             let Some(req) = req else { return };
             if req.reply.is_closed() {
                 continue;
@@ -390,7 +458,7 @@ impl crate::Dashboard {
             let mut browser = web
                 .browsers
                 .remove(&req.id)
-                .unwrap_or_else(|| frame::Browser::new(ctx, req.id));
+                .unwrap_or_else(|| frame::Browser::new(ctx, req.id, req.role));
             let bytes = browser.render(self, counts, req.input);
             if let Some(web) = self.mobile.as_mut() {
                 web.browsers.insert(req.id, browser);

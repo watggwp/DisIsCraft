@@ -180,6 +180,13 @@ async function poll(){
     upload=undefined;
     const response=await post("/frame",JSON.stringify(request),ticket,request.upload!==undefined);
     if(run!==epoch)return;
+    if(response.status===202) {
+      const pairing=await response.text();
+      if(run!==epoch)return;
+      $("status").textContent="รอเครื่องหลักอนุญาต · ตรวจสอบเลข "+pairing+" ให้ตรงกัน";
+      delay=1500;
+      return;
+    }
     if(!response.ok)return stop(response.status===401?"สิ้นสุดการเชื่อมต่อแท็บนี้แล้ว":"ขาดการเชื่อมต่อ กรุณาลองอีกครั้ง");
     const packet=await response.arrayBuffer();
     if(run!==epoch)return;

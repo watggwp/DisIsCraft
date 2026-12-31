@@ -16,8 +16,8 @@
 - [x] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
 - [x] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [x] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
-- [~] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
-- [ ] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
+- [x] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
+- [~] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
 - [ ] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
 - [ ] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
 
@@ -67,3 +67,6 @@
 - `8ba456a` Phase 1.4 · แก้หน้า Maintenance — ปรับปุ่มดูแลโปรแกรมเรียงแนวตั้ง คำนวณขนาดหัวเรื่องกับข้อความตามจริงใน shell · เทสต์ล่าสุดเหลือ Maintenance 360 fallback 35.94 points จึงแก้ทั้งหัวเรื่องและปุ่ม · ต่อไป รันชุดเต็มพร้อมภาพหลังแก้
 - `8ba456a` Phase 1.4 · ตรวจหลังแก้ layout — selection_ui.rs วัดความกว้างตามฟอนต์ จัดปุ่ม Connect/Maintenance/LAN และย่อหัวเรื่องตามพื้นที่ · Windows core 3 desktop 53 ผ่านข้าม 4 npm build ผ่าน รวม fallback ทุกขนาด เกณฑ์เดิม 1pt · ต่อไป เก็บภาพหลังแก้ที่ desktop/target/review-layout และทดสอบ Playwright
 - `8ba456a` Phase 1.4 · แก้ layout ที่ความกว้างแคบ — selection_ui, main, pages, mobile/panel, profiles, session, shell และ layout_tests วัดฟอนต์จริง winit เป็น dev dependency · Windows cargo test --locked core 3/3, desktop 53 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Windows egui fallback ก่อนแก้ล้น 360/480/810 หลังแก้ผ่าน Native จริงข้อมูลจำลอง 56 ภาพต่อรอบ 125% และ Playwright 4/4 ต่อรอบ desktop/target/review-before และ review-layout ตรวจภาพตัวอย่าง ไม่มีการทดสอบ Linux · ต่อไป แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame
+- `d63e1f2` Phase 1.5a · แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame — commit ก่อนหน้า แก้ layout ที่ความกว้างแคบ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 53 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป แยกสิทธิ์ LAN และทดสอบ authorization ก่อนส่ง frame
+- `d63e1f2` Phase 1.5a · LAN per-tab approval — mobile.rs, frame, panel, JS และ pages.rs บังคับอนุมัติต่อแท็บ มี 3 บทบาทและอายุสูงสุด 8 ชม. ไม่อนุญาตให้อัปเดต EXE ผ่านเว็บ · เริ่มชุดทดสอบ role, session expiry, revocation, upload, replay และ input bounds · ต่อไป ตรวจผลและทดสอบ Chromium อีกครั้ง
+- `d63e1f2` Phase 1.5a · สิทธิ์ LAN และอายุแท็บ — mobile.rs, frame.rs, mobile.js, panel.rs, pages.rs ตรวจ role ก่อนแสดงหน้าและรับไฟล์ แยก viewer/controller/admin ต้องเทียบรหัสก่อนอนุมัติ คง 16 แท็บ · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน HTTP loopback และ Playwright ผ่าน 4 ขนาด ใช้ auto-approval เฉพาะ fixture ข้ามเครื่องจริงยังไม่ทดสอบ · ต่อไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์

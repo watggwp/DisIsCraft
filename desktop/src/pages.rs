@@ -9,6 +9,49 @@ impl Dashboard {
         p: &Palette,
         counts: [usize; 4],
     ) {
+        // Only the desktop may start an update. Restricted tabs cannot reach
+        // settings via menu shortcuts, synthetic input or a stale page.
+        if let Some(role) = mobile::role(ctx) {
+            let controller = role == mobile::Role::Controller;
+            if self.view.page == Page::Version {
+                theme::hint(ui, "ตรวจและติดตั้งอัปเดตได้ที่เครื่องหลักเท่านั้น", p);
+                return;
+            }
+            if role != mobile::Role::Admin
+                && !(controller && matches!(self.view.page, Page::Manual | Page::Inventory))
+            {
+                theme::hint(
+                    ui,
+                    if controller {
+                        "เลือกบอทเพื่อควบคุมหรือเปิดกระเป๋า"
+                    } else {
+                        "สิทธิ์ดูสถานะเท่านั้น ขอสิทธิ์เพิ่มได้ที่เครื่องหลัก"
+                    },
+                    p,
+                );
+                for bot in &self.sessions {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.strong(&bot.player);
+                        ui.label(&bot.address);
+                        ui.label(bot.status());
+                        if controller {
+                            for (label, page) in
+                                [("ควบคุม", Page::Manual), ("กระเป๋า", Page::Inventory)]
+                            {
+                                if ui.button(label).clicked() {
+                                    self.view.selected_bot =
+                                        Some((bot.address.clone(), bot.player.clone()));
+                                    self.view.control_server = None;
+                                    self.view.page = page;
+                                }
+                            }
+                        }
+                    });
+                    ui.separator();
+                }
+                return;
+            }
+        }
         match self.view.page {
             Page::Fleet => self.fleet(ui, ctx, p, counts),
             Page::Connect => self.connect_form(ui, ctx, p),

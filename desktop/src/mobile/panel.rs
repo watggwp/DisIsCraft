@@ -43,7 +43,7 @@ impl Dashboard {
             theme::section(ui,NavIcon::Info,"เปิดใช้ได้หลายเครื่อง",p);
             let steps = [
                 "เชื่อมต่ออุปกรณ์กับ LAN เดียวกัน",
-                "เปิดที่อยู่เว็บพร้อมพอร์ตเพื่อเข้าใช้งานทันที",
+                "เปิด URL แล้วเทียบเลขบนจอก่อนอนุญาตทีละแท็บ",
                 "แต่ละแท็บเลือกหน้าและบอทได้เอง ทุกคนใช้บอทชุดเดียวกัน",
             ];
             for (i,line) in steps.iter().enumerate() {
@@ -53,7 +53,7 @@ impl Dashboard {
                 });
             }
             ui.separator();
-            let warning = "ทุกเครื่องที่เข้าถึงพอร์ตนี้สั่งบอทได้ทันที\nไม่มีรหัสผ่านและ HTTP ไม่เข้ารหัส\nใช้เฉพาะ LAN ที่ไว้ใจได้และปิดเว็บเมื่อใช้เสร็จ";
+            let warning = "คนในเครือข่ายอาจอ่านข้อความ HTTP ได้\nตรวจเลขและสิทธิ์ก่อนอนุญาต\nใช้เฉพาะ LAN ที่ไว้ใจได้และปิดเว็บเมื่อใช้เสร็จ";
             theme::hint(ui,warning,p);
         });
     }
@@ -120,7 +120,7 @@ impl Dashboard {
                 });
                 if remote {
                     let current=ctx.data(|data|data.get_temp::<Uuid>(egui::Id::new("lan-session")));
-                    if let Some((_,number,_))=clients.iter().find(|(id,_,_)|Some(*id)==current) {
+                    if let Some((_,number,_,_,_))=clients.iter().find(|(id,_,_,_,_)|Some(*id)==current) {
                         theme::hint(ui, format!("แท็บ #{number}  ·  ออกจากแท็บนี้ได้โดยไม่กระทบเครื่องอื่น"), p);
                     }
                 } else {
@@ -134,13 +134,23 @@ impl Dashboard {
                     if clients.is_empty(){
                         theme::hint(ui,"ยังไม่มีผู้ใช้งาน เปิด URL ด้านบนจากมือถือหรือคอมอีกเครื่องได้เลย",p);
                     } else {
-                        for (id,number,ip) in clients {
+                        for (id,number,ip,role,code) in clients {
                             ui.push_id(id,|ui|ui.horizontal_wrapped(|ui| {
                                 ui.label(format!("#{number}  ·  {ip}"));
+                                if let Some(role)=role {
+                                    ui.label(role.title());
+                                } else {
+                                    ui.strong(format!("รออนุญาต · {code}"));
+                                    for grant in [Role::Viewer, Role::Controller, Role::Admin] {
+                                        if ui.button(grant.title()).clicked(){
+                                            web.access.lock().unwrap().approve(id,grant);
+                                        }
+                                    }
+                                }
                                 if ui.button("ตัดการเชื่อมต่อ").clicked(){web.disconnect(id);}
                             }));
                         }
-                        theme::hint(ui,"แท็บที่ถูกตัดสามารถเปิดเว็บใหม่ได้ กดปิดเว็บเพื่อหยุดรับทุกเครื่อง",p);
+                        theme::hint(ui,"ตัดแล้วต้องขออนุญาตใหม่ แท็บหมดอายุเมื่อไม่ใช้งาน 90 วินาทีหรือครบ 8 ชั่วโมง",p);
                     }
                 }
             } else {
