@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `ba9586b fix: isolate command drafts and restrict credential entry to desktop` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.6a · ตรวจลายเซ็นระหว่างอัปเดต
-- งานและเหตุผล updater.rs และ update_verify/download/install.ps1 ฝัง pin ตอน build ห้าม trust จาก Release และยืนยัน product/version ตาม README
-- ทดสอบ Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน PowerShell ปฏิเสธไฟล์ unsigned และ Node.exe ที่ลงลายเซ็นจริงแต่ pin/product ผิด ทดสอบการดาวน์โหลดแบบ mock ยังไม่มี signed DisIsCraft จริง
-- ถัดไป ตรวจหน้าต่างใหม่ก่อนลบ backup และทดสอบ rollback
+- Branch `improvement/v2.2` · Git HEAD `648ebbc fix: verify signed Windows updates against a pinned publisher key` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.5b · ยกเลิก pairing และ role
+- งานและเหตุผล mobile.rs, mobile/*, pages, profiles, selection_ui และ README ใช้ URL เดียวทุกแท็บ ปิด export รหัสและการตั้งค่า host บนเว็บ ไม่ย้อนงานบั๊กอื่น
+- ทดสอบ Windows cargo test --locked core 3/3 desktop 55 ผ่าน 4 ข้าม npm.cmd run build ผ่าน รวม HTTP loopback 2 แท็บและตรวจหน้าเว็บไม่เสนอ host controls
+- ถัดไป เสริมปิด connection, จำกัดคิวและ rate, ทดสอบหลาย browser จริง
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/update_download.ps1, M desktop/src/update_install.ps1, M desktop/src/updater.rs, M desktop/src/updater/view.rs, M desktop/tests/updater.ps1, ?? desktop/src/update_verify.ps1
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/selection_ui.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

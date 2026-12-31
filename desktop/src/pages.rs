@@ -9,55 +9,16 @@ impl Dashboard {
         p: &Palette,
         counts: [usize; 4],
     ) {
-        // Only the desktop may start an update. Restricted tabs cannot reach
-        // settings via menu shortcuts, synthetic input or a stale page.
-        if let Some(role) = mobile::role(ctx) {
-            let controller = role == mobile::Role::Controller;
-            if self.view.page == Page::Version {
-                theme::hint(ui, "ตรวจและติดตั้งอัปเดตได้ที่เครื่องหลักเท่านั้น", p);
-                return;
-            }
-            if role != mobile::Role::Admin
-                && !(controller && matches!(self.view.page, Page::Manual | Page::Inventory))
-            {
-                theme::hint(
-                    ui,
-                    if controller {
-                        "เลือกบอทเพื่อควบคุมหรือเปิดกระเป๋า"
-                    } else {
-                        "สิทธิ์ดูสถานะเท่านั้น ขอสิทธิ์เพิ่มได้ที่เครื่องหลัก"
-                    },
-                    p,
-                );
-                for bot in &self.sessions {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.strong(&bot.player);
-                        ui.label(&bot.address);
-                        ui.label(bot.status());
-                        if controller {
-                            for (label, page) in
-                                [("ควบคุม", Page::Manual), ("กระเป๋า", Page::Inventory)]
-                            {
-                                if ui.button(label).clicked() {
-                                    self.view.selected_bot =
-                                        Some((bot.address.clone(), bot.player.clone()));
-                                    self.view.control_server = None;
-                                    self.view.page = page;
-                                }
-                            }
-                        }
-                    });
-                    ui.separator();
-                }
-                return;
-            }
-        }
         match self.view.page {
             Page::Fleet => self.fleet(ui, ctx, p, counts),
             Page::Connect => self.connect_form(ui, ctx, p),
             Page::Manual => self.compact_manual(ui, ctx, p),
             Page::Log => self.log_view(ui, p),
             Page::Schedule => self.ops.schedule(ui, p),
+            Page::Version if mobile::remote(ctx) => {
+                ui.label(format!("DisIsCraft {}", env!("CARGO_PKG_VERSION")));
+                theme::hint(ui, "ตรวจและติดตั้งอัปเดตได้ที่เครื่องหลักเท่านั้น", p);
+            }
             Page::Version => self.updater.ui(ui, p),
             Page::Maintenance => self.maintenance(ui, p),
             Page::Mobile => self.mobile_view(ui, ctx, p),
@@ -133,10 +94,7 @@ impl Dashboard {
             |this, ui| {
                 theme::card(p).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    let allow_export = !mobile::remote(ui.ctx())
-                        || (mobile::role(ui.ctx()) == Some(mobile::Role::Admin)
-                            && this.mobile.as_ref().is_some_and(|web| web.export_secrets));
-                    this.view.backup.ui(ui, &mut this.sessions, p, allow_export);
+                    this.view.backup.ui(ui, &mut this.sessions, p);
                 });
             },
             |this, ui| this.system_actions(ui, p),

@@ -2,7 +2,8 @@
 
 ฐาน main / v2.1.0 `509c3d1ae1ce0a0363660c8546d3b0c3ccc650b2` → `improvement/v2.2` ชื่อ branch ไม่เปลี่ยนเลขแอปหรือ protocol
 [ ] ยังไม่เริ่ม · [~] อยู่ระหว่างทำ/รอหลักฐาน · [x] ตรวจผ่านตามขอบเขต ทำ P0 → P1 → P2 → P3 → P4 ตามลำดับ ตัวเลขย่อยเรียงตาม dependency
-คำสั่งต่อมาให้ push และใช้ของล่าสุด จึงรวมเฉพาะชุด LAN เดิมที่เกี่ยวข้องเป็น commit ฐานแยกบน feature branch ใช้ git status และ git log ปัจจุบันเป็นหลัก
+คำสั่งล่าสุดยกเลิกการ push ต่อจาก ba9586b ห้าม push/tag/publish จนกว่าสั่งใหม่ งานต่อจากนี้ local เท่านั้น
+คำสั่งก่อนหน้านี้ให้ push และใช้ของล่าสุด จึงรวมเฉพาะชุด LAN เดิมที่เกี่ยวข้องเป็น commit ฐานแยกบน feature branch ใช้ git status และ git log ปัจจุบันเป็นหลัก
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้าม push, tag, เผยแพร่หรือ bump รุ่น
 
@@ -16,8 +17,9 @@
 - [x] 1.2 legacy TCP อ่านต่อหลัง cancel ทดสอบ split header/body ขณะเขียน และขอบเขตเฟรม
 - [x] 1.3 restart เก็บ preference แยก stop, reconnect race, terminal, cooldown และ retry limit
 - [x] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
-- [x] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
-- [x] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
+- [~] 1.5a ขอบเขตล่าสุดแทนที่ 4508293 ใช้ URL เดียวพอร์ตเดียว ไม่จับคู่ ไม่กำหนดสิทธิ์รายคนหรือรายแท็บ ตรวจ Host/Origin, private bind, replay, input/rate/queue และตัดทุกแท็บเมื่อปิด
+- [x] 1.5b ให้ส่งออกรหัส เปิดปิดเว็บ และติดตั้งอัปเดตเฉพาะเครื่องหลัก แยก UI ต่อแท็บ รักษา shared bots
+- [~] 1.5c ตรวจพร้อมกันหลาย browser สั่งบอท พอร์ต 1–65535 พอร์ตชน ปิดและเปิดใหม่ ต้อง local commit แยก
 - [x] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
 - [~] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
 
@@ -76,3 +78,7 @@
 - `ba9586b` Phase 1.6a · เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ — commit ก่อนหน้า แยกข้อมูลต่อจอ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 54 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ
 - `ba9586b` Phase 1.6a · ตรวจลายเซ็น — update_verify.ps1 ฝังตอน compile ตรวจ Windows Authenticode, public key pin, product และรุ่นทั้งก่อนและหลัง staging หยุดเมื่อไม่มี pin ไม่สร้าง key · เริ่ม PowerShell Windows และ full regression ยังไม่มีใบรับรองของเจ้าของ · ต่อไป ทวนผล แล้วเพิ่ม readiness และ rollback
 - `ba9586b` Phase 1.6a · ตรวจลายเซ็นระหว่างอัปเดต — updater.rs และ update_verify/download/install.ps1 ฝัง pin ตอน build ห้าม trust จาก Release และยืนยัน product/version ตาม README · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน PowerShell ปฏิเสธไฟล์ unsigned และ Node.exe ที่ลงลายเซ็นจริงแต่ pin/product ผิด ทดสอบการดาวน์โหลดแบบ mock ยังไม่มี signed DisIsCraft จริง · ต่อไป ตรวจหน้าต่างใหม่ก่อนลบ backup และทดสอบ rollback
+- `648ebbc` Phase 1.6b · ตรวจหน้าต่างใหม่ก่อนลบ backup และทดสอบ rollback — commit ก่อนหน้า ตรวจลายเซ็นระหว่างอัปเดต ตรวจ git status หลัง commit · ชุดก่อนผ่าน 54 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป ตรวจหน้าต่างใหม่ก่อนลบ backup และทดสอบ rollback
+- `648ebbc` Phase 1.5 · เปลี่ยนขอบเขตตามคำสั่งล่าสุด — ยกเลิก pairing และ role เท่านั้น บังคับ export รหัส/การตั้งค่าเว็บ/อัปเดตที่เครื่องหลัก ห้าม push/tag/publish ต่อจาก ba9586b คง updater 648ebbc และบั๊กเดิม · เริ่มตรวจ diff 4508293 กับ d63e1f2 และโค้ดปัจจุบันก่อนแก้ · ต่อไป ปรับ LAN URL เดียว ทดสอบหลาย client และ commit เฉพาะเครื่อง แล้วกลับไป 1.6b
+- `648ebbc` Phase 1.5 · URL เดียว — ตัดการอนุมัติและ role จาก mobile/frame/panel/JS, pages, selection_ui บังคับไม่ export รหัสใน profiles::export แม้เลือกนำเข้ารหัส คงการตรวจ Host Origin ขอบเขตข้อมูลและ seq · เริ่ม regression ก่อนตรวจปิดพอร์ตทุก connection และคิว · ต่อไป ทดสอบหลายแท็บและการควบคุมพร้อมกัน
+- `648ebbc` Phase 1.5b · ยกเลิก pairing และ role — mobile.rs, mobile/*, pages, profiles, selection_ui และ README ใช้ URL เดียวทุกแท็บ ปิด export รหัสและการตั้งค่า host บนเว็บ ไม่ย้อนงานบั๊กอื่น · Windows cargo test --locked core 3/3 desktop 55 ผ่าน 4 ข้าม npm.cmd run build ผ่าน รวม HTTP loopback 2 แท็บและตรวจหน้าเว็บไม่เสนอ host controls · ต่อไป เสริมปิด connection, จำกัดคิวและ rate, ทดสอบหลาย browser จริง

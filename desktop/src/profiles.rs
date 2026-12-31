@@ -177,14 +177,12 @@ impl BackupUi {
         }
     }
 
-    fn export(
-        &mut self,
-        sessions: &[Session],
-        allow_secret_export: bool,
-        ctx: &eframe::egui::Context,
-    ) {
+    fn export(&mut self, sessions: &[Session], ctx: &eframe::egui::Context) {
         self.begin(
-            Some(encode(sessions, self.secrets && allow_secret_export)),
+            Some(encode(
+                sessions,
+                self.secrets && !crate::mobile::remote(ctx),
+            )),
             ctx,
         );
     }
@@ -244,7 +242,6 @@ impl BackupUi {
         ui: &mut eframe::egui::Ui,
         sessions: &mut Vec<Session>,
         p: &crate::theme::Palette,
-        allow_secret_export: bool,
     ) {
         crate::theme::section(ui, crate::theme::NavIcon::Clean, "สำรองและนำเข้าโปรไฟล์", p);
         crate::theme::hint(
@@ -278,7 +275,7 @@ impl BackupUi {
         ui.add_enabled_ui(self.pending.is_none() && self.imported.is_none(), |ui| {
             ui.checkbox(
                 &mut self.secrets,
-                if allow_secret_export {
+                if !crate::mobile::remote(ui.ctx()) {
                     "รวมรหัสผ่านในไฟล์ JSON (ไม่เข้ารหัส)"
                 } else {
                     "นำเข้ารหัสผ่าน (ไฟล์สำรองจากเว็บจะไม่รวมรหัส)"
@@ -287,7 +284,7 @@ impl BackupUi {
             ui.horizontal_wrapped(|ui| {
                 if crate::theme::primary_button(ui, "สำรองเป็นไฟล์…", p).clicked()
                 {
-                    self.export(sessions, allow_secret_export, ui.ctx())
+                    self.export(sessions, ui.ctx())
                 }
                 if ui.button("นำเข้าจากไฟล์…").clicked() {
                     self.begin(None, ui.ctx())
@@ -348,18 +345,14 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.data_mut(|data| data.insert_temp(egui::Id::new("lan-host"), egui::Context::default()));
         app.sessions[0].set_auto_login("test-password".into());
-        // Even a checked box in the browser must respect the host's setting.
+        // Import opt-in must never grant secret export on the web.
         backup.secrets = true;
-        backup.export(&app.sessions, false, &ctx);
+        backup.export(&app.sessions, &ctx);
         let Some(WebFile::Export(text)) = backup.web_file.take() else {
             panic!("expected JSON export")
         };
         assert!(!text.contains("test-password"));
         assert!(backup.pending.is_none());
-        backup.export(&app.sessions, true, &ctx);
-        assert!(
-            matches!(backup.web_file.take(),Some(WebFile::Export(json)) if json.contains("test-password"))
-        );
         backup.secrets = false;
         backup.receive_web_file(&text);
         assert!(backup.imported.is_none());

@@ -21,11 +21,13 @@ fn request(addr: SocketAddr, path: &str, origin: &str, key: &str, body: &str) ->
 }
 
 #[test]
-fn lan_requires_approval_for_multiple_tabs_and_disconnects_independently() {
+fn lan_auto_connects_multiple_tabs_and_disconnects_independently() {
     let mut d = crate::layout_tests::sample();
     assert!(d.mobile.is_none());
     assert_eq!(port("8765"), Some(8765));
-    for invalid in ["0", "-2", "65536", "port", ""] {
+    assert_eq!(port("1"), Some(1));
+    assert_eq!(port("65535"), Some(65535));
+    for invalid in ["0", "-2", "+5", "65536", "port", ""] {
         assert!(port(invalid).is_none());
     }
     let ctx = egui::Context::default();
@@ -56,21 +58,6 @@ fn lan_requires_approval_for_multiple_tabs_and_disconnects_independently() {
     let first = connect();
     let second = connect();
     assert_ne!(first, second);
-    let waiting = send("/frame", &first, "{}");
-    assert_eq!(waiting.0, 202);
-    assert_eq!(waiting.1.len(), 8);
-    {
-        let mut access = d.mobile.as_ref().unwrap().access.lock().unwrap();
-        assert!(access.frames.is_empty());
-        let id = Uuid::parse_str(&first).unwrap();
-        assert!(access.approve(id, Role::Viewer));
-        assert!(!access.approve(id, Role::Admin));
-        assert!(access.approve(Uuid::parse_str(&second).unwrap(), Role::Controller));
-    }
-    let upload = r#"{"seq":1,"width":360,"height":720,"events":[],"upload":"{}"}"#;
-    assert_eq!(send("/frame", &first, upload).0, 403);
-    assert_eq!(send("/frame", &second, upload).0, 403);
-    assert!(!d.mobile.as_ref().unwrap().export_secrets);
     crate::configure_fonts(&ctx);
     d.view.page = crate::Page::Mobile;
     for width in [360., 1250.] {
@@ -193,13 +180,6 @@ fn lan_loopback_preview() {
     while start.elapsed() < Duration::from_secs(120)
         && std::fs::read_to_string(&path).ok().as_ref() == Some(&url)
     {
-        // Explicit test-only approval on this isolated loopback fixture.
-        let web = app.mobile.as_ref().unwrap();
-        for (id, _, _, role, _) in web.clients() {
-            if role.is_none() {
-                web.access.lock().unwrap().approve(id, Role::Admin);
-            }
-        }
         app.pump_browser(&ctx, [2, 2, 0, 0]);
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -228,9 +208,6 @@ fn lan_address_and_session_boundaries() {
     assert!(access.authorize(ip, &headers).is_err());
     assert_eq!(access.devices.len(), 1);
     assert_eq!(access.devices[0].id, other);
-    access.devices[0].created = Instant::now() - Duration::from_secs(8 * 3600);
-    assert!(!access.approve(other, Role::Controller));
-    let other = access.connect(ip).unwrap();
     for _ in 1..MAX_CLIENTS {
         access.connect(ip).unwrap();
     }

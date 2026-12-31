@@ -240,9 +240,6 @@ impl Dashboard {
                 });
                 theme::hint(ui, "เลือกบอทหนึ่งตัวเพื่อดูแชต ล็อกอิน และใช้ชุดคำสั่ง", pal);
             }
-            if mobile::role(ctx) == Some(mobile::Role::Controller) {
-                return;
-            }
             ui.collapsing(
                 "เก็บแชตเซิร์ฟเวอร์",
                 |ui| {

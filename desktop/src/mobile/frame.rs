@@ -1,6 +1,6 @@
 //! Wire format for the egui renderer. A little-endian JSON byte count, padded
 //! JSON, RGBA texture patches, then each mesh's packed vertices and u32 indices.
-use super::{host_id, Role, StatusCode, Uuid};
+use super::{host_id, StatusCode, Uuid};
 use crate::{Dashboard, View};
 use eframe::egui::{self, epaint::Primitive, pos2, vec2, Event, Modifiers, TextureId};
 use serde::Deserialize;
@@ -70,13 +70,6 @@ impl Input {
         }
         Ok(input)
     }
-    pub(super) fn authorize(&self, role: Role) -> Result<(), StatusCode> {
-        if self.upload.is_some() && role != Role::Admin {
-            return Err(StatusCode::FORBIDDEN);
-        }
-        Ok(())
-    }
-
     fn raw(self, time: f64) -> egui::RawInput {
         let size = vec2(
             self.width.clamp(360, 4096) as f32,
@@ -139,11 +132,10 @@ pub(super) struct Browser {
     since: Instant,
 }
 impl Browser {
-    pub fn new(host: &egui::Context, id: Uuid, role: Role) -> Self {
+    pub fn new(host: &egui::Context, id: Uuid) -> Self {
         let ctx = egui::Context::default();
         crate::configure_fonts(&ctx);
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-role"), role));
         ctx.data_mut(|d| d.insert_temp(host_id(), host.clone()));
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("lan-session"), id));
         Self {
@@ -282,7 +274,7 @@ mod tests {
         let mut app = sample();
         app.view.page = Page::Mobile;
         app.view.login_cmd = "private draft".into();
-        let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4(), Role::Admin);
+        let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4());
         for width in [360, 1250] {
             for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, items)| *items) {
                 browser.view.page = page;
@@ -311,7 +303,7 @@ mod tests {
         assert!(crate::mobile::remote(&browser.ctx));
     }
     #[test]
-    fn rejects_unbounded_input_and_limits_roles() {
+    fn rejects_unbounded_input() {
         for invalid in [
             json!({"width":0,"height":320,"seq":1,"events":[]}),
             json!({"width":4097,"height":320,"seq":1,"events":[]}),
@@ -320,37 +312,38 @@ mod tests {
         ] {
             assert!(Input::parse(&serde_json::to_vec(&invalid).unwrap()).is_err());
         }
+    }
+
+    #[test]
+    fn web_never_offers_installation_or_host_controls() {
         let mut app = sample();
-        for role in [Role::Viewer, Role::Controller, Role::Admin] {
-            let mut browser = Browser::new(&egui::Context::default(), Uuid::new_v4(), role);
-            assert_eq!(crate::mobile::role(&browser.ctx), Some(role));
-            browser.view.page = Page::Maintenance;
-            let mut request = input(480, json!([]));
-            request.upload = Some("{}".into());
-            assert_eq!(request.authorize(role).is_ok(), role == Role::Admin);
-            for page in [Page::Manual, Page::Maintenance, Page::Version] {
-                let output = browser.ctx.run(input(810, json!([])).raw(1.), |ctx| {
-                    app.view.page = page;
-                    app.render(ctx, [2, 2, 0, 0]);
-                });
-                let labels = output
-                    .shapes
-                    .iter()
-                    .filter_map(|s| match &s.shape {
-                        egui::Shape::Text(t) => Some(t.galley.text()),
-                        _ => None,
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                if page == Page::Maintenance {
-                    assert_eq!(labels.contains("สำรองเป็นไฟล์"), role == Role::Admin);
+        let browser = Browser::new(&egui::Context::default(), Uuid::new_v4());
+        for page in [Page::Manual, Page::Maintenance, Page::Version, Page::Mobile] {
+            let output = browser.ctx.run(input(810, json!([])).raw(1.), |ctx| {
+                app.view.page = page;
+                app.render(ctx, [2, 2, 0, 0]);
+            });
+            let labels = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+            match page {
+                Page::Maintenance => {
+                    assert!(labels.contains("สำรองเป็นไฟล์") && !labels.contains("รวมรหัสผ่านในไฟล์"))
                 }
-                if page == Page::Manual {
-                    assert_eq!(labels.contains("เริ่มที่เลือก"), role != Role::Viewer);
-                }
-                if page == Page::Version {
-                    assert!(labels.contains("เครื่องหลักเท่านั้น"));
-                }
+                Page::Manual => assert!(labels.contains("เริ่มที่เลือก")),
+                Page::Version => assert!(labels.contains("เครื่องหลักเท่านั้น")),
+                Page::Mobile => assert!(
+                    !labels.contains("เปิดเว็บ")
+                        && !labels.contains("ปิดเว็บ")
+                        && !labels.contains("กำหนด IP")
+                ),
+                _ => unreachable!(),
             }
         }
     }
