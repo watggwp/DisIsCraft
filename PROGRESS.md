@@ -1,13 +1,20 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `94038a0 fix: bound bot queues shared by simultaneous LAN clients` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.6b · พร้อมบันทึกจุดล่าสุดตามคำสั่ง
-- งานและเหตุผล update_replace.ps1, update_install.ps1, updater.rs และ tests/{updater,windows_restart}.ps1 ตรวจ candidate, File.Replace, หน้าต่างใหม่ตอบสนอง 12 ครั้งใน 30 วินาที ก่อนลบ backup ทดสอบ early exit คืนไฟล์เดิม
-- ทดสอบ Windows x64 cargo test --locked --manifest-path core/Cargo.toml ผ่าน 3/3, desktop/Cargo.toml 58 ผ่าน 4 ข้าม npm.cmd run build ผ่าน powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/windows_restart.ps1 และ desktop/tests/updater.ps1 ผ่าน Windows เปิด GUI fixture สองรุ่นและคืนไฟล์เมื่อรุ่นที่สามปิดก่อนพร้อม ตรวจ hash ตรง จำลอง network และ signature ของ fixture ไม่ได้ติดตั้ง DisIsCraft ที่เซ็นจริง
-- ถัดไป Phase 2.1 แยก lifecycle และ events จาก egui ใน session.rs ไม่มี push หลัง ba9586b
+- Branch `improvement/v2.2` · Git HEAD `e392530 fix: verify Windows startup before removing the update backup` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1 ผ่านชุดทดสอบในเครื่อง · จุดเริ่มต่อ Phase 2.1
+- งานและเหตุผล โค้ดล่าสุดรวม rollback Windows และ LAN ไม่จับคู่ ไม่กำหนด role เปิด URL เดียว ตั้งค่าเว็บ ส่งออกรหัสและติดตั้งอัปเดตเฉพาะเครื่องหลัก Local 99b089d, d8d9463, 94038a0 หลังคำสั่งใหม่ ห้าม push/tag/publish จนกว่าจะสั่งอีกครั้ง GitHub ยังค้างที่ ba9586b ซึ่งยังมี pairing
+- ทดสอบ core 3/3 desktop 58 ผ่าน 4 ข้าม npm build ผ่าน Playwright Chromium loopback 4 ขนาดและสองจอส่งเข้าคิวบอทจำลองเดียวกันผ่าน ภาพ desktop/target/review-multi PowerShell updater และ windows_restart ผ่านจริงเฉพาะ Windows fixture จำลอง signing ไม่มี key ของเจ้าของ ยังไม่ได้ทดสอบเซิร์ฟเวอร์หรือมือถือจริง
+- ถัดไป อ่าน AGENTS.md, WORK_PLAN.md, CURRENT CHECKPOINT, git log และ git status ตรวจ session.rs Reporter::report, Session::refresh / metric และ main.rs Dashboard::update ก่อนแยก lifecycle/event API ใน Phase 2.1 จากนั้นทำ Phase 2–4 ตามแผน
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M CHANGELOG.md, M README.md, M desktop/src/update_install.ps1, M desktop/src/updater.rs, M desktop/tests/updater.ps1, ?? desktop/src/update_replace.ps1, ?? desktop/tests/windows_restart.ps1
+- ไฟล์ที่รอบันทึกใน commit เอกสารนี้มี PROGRESS.md, WORK_PLAN.md และ CHANGELOG.md เท่านั้น ตรวจ git status --short --branch ซ้ำก่อนทำต่อ
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
+
+### จุดบันทึกทันทีตามคำสั่งผู้ใช้
+
+- HEAD โค้ดที่ทดสอบแล้ว `e392530ededf829e4f57910ce8cb98c86fcc5baf` บน branch `improvement/v2.2` ตัว commit ถัดมาเป็นเอกสาร checkpoint เท่านั้น ใช้ `git log -1 --format=%H` ดู HEAD ล่าสุด
+- ห้าม push, tag, publish หรือเปลี่ยนรุ่นเอง ห้ามดึง branch บน GitHub มาทับงานในเครื่อง บน GitHub ยังเป็นระบบอนุมัติเก่า
+- งานที่ค้างอยู่คือ Phase 2–4, ทดสอบข้ามอุปกรณ์และเซิร์ฟเวอร์ที่ได้อนุญาต, เซ็น release จริงหลังเจ้าของตั้งค่า และรอเจ้าของเลือก license ก่อนเพิ่ม LICENSE
+- หลักฐานในเครื่อง `desktop/target/review-before`, `review-layout` และ `review-multi` ไม่ได้ใส่ไฟล์รูป, EXE หรือ key ลงใน Git
 
 <!-- checkpoint end -->
 
