@@ -356,14 +356,13 @@ impl Session {
         );
         ui.data_mut(|data| data.insert_temp(key, script));
         if let Some(msg) = input {
-            self.feedback = if self.input.try_send(msg).is_ok() {
-                "ส่งคำสั่งแล้ว".into()
-            } else {
-                "ยังส่งไม่ได้ ลองอีกครั้ง".into()
+            self.feedback = match self.commands.action(msg) {
+                Ok(()) => "เข้าคิวคำสั่งแล้ว".into(),
+                Err(error) => error.into(),
             };
         }
         if !self.feedback.is_empty() {
-            let color = if self.feedback == "ส่งคำสั่งแล้ว" {
+            let color = if self.feedback.starts_with("เข้าคิว") {
                 p.mint
             } else {
                 p.gold
@@ -420,7 +419,7 @@ impl Session {
                 &snap,
                 readings,
                 &mut drag,
-                &self.input,
+                &self.commands.actions,
                 &mut self.inv_feedback,
             );
             ui.data_mut(|data| match drag {

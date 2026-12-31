@@ -1,3 +1,5 @@
+pub(crate) mod queue;
+use queue::CommandQueue;
 pub(crate) mod auth;
 use crate::inventory_ui::{BagSnapshot, SlotItem};
 mod manager;
@@ -107,8 +109,7 @@ pub struct Session {
     online_since: Option<std::time::Instant>,
     attempts: u8,
     retry_at: Option<std::time::Instant>,
-    input: mpsc::SyncSender<crate::control::Input>,
-    chat_tx: tokio::sync::mpsc::Sender<String>,
+    commands: CommandQueue,
     chat_rx: mpsc::Receiver<String>,
     chat_log: std::collections::VecDeque<String>,
     pub keep_chat: bool,
@@ -159,7 +160,7 @@ impl Session {
                 None => return false,
             },
         };
-        self.input.try_send(input).is_ok()
+        self.commands.action(input).is_ok()
     }
 
     pub fn trim_chat(&mut self) {
@@ -206,8 +207,7 @@ impl Session {
     }
     pub fn saved(address: String, player: String, version: u16) -> Self {
         let (_, selected) = tokio::sync::watch::channel(version);
-        let (input, _) = mpsc::sync_channel(8);
-        let (chat_tx, _) = tokio::sync::mpsc::channel(16);
+        let (commands, _, _) = CommandQueue::new();
         let (_, chat_rx) = mpsc::channel();
         let (combat, _) = tokio::sync::watch::channel((false, true));
         let (_, bag) = tokio::sync::watch::channel(BagSnapshot::default());
@@ -222,8 +222,7 @@ impl Session {
             events,
             bag,
             combat,
-            input,
-            chat_tx,
+            commands,
             chat_rx,
             chat_log: Default::default(),
             capture_chat: Default::default(),
@@ -467,7 +466,7 @@ impl Session {
     #[cfg(test)]
     pub(crate) fn sample_chat(&mut self) -> tokio::sync::mpsc::Receiver<String> {
         let (tx, rx) = tokio::sync::mpsc::channel(16);
-        self.chat_tx = tx;
+        self.commands.chat = tx;
         rx
     }
 

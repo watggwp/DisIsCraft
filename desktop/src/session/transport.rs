@@ -5,6 +5,8 @@ struct Reporter {
     combat: tokio::sync::watch::Receiver<(bool, bool)>,
     command: tokio::sync::watch::Receiver<Option<(String, u64)>>,
     chat_in: tokio::sync::mpsc::Receiver<String>,
+    scheduled: tokio::sync::mpsc::Sender<String>,
+    pacer: queue::ChatPacer,
     chat_out: mpsc::SyncSender<String>,
     capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
     bag: tokio::sync::watch::Sender<BagSnapshot>,
@@ -42,9 +44,11 @@ impl Behavior for Reporter {
             .after_tick(view.tick(), view.outbound(), &mut self.driver.screen);
     }
     fn tick(&mut self, ctx: &mut TickContext<'_>) {
-        if ctx.tick() % 5 == 0 {
+        let now = Instant::now();
+        if self.pacer.ready(now) {
             if let Ok(line) = self.chat_in.try_recv() {
                 ctx.chat(line);
+                self.pacer.sent(now);
             }
         }
         if self.capture_chat.load(std::sync::atomic::Ordering::Relaxed)
@@ -63,7 +67,7 @@ impl Behavior for Reporter {
                 (self.wake)();
             }
         }
-        self.driver.tick(ctx);
+        self.driver.tick(ctx, &mut self.pacer);
         let ev = &ctx.events().inventory;
         if ctx.tick() % 5 == 0
             || self.driver.screen != self.bag.borrow().screen
@@ -92,7 +96,9 @@ impl Behavior for Reporter {
         }
         if let Some((cmd, seconds)) = &*self.command.borrow() {
             if ctx.tick() > 0 && ctx.tick() % (20 * seconds.max(&1)) == 0 {
-                ctx.chat(cmd.clone());
+                if self.scheduled.try_send(cmd.clone()).is_err() {
+                    self.driver.screen.notify("คิวแชตเต็ม ข้ามคำสั่งรอบนี้");
+                }
             }
         }
         let (attack, protect) = *self.combat.borrow();
@@ -158,8 +164,8 @@ impl Session {
         let (active, selected) = tokio::sync::watch::channel(version);
         let endpoint = address.clone();
         let name = player.clone();
-        let (input, manual) = mpsc::sync_channel(32);
-        let (chat_tx, chat_in) = tokio::sync::mpsc::channel(16);
+        let (commands, manual, chat_in) = CommandQueue::new();
+        let scheduled = commands.chat.clone();
         let (chat_out, chat_rx) = mpsc::sync_channel(64);
         let (combat, rules) = tokio::sync::watch::channel((false, true));
         let (inventory, bag) = tokio::sync::watch::channel(BagSnapshot::default());
@@ -172,7 +178,7 @@ impl Session {
         let capture_chat = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let capture_worker = capture_chat.clone();
         let worker = runtime.spawn(async move {
-            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::channel(16);
+            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::channel(1);
             let reporter_chat_in = if version == 774 {
                 dummy_rx
             } else {
@@ -184,6 +190,8 @@ impl Session {
                 readings: metrics,
                 command: automation,
                 chat_in: reporter_chat_in,
+                scheduled,
+                pacer: Default::default(),
                 chat_out,
                 capture_chat: capture_worker.clone(),
                 bag: inventory,
@@ -229,7 +237,7 @@ impl Session {
                         let rx = legacy_chat_in.take().unwrap_or_else(|| {
                             std::mem::replace(
                                 &mut reporter.chat_in,
-                                tokio::sync::mpsc::channel(16).1,
+                                tokio::sync::mpsc::channel(1).1,
                             )
                         });
                         match crate::legacy::run(
@@ -316,8 +324,7 @@ impl Session {
             retry_at: None,
             bag,
             combat,
-            input,
-            chat_tx,
+            commands,
             chat_rx,
             chat_log: Default::default(),
             capture_chat,

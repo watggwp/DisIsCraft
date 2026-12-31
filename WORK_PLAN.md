@@ -26,8 +26,8 @@
 ## P2 • โครงสร้างและประสิทธิภาพ
 - [x] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
 - [x] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
-- [~] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
-- [ ] 2.4 แยก InventoryService, inventory_ui, session และ ProfileRepository ให้เหมาะสม รักษาข้อมูลและ migration ย้อนกลับได้
+- [x] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
+- [~] 2.4 แยก InventoryService, inventory_ui, session และ ProfileRepository ให้เหมาะสม รักษาข้อมูลและ migration ย้อนกลับได้
 - [ ] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
 ## P3 • Pine UI
@@ -104,3 +104,6 @@
 - 040a491 · 2.2 · เพิ่ม Engine และ AutomationScheduler ใน session/manager ย้ายงานตามเวลาและ session events สู่ Tokio แจ้ง UI เมื่อมี event และหยุดงานเมื่อปิดหน้าต่าง · เริ่มทดสอบ auto-login, retry, ตารางเวลา และ shutdown ไม่มี UI tick โดยใช้ mock loopback · ต่อไป ตรวจ compiler และ regression tests
 - 040a491 · 2.2 · กำหนดเวลารอปิดรวม 2 วินาที และให้ auto-login เริ่มเมื่อรับ Joined เท่านั้น ป้องกันส่งรหัสระหว่างพิมพ์ · desktop 61 ผ่าน 4 ข้ามก่อนปรับเงื่อนไขเพิ่มเติม รวมทดสอบ engine ไม่ใช้ frame และ TCP shutdown · ต่อไป รัน suite เต็มและ LAN บน Chromium หลังปรับ
 - 040a491 · 2.3 · 2.2 ย้าย timer, auto-login, retry, AutomationScheduler ออกจาก Dashboard::draw ทำงานตาม event บน Tokio ปิด listener และหยุด worker ก่อนปิดแอป · Windows cargo test --locked core 3/3 desktop 61 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบตั้งเวลา ล็อกอิน retry และปิด socket โดยไม่ใช้ frame ผ่าน Playwright LAN 4 ขนาดและสองจอ mock ผ่าน · ต่อไป รวมเพดานและ feedback ของคิวฝั่งบอท และจำกัด rate ระหว่างคำสั่งตามรอบกับแชต
+- 989dd52 · 2.3 · commit ก่อนหน้าผ่านการตรวจ · ย้าย timer, auto-login, retry, AutomationScheduler ออกจาก Dashboard::draw ทำงานตาม event บน Tokio ปิด listener และหยุด worker ก่อนปิดแอป · Windows desktop 61 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบตั้งเวลา ล็อกอิน retry และปิด socket โดยไม่ใช้ frame ผ่าน Playwright LAN 4 ขนาดและสองจอ mock ผ่าน · ต่อไป รวมเพดานและ feedback ของคิวฝั่งบอท และจำกัด rate ระหว่างคำสั่งตามรอบกับแชต
+- 989dd52 · 2.3 · CommandQueue รวมขอบเขต chat/action และ error แยกเต็มกับบอทหลุด ระยะส่ง 250ms ใช้ร่วมแชต script และคำสั่งตามรอบ Modern กับค่าเดียวกันใน Legacy · เริ่ม regression คิวล้น การฟื้น และ rate เมื่อเกมไล่ tick · ต่อไป ตรวจเทสต์ก่อน commit แล้วแยก inventory และ persistence
+- 989dd52 · 2.4 · 2.3 session/queue.rs, transport, control และ legacy รวมขอบเขตคิว แยก error และใช้เวลา 250ms ป้องกันการเร่งซ้ำตอน tick สะสม · Windows cargo test --locked core 3/3 desktop 63 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบคิวเต็ม ปิด กู้คืน และ tick จำลอง · ต่อไป แยก inventory และ ProfileRepository

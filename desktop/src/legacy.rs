@@ -299,7 +299,7 @@ pub async fn run(
             msg = async { tokio::time::sleep_until(next_chat).await; chat_rx.recv().await }, if outgoing && matches!(phase, Phase::Play) => {
                 if let Some(text) = msg {
                     tokio::time::timeout_at(deadline, send_chat_or_command(&mut wire, &text)).await??;
-                    next_chat = tokio::time::Instant::now() + std::time::Duration::from_millis(250);
+                    next_chat = tokio::time::Instant::now() + crate::session::queue::CHAT_GAP;
                 } else { outgoing = false; }
                 continue;
             }

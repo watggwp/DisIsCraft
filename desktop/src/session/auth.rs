@@ -85,19 +85,6 @@ impl Session {
         if self.metric() != 1 {
             return Err("รอบอทเข้าเกมก่อนส่งข้อความ".into());
         }
-        let clean = text.trim();
-        if clean.is_empty() || clean.chars().count() > 256 || clean.chars().any(char::is_control) {
-            return Err("ใช้ข้อความบรรทัดเดียว 1–256 ตัวอักษร".into());
-        }
-        self.chat_tx
-            .try_send(clean.to_owned())
-            .map_err(|e| match e {
-                tokio::sync::mpsc::error::TrySendError::Full(_) => {
-                    "คิวแชตเต็ม กรุณารอก่อนส่งอีกครั้ง".into()
-                }
-                tokio::sync::mpsc::error::TrySendError::Closed(_) => {
-                    "เซสชันปิดแล้ว กรุณาเชื่อมต่อใหม่".into()
-                }
-            })
+        self.commands.message(text)
     }
 }

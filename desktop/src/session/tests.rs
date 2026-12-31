@@ -172,7 +172,7 @@ fn auth_manual_and_auto_never_enter_history_or_diagnostics() {
     s.sample_online();
     s.keep_chat = true;
     let (tx, mut wire) = tokio::sync::mpsc::channel(16);
-    s.chat_tx = tx;
+    s.commands.chat = tx;
     let (events, rx) = mpsc::channel();
     s.events = rx;
     for cmd in [

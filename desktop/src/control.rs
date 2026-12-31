@@ -1,4 +1,5 @@
 use crate::server_menu::{Choice, Screen, UseReport};
+use crate::session::queue::{ChatPacer, ACTION_CAPACITY, INPUT_CAPACITY};
 use ghast_client::{Button, Buttons, ClickRefused, Controls, PressOutcome, TickContext};
 use ghast_inventory::{Click, ClickError};
 use std::{collections::VecDeque, sync::mpsc};
@@ -47,11 +48,11 @@ impl Driver {
         }
     }
 
-    pub fn tick(&mut self, ctx: &mut TickContext<'_>) {
+    pub fn tick(&mut self, ctx: &mut TickContext<'_>, pacer: &mut ChatPacer) {
         let changed = self.screen.observe(ctx, false);
         self.report.update(ctx.tick(), changed, &mut self.screen);
         // A producer refilling the channel cannot monopolize a game tick.
-        for _ in 0..32 {
+        for _ in 0..INPUT_CAPACITY {
             let Ok(input) = self.rx.try_recv() else { break };
             match input {
                 Input::Stop => {
@@ -76,7 +77,7 @@ impl Driver {
                     self.queue.extend(actions.into_iter().map(|a| (None, a)));
                 }
                 Input::Queue(generation, actions) => {
-                    if self.queue.len() + actions.len() > 64 {
+                    if self.queue.len() + actions.len() > ACTION_CAPACITY {
                         self.screen
                             .notify("คิวกระเป๋าเต็ม รอให้รายการก่อนหน้าทำงานแล้วลองอีกครั้ง");
                         continue;
@@ -201,7 +202,15 @@ impl Driver {
             }
             Action::InvClick(click) => self.execute_click(ctx, screen, click),
             Action::Slot(n) => ctx.select_slot(n),
-            Action::Chat(text) => ctx.chat(text),
+            Action::Chat(text) => {
+                let now = std::time::Instant::now();
+                if pacer.ready(now) {
+                    ctx.chat(text);
+                    pacer.sent(now);
+                } else {
+                    self.queue.push_front((screen, Action::Chat(text)));
+                }
+            }
             Action::Wait(ticks) => self.remaining = ticks,
             Action::Close => {
                 if ctx.close_window().is_err() {
