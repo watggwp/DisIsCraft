@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch main · Git HEAD ตอนบันทึก f97c08c Merge pull request #1 from watggwp/improvement/v2.2
-- Phase 4.10 · 4.9 เตรียม core, native, React/Tauri และ lockfiles 2.2.0 พร้อม README, CHANGELOG และ release notes ระบุอย่างชัดเจนว่า EXE รุ่นนี้ไม่มีลายเซ็น
-- ผลตรวจ Windows core 3/3 desktop 71 ผ่าน ข้าม 5 fmt clippy check debug/release build และ npm ผ่าน อ่าน metadata Windows PE ตรงรุ่น Playwright และสคริปต์ Windows ผ่าน ตรวจลิงก์ในเครื่องและตาราง protocol ตรงเดิม
-- ถัดไป ตรวจสคริปต์อัปเดตรุ่นเก่าและการจัด artifact สำหรับ tag v2.2.0 เท่านั้น
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, CHANGELOG.md, README.md, core/Cargo.lock, core/Cargo.toml, desktop/Cargo.lock, desktop/Cargo.toml, package-lock.json, package.json, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/tauri.conf.json ตรวจ git log และ git status จริงเสมอ
+- Branch main · Git HEAD ตอนบันทึก 4fc3209 chore: prepare DisIsCraft 2.2.0 for Windows x64
+- Phase 4.11 · 4.10 workflow สร้าง artifact บน tag v2.2.0 โดยไม่ให้ job publish เซ็นหรือปล่อยเอง ตรวจไฟล์ก่อนสร้าง Release ปกติแยก
+- ผลตรวจ ทวนเงื่อนไข workflow 5 แบบผ่าน ปฏิเสธรุ่นอื่นที่ไม่มี pin และ tag ผิดรุ่น cargo test --locked core 3 desktop 71 ข้าม 5 npm build, release.ps1 และ upgrade_210.ps1 ผ่าน
+- ถัดไป ตรวจสถานะ remote อีกครั้งแล้ว push main และ tag v2.2.0 ตรวจ Windows artifact, hash และทดสอบ legacy updater กับไฟล์ที่เผยแพร่
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, desktop/tests/upgrade_210.ps1 ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติเฉพาะ v2.2.0 เป็น Release ปกติแบบ EXE ยังไม่ได้เซ็น พร้อม SHA256 ให้อัปเดตจากรุ่นเก่าได้ คงการตรวจลายเซ็นของแอป 2.2.0 และไม่สร้างกุญแจเอง
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
