@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 3b243cf ci: gate Windows publishing on pinned and timestamped signatures
-- Phase 4.2b · 4.3 ผล Windows interactive ใน BENCHMARK.md จาก desktop/src/layout_tests.rs และ desktop/tests/bench_windows.py
-- ผลตรวจ ตรวจไฟล์ JSON ที่วัดไว้ครบ 8 แถว 3200 replies จาก mock TCP 127.0.0.1 ตัวเลข RSS CPU และ bytes ครบ ทวนโค้ดและไวยากรณ์ ก่อนพัก core 3 desktop 71 ข้าม 5 npm build clippy ผ่าน
-- ถัดไป แก้ dependency ที่ทำให้ audit ไม่ผ่านโดยไม่ข้าม RustSec
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/layout_tests.rs, BENCHMARK.md, DisIsCraft-Updated.exe.update-backup, desktop/tests/bench_windows.py ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 0f0d2d3 test: benchmark real Windows fleet windows with loopback bots
+- Phase 4.2c · 4.2b แก้ RUSTSEC-2023-0071 โดยปรับเฉพาะ ghast-auth ที่ใช้ใน desktop ทำ PATCH.md สำหรับถอดแพตช์เมื่อ upstream รองรับ
+- ผลตรวจ RustSec 0 ทั้ง 3 lockfiles ยังเตือน unmaintained 2 npm audit 0 fmt clippy -D warnings check core 3 desktop 71 ข้าม 5 npm build ผ่าน desktop debug build Windows scripts 4 ชุดและ Playwright 4 ขนาดและ 2 แท็บผ่าน
+- ถัดไป สร้าง notices สำหรับโปรแกรม Windows และรอ release build
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, THIRD_PARTY.md, desktop/Cargo.lock, desktop/Cargo.toml, desktop/tests/licenses.py, DisIsCraft-Updated.exe.update-backup, desktop/vendor/ ตรวจ git log และ git status จริงเสมอ
 - คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

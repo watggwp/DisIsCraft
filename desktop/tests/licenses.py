@@ -13,7 +13,12 @@ for app in ("core", "desktop", "src-tauri"):
         "cargo", "metadata", "--locked", "--format-version", "1",
         "--manifest-path", str(root / app / "Cargo.toml"),
         "--filter-platform", "x86_64-pc-windows-msvc"])
-    external = [p for p in json.loads(metadata)["packages"] if p["source"]]
+    # Vendored dependencies have no registry source in Cargo metadata.
+    vendor = root / "desktop/vendor"
+    external = [p for p in json.loads(metadata)["packages"]
+                if p["source"] or vendor in Path(p["manifest_path"]).parents]
+    if app == "desktop":
+        assert any(p["name"] == "ghast-auth" for p in external)
     for p in external:
         base = Path(p["manifest_path"]).parent
         license_files = sorted(x for x in base.iterdir()

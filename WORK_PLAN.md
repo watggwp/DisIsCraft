@@ -43,10 +43,12 @@
 - [x] 4.1a ตรวจ warning, fmt, clippy, locked check/test/build, npm และ failure/limits/races
 - [x] 4.1b เพิ่ม Windows x64 CI PR/main
 - [x] 4.2a LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ตรวจ license metadata และ assets
-- [~] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
+- [x] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
+- [~] 4.2c รวบรวมประกาศและใบอนุญาต dependency ของ Windows โดยอิงกราฟที่ใช้จริง แยกจากใบอนุญาตโครงการ
 - [x] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [x] 4.4a ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
+- [~] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
@@ -173,3 +175,12 @@
 - 3b243cf · 4.2b 4.3 · เพิ่ม release gates ผ่านการทดสอบด้านลบบนเครื่องเท่านั้น ยังไม่มีการลงนามหรือเผยแพร่ · ตรวจสคริปต์ 4 ชุดผ่าน รวม rollback fixture ของ Windows · ต่อไป อ่าน RustSec แล้วตรวจ benchmark 8 แถว
 - 3b243cf · 4.2b 4.3 · กลับจาก limit อ่าน AGENTS แผนและ checkpoint ตรวจ git diff ทั้งสองส่วน พบ backup ที่ root เพิ่มมา ไม่แตะหรือ stage · benchmark.json มี 8 แถวครบ audit เดิม core และ Tauri 0 desktop RUSTSEC-2023-0071 จาก rsa 0.9.10 ผ่าน ghast-auth ยังไม่ผ่าน · ต่อไป ตรวจผลทุกแถว บันทึก benchmark จากเดิม และตรวจวิธีใช้ dependency รุ่นแก้ไข
 - 3b243cf · 4.2b · 4.3 ผล Windows interactive ใน BENCHMARK.md จาก desktop/src/layout_tests.rs และ desktop/tests/bench_windows.py · ตรวจไฟล์ JSON ที่วัดไว้ครบ 8 แถว 3200 replies จาก mock TCP 127.0.0.1 ตัวเลข RSS CPU และ bytes ครบ ทวนโค้ดและไวยากรณ์ ก่อนพัก core 3 desktop 71 ข้าม 5 npm build clippy ผ่าน · ต่อไป แก้ dependency ที่ทำให้ audit ไม่ผ่านโดยไม่ข้าม RustSec
+- 0f0d2d3 · 4.2b · บันทึก benchmark แยกจากโปรแกรมบนเครื่องหลัก ไม่รวม binary · ผลเปิดและย่อ 0/1/5/10 บอทครบ พร้อมเงื่อนไขการวัดใน BENCHMARK.md · ต่อไป ประเมินแพตช์ dependency เฉพาะ Windows ตรวจ audit 3 lockfiles และทวน regression
+- 0f0d2d3 · 4.2b · ตรวจ checksum ตรงกับ desktop/Cargo.lock นำ source ghast-auth 0.9.4 และ license เดิมมา patch ผ่าน Cargo เฉพาะ desktop เพื่อทดสอบ rsa 0.10 ไม่เปลี่ยน packet หรือเลขรุ่น · ต้นทาง 0.9.7 ยังบังคับ rsa ^0.9.10 ทดสอบแก้ dependency จริงโดยไม่ตั้ง audit ignore · ต่อไป ทวน cargo update เฉพาะ ghast-auth ตรวจ lockfile และ build
+- 0f0d2d3 · 4.2b · ใช้ Cargo patch ghast-auth เฉพาะโปรแกรม Windows คง license ต้นทาง บันทึก checksum และขอบเขตแก้ใน PATCH.md เพิ่มการนับ vendor ใน licenses.py · ตรวจ lockfile แล้วเปลี่ยนเฉพาะ dependency ที่เกี่ยวกับ rsa และ API ที่ต้องใช้ ยังคงแอป 2.1.0 · ต่อไป ตรวจ compiler, RustSec และ dependency counts ใหม่
+- 0f0d2d3 · 4.2b · ปรับชื่อประเภทตาม API rsa 0.10 ตัด alias deprecated · cargo-audit 0.23 ตรวจ 3 lockfiles พบ vulnerability 0 ไม่ ignore ยังมี 2 unmaintained ที่ desktop คือ paste และ ttf-parser npm audit 0 · ต่อไป ตรวจ build และ regression บน Windows หลังเปลี่ยน dependency
+- 0f0d2d3 · 4.2b · ปรับ THIRD_PARTY.md และนับแพ็กเกจ vendored ในการตรวจสิทธิ์ ยังคงแยกจาก LICENSE ของโครงการ · ตรวจ metadata ภายนอก core 0 desktop 286 Tauri 224 npm 84 โดยรวม ghast-auth ต้นทางครั้งเดียว Cargo tree ใช้ rsa 0.10.0 · ต่อไป ตรวจ build ในโหมด release Windows x64 และทวนเทสต์
+- 0f0d2d3 · 4.2b · ตรวจ Windows tree มี dependency แบบ normal ภายนอก 205 ตัวจาก metadata 286 ตัว มี 10 ตัวไม่มีประกาศที่ root ของ crate เตรียมรวบรวมตาม revision ต้นทาง · fmt check clippy ผ่านทั้งสองแพ็กเกจ core 3 ผ่าน รอ desktop tests และ app build โหมด release · ต่อไป ตรวจ EXE จริงโดยไม่แทนที่ไฟล์ใดที่ root ตรวจใบอนุญาตแยกจากแพตช์
+- 0f0d2d3 · 4.2b · ตรวจที่มาไฟล์ vendor และเทียบกับแพ็กเกจ checksum เดิม แตกต่างเฉพาะ manifest, chat.rs, crypto.rs และ PATCH.md ที่เพิ่มใหม่ · cargo test --locked core 3 desktop 71 ผ่าน ข้าม 5 npm build ผ่าน หลังเปลี่ยน dependency รอ Playwright และ release build · ต่อไป ตรวจ desktop regression ทั้ง scripts และ status ก่อน commit เฉพาะแพตช์
+- 0f0d2d3 · 4.2b · ผล Playwright หลัง patch dependency ยืนยันสองแท็บควบคุมบอทเดียวกันได้และ draft แยกกัน · 4 ความกว้างผ่าน 360@2 480@1.5 810@1.25 1440@1 ตัวจำลองได้รับครบสองข้อความ · ต่อไป ตรวจ Windows scripts แล้ว commit เฉพาะส่วน dependency และเก็บหลักฐาน release เป็นอีกขั้น
+- 0f0d2d3 · 4.2c · 4.2b แก้ RUSTSEC-2023-0071 โดยปรับเฉพาะ ghast-auth ที่ใช้ใน desktop ทำ PATCH.md สำหรับถอดแพตช์เมื่อ upstream รองรับ · RustSec 0 ทั้ง 3 lockfiles ยังเตือน unmaintained 2 npm audit 0 fmt clippy -D warnings check core 3 desktop 71 ข้าม 5 npm build ผ่าน desktop debug build Windows scripts 4 ชุดและ Playwright 4 ขนาดและ 2 แท็บผ่าน · ต่อไป สร้าง notices สำหรับโปรแกรม Windows และรอ release build
