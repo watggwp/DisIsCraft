@@ -1,11 +1,11 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก be47280 docs: record Windows x64 validation and remaining release checks
-- Phase 4.4b · บันทึกเอกสารผลทดสอบแล้ว งานโปรแกรมชุดล่าสุดอยู่ที่ c6c2473 พร้อม benchmark 7c73673 ยังขาดไฟล์ที่เซ็นโดยเจ้าของสำหรับทดสอบการอัปเดตจริง
-- ผลตรวจ Windows core 3/3 desktop 71 ผ่าน ข้าม 5 ทั้ง debug และ release npm build ผ่าน Playwright 2 แท็บและ 4 ความกว้างผ่าน ZIP ยังไม่ได้เซ็น
-- ถัดไป ตรวจ public key pin และไฟล์ที่เจ้าของเซ็นสองรุ่นบน Windows แยก ตาม README แล้วตรวจติดตั้ง เปิดใหม่ และ rollback กับแอปจริง ห้ามสร้าง key เอง
-- ก่อน commit ปิด checkpoint มีเฉพาะ WORK_PLAN.md และ PROGRESS.md ที่แก้หลัง be47280 ตรวจ hash ของ commit ปิดด้วย `git log -1 --oneline` ไฟล์เดิม DisIsCraft-Updated.exe.update-backup เป็น untracked ห้ามแก้หรือ stage
-- คง main และเลขแอป 2.1.0 ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ตามข้อมูลในเครื่องอยู่ ba9586b ส่วน LAN ปัจจุบันเปิด URL เดียวพร้อมกัน ไม่ใช้ role หรือจับคู่
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bed55ac docs: save local Windows release checkpoint
+- Phase 4.7 · 4.6 แก้การตรวจ SHA256 ใน desktop/build_font.ps1 เพิ่ม desktop/tests/build_font.ps1 และปรับ shell ของขั้นตอนทดสอบใน workflow Windows และ release
+- ผลตรวจ ดาวน์โหลดใหม่และตรวจ SHA256 อิสระตรงค่าเดิม 5A1C559B…9EF8 เทสต์ 4 กรณีเมื่อไม่มี Get-FileHash ผ่าน Windows fmt, clippy -D warnings, check, cargo test --locked core 3 desktop 71 ข้าม 5, build debug, npm.cmd run build, updater.ps1, release.ps1 และ parse YAML ผ่าน
+- ถัดไป ส่งเฉพาะแพตช์ขึ้นสาขาเดิมของ PR #1 แล้วตรวจ checks ของ commit ใหม่บน GitHub โดยไม่ merge หรือเผยแพร่
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, desktop/build_font.ps1, desktop/tests/build_font.ps1 ตรวจ git log และ git status จริงเสมอ
+- คง main และเลขแอป 2.1.0 ผู้ใช้สั่ง push และเปิด PR #1 จาก improvement/v2.2 ไว้แล้ว ยังไม่อนุญาต merge, tag หรือเผยแพร่
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->

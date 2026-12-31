@@ -2,7 +2,7 @@
 
 ฐาน main / v2.1.0 `509c3d1ae1ce0a0363660c8546d3b0c3ccc650b2` → `improvement/v2.2` ชื่อ branch ไม่เปลี่ยนเลขแอปหรือ protocol
 [ ] ยังไม่เริ่ม · [~] อยู่ระหว่างทำ/รอหลักฐาน · [x] ตรวจผ่านตามขอบเขต ทำ P0 → P1 → P2 → P3 → P4 ตามลำดับ ตัวเลขย่อยเรียงตาม dependency
-คำสั่งล่าสุดยกเลิกการ push ต่อจาก ba9586b ห้าม push/tag/publish จนกว่าสั่งใหม่ งานต่อจากนี้ local เท่านั้น
+ผู้ใช้สั่ง push สาขา improvement/v2.2 และเปิด [PR #1](https://github.com/watggwp/DisIsCraft/pull/1) เข้า main แล้ว ห้าม merge, tag, publish หรือเปลี่ยนรุ่นเอง
 คำสั่งก่อนหน้านี้ให้ push และใช้ของล่าสุด จึงรวมเฉพาะชุด LAN เดิมที่เกี่ยวข้องเป็น commit ฐานแยกบน feature branch ใช้ git status และ git log ปัจจุบันเป็นหลัก
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้าม push, tag, เผยแพร่หรือ bump รุ่น
@@ -51,6 +51,9 @@
 - [~] 4.4b ต้องใช้ใบรับรองของเจ้าของและไฟล์รุ่นจริงเพื่อตรวจ positive path ของการลงนามและอัปเดตบน Windows ห้ามสร้างเอง
 - [x] 4.4c ตรวจไฟล์ EXE และ metadata หลัง cargo build --locked --release บน Windows x64
 - [x] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
+
+- [x] 4.6 แก้ขั้นตอนตรวจ SHA256 ฟอนต์ที่ล้มเมื่อ Windows PowerShell ไม่มี Get-FileHash และเพิ่ม regression test ใน PR #1
+- [~] 4.7 ตรวจ GitHub Actions ของ PR #1 หลังแก้ แยกจากผล Windows ในเครื่อง
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -201,3 +204,7 @@
 - 7c73673 · 4.5 · ทวนเอกสารและไฟล์ทดสอบ พบโปรไฟล์เก่าในตำแหน่งจัดเก็บจริงของ eframe จึงใช้หน้าต่าง native ของชุดทดสอบเพื่อไม่ให้เซสชันเดิมเริ่มทำงานหรือบันทึกทับ · ลิงก์ภายใน 32 จุด hash 31 รายการ PNG ผ่าน CRC และขนาดตรงกัน 64 คู่ ตรวจ checksum และ license ใน ZIP แล้ว git diff --check ผ่าน · ต่อไป รัน regression ตอนจบสำหรับเอกสารคำสั่ง build และตรวจ staged diff
 - 7c73673 · 4.4b · 4.5 สรุปหลักฐานและข้อจำกัดใน README.md, CHANGELOG.md, PROGRESS.md และ WORK_PLAN.md ครบแล้ว คงสถานะรอทดสอบรุ่นที่เซ็นจริง · cargo test --locked ทั้งสอง manifest รอบท้าย core 3/3 desktop 71 ผ่าน ข้าม 5 npm.cmd run build ผ่าน ตรวจ ZIP และภาพ 64 คู่แล้ว · ต่อไป เมื่อมีไฟล์รุ่นที่เจ้าของเซ็นและ pin ที่ตรวจแล้ว ให้ทดสอบการอัปเดตและ rollback ในโปรไฟล์ Windows แยกบนเครื่องทดสอบ ห้ามสร้างกุญแจเอง
 - be47280 · 4.4b · บันทึกเอกสารผลทดสอบแล้ว งานโปรแกรมชุดล่าสุดอยู่ที่ c6c2473 พร้อม benchmark 7c73673 ยังขาดไฟล์ที่เซ็นโดยเจ้าของสำหรับทดสอบการอัปเดตจริง · Windows core 3/3 desktop 71 ผ่าน ข้าม 5 ทั้ง debug และ release npm build ผ่าน Playwright 2 แท็บและ 4 ความกว้างผ่าน ZIP ยังไม่ได้เซ็น · ต่อไป ตรวจ public key pin และไฟล์ที่เจ้าของเซ็นสองรุ่นบน Windows แยก ตาม README แล้วตรวจติดตั้ง เปิดใหม่ และ rollback กับแอปจริง ห้ามสร้าง key เอง
+- bed55ac · 4.6 · PR #1 จาก bed55ac ล้มใน desktop/build_font.ps1 ขณะตรวจไฟล์ที่ดาวน์โหลดด้วย Get-FileHash · GitHub Actions 52955585218 งาน rustsec ผ่าน windows ล้มใน Rust checks หลัง npm ผ่าน ทวน PowerShell ในเครื่องเมื่อปิดการโหลดโมดูลอัตโนมัติแล้วไม่พบ Get-FileHash · ต่อไป จำลองข้อผิดพลาดด้วยฟอนต์จริงจาก Cargo output ใน target ชั่วคราว ทดสอบ cache และไฟล์ SHA256 ไม่ตรง
+- bed55ac · 4.6 · เพิ่ม desktop/tests/build_font.ps1 ใช้ Windows PowerShell แยกโปรเซสและฟอนต์จาก Cargo ในเครื่อง · ก่อนแก้ powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File desktop/tests/build_font.ps1 ล้ม CommandNotFoundException ที่ build_font.ps1:13 ตรงกับ CI แม้ใช้ไฟล์ออฟไลน์ · ต่อไป เปลี่ยนการอ่าน hash ทั้งสองจุดเป็น SHA256 ของ .NET คงค่าเดิมและจำลองไฟล์ไม่ผ่าน
+- bed55ac · 4.6 · เปลี่ยน desktop/build_font.ps1 ให้ตรวจไฟล์ด้วย SHA256 ของ .NET ทั้ง cache และก่อนนำไฟล์ใหม่ไปใช้ เพิ่ม regression ใน windows-ci และเรียกสคริปต์ Windows โดยตรงด้วย shell powershell · หลังแก้ desktop/tests/build_font.ps1 ผ่านทั้งไฟล์ออฟไลน์ cache ถูกต้อง ปฏิเสธไฟล์ผิดและซ่อม cache เมื่อไม่มี Get-FileHash · ต่อไป ทวนการดาวน์โหลดจริงใน OUT_DIR ว่าง ทวน Cargo และ npm รวมทั้งสคริปต์ CI ก่อน commit
+- bed55ac · 4.7 · 4.6 แก้การตรวจ SHA256 ใน desktop/build_font.ps1 เพิ่ม desktop/tests/build_font.ps1 และปรับ shell ของขั้นตอนทดสอบใน workflow Windows และ release · ดาวน์โหลดใหม่และตรวจ SHA256 อิสระตรงค่าเดิม 5A1C559B…9EF8 เทสต์ 4 กรณีเมื่อไม่มี Get-FileHash ผ่าน Windows fmt, clippy -D warnings, check, cargo test --locked core 3 desktop 71 ข้าม 5, build debug, npm.cmd run build, updater.ps1, release.ps1 และ parse YAML ผ่าน · ต่อไป ส่งเฉพาะแพตช์ขึ้นสาขาเดิมของ PR #1 แล้วตรวจ checks ของ commit ใหม่บน GitHub โดยไม่ merge หรือเผยแพร่
