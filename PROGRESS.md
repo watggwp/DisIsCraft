@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bb4b7cf refactor: isolate profile persistence and preserve existing storage keys
-- Phase 3.1 · 2.5 main.rs, profiles.rs, file_dialog.ps1, updater.rs ใช้ PowerShell ใน System32 ตรวจ UTF-8 และแยกบทบาท React/Tauri ใน README เทสต์ inventory ปรับบรรทัดว่างจาก fmt
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 67 ผ่าน ข้าม 4 npm.cmd run build ผ่าน Win32 CPU/RSS จริง windows_dialogs.ps1 เปิดและยกเลิกจริง 2 แบบ updater.ps1 mock ดาวน์โหลด windows_restart.ps1 EXE fixture เปิดสองรุ่นและ rollback ผ่าน
-- ถัดไป เทียบภาพก่อนแก้และปรับ contrast ทุก preset ตาม WCAG
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, README.md, desktop/src/inventory_ui/tests.rs, desktop/src/main.rs, desktop/src/profiles.rs, desktop/src/updater.rs, desktop/src/file_dialog.ps1, desktop/tests/windows_dialogs.ps1 ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก bbde842 fix: use system PowerShell for Windows dialogs and updates
+- Phase 3.2 · 3.1 theme.rs ปรับสีด้วย WCAG relative luminance และคงค่าผู้ใช้ shell ลด motion และ session/view เน้นค่า HP กับอาหารที่ต่ำ
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 68 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ผ่านทุก preset และสีเทา 256 ระดับ x 5 accent บน 9 พื้นผิว รวม RGB 135 และปุ่มหลัก เกณฑ์ 4.5
+- ถัดไป ใช้ฟอนต์ไทยและ license เดียวกันทั้ง Windows และเว็บ
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/session/view.rs, desktop/src/shell.rs, desktop/src/theme.rs ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

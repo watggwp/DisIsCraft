@@ -532,7 +532,7 @@ impl Session {
         let (tint, label) = match metric {
             1 => (p.mint, "ออนไลน์"),
             2 if self.retry_at.is_some() => (p.gold, "รอต่อใหม่"),
-            2 => (p.gold, "กำลังเชื่อมต่อ"),
+            2 => (p.sky, "กำลังเชื่อมต่อ"),
             _ => (p.muted, "ออฟไลน์"),
         };
         let mut action = RowAction::Stay;
@@ -569,7 +569,10 @@ impl Session {
         };
         let stats = |ui: &mut egui::Ui| {
             if let Some((hp, food, x, y, z)) = readings {
-                for (label, v, color) in [("HP", hp, p.coral), ("อาหาร", food, p.gold)] {
+                for (label, v, color) in [
+                    ("HP", hp, if hp <= 6 { p.coral } else { p.mint }),
+                    ("อาหาร", food, if food <= 6 { p.gold } else { p.sky }),
+                ] {
                     let (r, _) = ui.allocate_exact_size(vec2(60., 32.), egui::Sense::hover());
                     ui.painter().text(
                         r.left_top(),

@@ -32,8 +32,8 @@
 - [x] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
 ## P3 • Pine UI
-- [~] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
-- [ ] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
+- [x] 3.1 เก็บภาพก่อนแก้ วาง tokens, navy/mint, ลด motion, contrast WCAG ≥4.5 presets และ RGB 135
+- [~] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
 - [ ] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
 - [ ] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
 - [ ] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
@@ -118,3 +118,8 @@
 - bb4b7cf · 2.5 · ใช้ System32 สำหรับ PowerShell ทั้ง profiles และ updater แยกสคริปต์ dialog เพื่อทดสอบจริง บันทึกขอบเขต React/Tauri ใน README · เริ่ม Windows regression พร้อมตรวจ UTF-8 และ Win32 resources · ต่อไป เปิดและยกเลิกหน้าต่างไฟล์จริงสองแบบ ทวน updater ด้วย fixture
 - bb4b7cf · 2.5 · windows_dialogs.ps1 เปลี่ยนการนับ dialog ที่ยกเลิกเป็น object ร่วมระหว่าง scope · ครั้งแรกปิด dialog ได้แต่ตัวตรวจไม่ได้รับค่า seen ใน scope แม่ · ต่อไป ทวนทั้ง open/save และ updater
 - bb4b7cf · 3.1 · 2.5 main.rs, profiles.rs, file_dialog.ps1, updater.rs ใช้ PowerShell ใน System32 ตรวจ UTF-8 และแยกบทบาท React/Tauri ใน README เทสต์ inventory ปรับบรรทัดว่างจาก fmt · Windows cargo test --locked core 3/3 desktop 67 ผ่าน ข้าม 4 npm.cmd run build ผ่าน Win32 CPU/RSS จริง windows_dialogs.ps1 เปิดและยกเลิกจริง 2 แบบ updater.ps1 mock ดาวน์โหลด windows_restart.ps1 EXE fixture เปิดสองรุ่นและ rollback ผ่าน · ต่อไป เทียบภาพก่อนแก้และปรับ contrast ทุก preset ตาม WCAG
+- bbde842 · 3.1 · commit ก่อนหน้าผ่านการตรวจ · main.rs, profiles.rs, file_dialog.ps1, updater.rs ใช้ PowerShell ใน System32 ตรวจ UTF-8 และแยกบทบาท React/Tauri ใน README เทสต์ inventory ปรับบรรทัดว่างจาก fmt · Windows desktop 67 ผ่าน ข้าม 4 core 3 npm build ผ่าน Win32 CPU/RSS จริง windows_dialogs.ps1 เปิดและยกเลิกจริง 2 แบบ updater.ps1 mock ดาวน์โหลด windows_restart.ps1 EXE fixture เปิดสองรุ่นและ rollback ผ่าน · ต่อไป เทียบภาพก่อนแก้และปรับ contrast ทุก preset ตาม WCAG
+- bbde842 · 3.1 · ตรวจ 60 ภาพใน target/review-before เริ่มปรับ theme.rs ด้วย relative luminance, spacing, radius, typography ปิด pulse เมื่อปิด motion และเตือน HP/อาหารเมื่อค่าเหลือน้อย · เริ่มตรวจ 6 preset และสีเทา 256 ค่ารวม RGB 135 · ต่อไป ตรวจ contrast และ layout จากนั้นฟอนต์ไทย
+- bbde842 · 3.1 · แก้การเทียบจุดอ้างอิงสีขาวดำให้รองรับ floating point และใช้ตัวอักษรขาวบนปุ่มเข้ม · รอบแรก 67 ผ่าน 1 ล้มเพราะ f32 ให้ 20.999998 ใช้ tolerance เฉพาะ reference ขาวดำ เกณฑ์ทั่วไปยัง ≥4.5 · ต่อไป รันชุดตรวจซ้ำ
+- bbde842 · 3.1 · แก้กรณีปรับ accent แล้วสีพื้น hover เปลี่ยนตาม โดยยึดค่าสุดขอบก่อนตั้งสีข้อความ · เทสต์จับคู่ #222222 กับ accent แดงได้ 4.4989676 ต่ำกว่าเกณฑ์จริง · ต่อไป ทวน 1280 คู่สีรวม preset โดยไม่ลดเกณฑ์
+- bbde842 · 3.2 · 3.1 theme.rs ปรับสีด้วย WCAG relative luminance และคงค่าผู้ใช้ shell ลด motion และ session/view เน้นค่า HP กับอาหารที่ต่ำ · Windows cargo test --locked core 3/3 desktop 68 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ผ่านทุก preset และสีเทา 256 ระดับ x 5 accent บน 9 พื้นผิว รวม RGB 135 และปุ่มหลัก เกณฑ์ 4.5 · ต่อไป ใช้ฟอนต์ไทยและ license เดียวกันทั้ง Windows และเว็บ

@@ -425,6 +425,7 @@ impl Dashboard {
     pub(super) fn render(&mut self, ctx: &egui::Context, counts: [usize; 4]) {
         let p = Palette::from_rgb(self.background, self.accent);
         theme::apply_visuals(ctx, &p);
+        ctx.style_mut(|s| s.animation_time = if self.motion { 0.12 } else { 0.0 });
         let compact = ctx.screen_rect().width() < 810.;
         if !compact {
             self.sidebar(ctx, &p, counts);
