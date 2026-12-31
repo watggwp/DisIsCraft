@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 989dd52 refactor: drive session timers and login from the desktop Tokio runtime
-- Phase 2.4 · 2.3 session/queue.rs, transport, control และ legacy รวมขอบเขตคิว แยก error และใช้เวลา 250ms ป้องกันการเร่งซ้ำตอน tick สะสม
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 63 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบคิวเต็ม ปิด กู้คืน และ tick จำลอง
-- ถัดไป แยก inventory และ ProfileRepository
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/control.rs, desktop/src/legacy.rs, desktop/src/session.rs, desktop/src/session/auth.rs, desktop/src/session/tests.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs, desktop/src/session/queue.rs ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก f18c389 refactor: share bounded command queues and pace chat across ticks
+- Phase 2.4b · 2.4a inventory.rs แยก InventoryService จาก session/transport แยก UI วาดไอเทมและเทสต์ใน inventory_ui/ ส่งเฉพาะการเปลี่ยนแปลงและตรวจซ้ำทุกวินาที
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 64 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเปลี่ยนเมนู 4 ครั้งและรับสถานะล่าสุดด้วย inventory จำลอง
+- ถัดไป แยก ProfileRepository โดยคง key เดิม
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/inventory_ui.rs, desktop/src/main.rs, desktop/src/session.rs, desktop/src/session/transport.rs, desktop/src/inventory.rs, desktop/src/inventory_ui/ ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

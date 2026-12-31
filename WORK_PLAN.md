@@ -27,7 +27,8 @@
 - [x] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
 - [x] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
 - [x] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
-- [~] 2.4 แยก InventoryService, inventory_ui, session และ ProfileRepository ให้เหมาะสม รักษาข้อมูลและ migration ย้อนกลับได้
+- [x] 2.4a แยก InventoryService และ inventory_ui จาก session
+- [~] 2.4b แยก ProfileRepository รักษาข้อมูลและ migration ย้อนกลับได้
 - [ ] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
 ## P3 • Pine UI
@@ -107,3 +108,6 @@
 - 989dd52 · 2.3 · commit ก่อนหน้าผ่านการตรวจ · ย้าย timer, auto-login, retry, AutomationScheduler ออกจาก Dashboard::draw ทำงานตาม event บน Tokio ปิด listener และหยุด worker ก่อนปิดแอป · Windows desktop 61 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบตั้งเวลา ล็อกอิน retry และปิด socket โดยไม่ใช้ frame ผ่าน Playwright LAN 4 ขนาดและสองจอ mock ผ่าน · ต่อไป รวมเพดานและ feedback ของคิวฝั่งบอท และจำกัด rate ระหว่างคำสั่งตามรอบกับแชต
 - 989dd52 · 2.3 · CommandQueue รวมขอบเขต chat/action และ error แยกเต็มกับบอทหลุด ระยะส่ง 250ms ใช้ร่วมแชต script และคำสั่งตามรอบ Modern กับค่าเดียวกันใน Legacy · เริ่ม regression คิวล้น การฟื้น และ rate เมื่อเกมไล่ tick · ต่อไป ตรวจเทสต์ก่อน commit แล้วแยก inventory และ persistence
 - 989dd52 · 2.4 · 2.3 session/queue.rs, transport, control และ legacy รวมขอบเขตคิว แยก error และใช้เวลา 250ms ป้องกันการเร่งซ้ำตอน tick สะสม · Windows cargo test --locked core 3/3 desktop 63 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบคิวเต็ม ปิด กู้คืน และ tick จำลอง · ต่อไป แยก inventory และ ProfileRepository
+- f18c389 · 2.4 · commit ก่อนหน้าผ่านการตรวจ · session/queue.rs, transport, control และ legacy รวมขอบเขตคิว แยก error และใช้เวลา 250ms ป้องกันการเร่งซ้ำตอน tick สะสม · Windows desktop 63 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทดสอบคิวเต็ม ปิด กู้คืน และ tick จำลอง · ต่อไป แยก inventory และ ProfileRepository
+- f18c389 · 2.4a · inventory.rs ถือ watch และตรวจการเปลี่ยนเมนู แยก items/tests จาก inventory_ui ให้ reporter สนใจเฉพาะ event · เริ่มตรวจ regression การส่ง snapshot เมื่อสถานะเปลี่ยน · ต่อไป ทดสอบ inventory และแยกโปรไฟล์
+- f18c389 · 2.4b · 2.4a inventory.rs แยก InventoryService จาก session/transport แยก UI วาดไอเทมและเทสต์ใน inventory_ui/ ส่งเฉพาะการเปลี่ยนแปลงและตรวจซ้ำทุกวินาที · Windows cargo test --locked core 3/3 desktop 64 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบเปลี่ยนเมนู 4 ครั้งและรับสถานะล่าสุดด้วย inventory จำลอง · ต่อไป แยก ProfileRepository โดยคง key เดิม

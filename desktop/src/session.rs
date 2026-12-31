@@ -1,7 +1,7 @@
 pub(crate) mod queue;
 use queue::CommandQueue;
 pub(crate) mod auth;
-use crate::inventory_ui::{BagSnapshot, SlotItem};
+use crate::inventory::BagSnapshot;
 mod manager;
 mod transport;
 mod view;
@@ -40,61 +40,6 @@ use std::sync::mpsc;
 use tokio::{runtime::Handle, sync::oneshot};
 
 type Reading = (i32, i32, i32, i32, i32);
-fn build_slot_item(inv: &ghast_inventory::Inventory, stack: &ghast_inventory::Stack) -> SlotItem {
-    let v = inv.version();
-    let name = stack
-        .item_name(v)
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("item_{}", stack.id()));
-    let custom_name = stack
-        .custom_name(v)
-        .map(|t| t.to_plain())
-        .unwrap_or_default();
-    let max_damage = stack.max_damage(v).unwrap_or(0);
-    let damage = if max_damage > 0 {
-        stack.damage_value(v)
-    } else {
-        0
-    };
-    SlotItem {
-        id: stack.id(),
-        count: stack.count(),
-        name,
-        model: ghast_inventory::ItemLook::new(stack, v)
-            .model()
-            .filter(|m| m.len() <= 128),
-        custom_name,
-        damage,
-        max_damage,
-    }
-}
-
-pub(crate) fn snapshot_inventory(inv: &ghast_inventory::Inventory) -> BagSnapshot {
-    let slot_count = inv.slot_count();
-    let slots = (0..slot_count)
-        .map(|i| inv.slot(i).map(|s| build_slot_item(inv, s)))
-        .collect();
-    let (window_title, window_kind) = match inv.window() {
-        Some(w) => (Some(w.title().to_string()), Some(w.kind())),
-        None => (None, None),
-    };
-    BagSnapshot {
-        screen: crate::server_menu::Screen {
-            window: inv.window().map(|w| w.id()),
-            ..Default::default()
-        },
-        slot_count,
-        container_len: inv.container_len(),
-        window_title,
-        window_kind,
-        slots,
-        cursor: inv.cursor().map(|s| build_slot_item(inv, s)),
-        selected_hotbar: inv.selected(),
-        pending: inv.pending(),
-        resyncing: inv.resyncing(),
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StopIntent {
     Stop,

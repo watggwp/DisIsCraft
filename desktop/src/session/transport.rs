@@ -9,7 +9,7 @@ struct Reporter {
     pacer: queue::ChatPacer,
     chat_out: mpsc::SyncSender<String>,
     capture_chat: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    bag: tokio::sync::watch::Sender<BagSnapshot>,
+    bag: crate::inventory::InventoryService,
     readings: tokio::sync::watch::Sender<Option<Reading>>,
     events: mpsc::Sender<SessionEvent>,
     wake: Wake,
@@ -34,8 +34,7 @@ impl Behavior for Reporter {
         }
     }
     fn start(&mut self, ctx: &mut TickContext<'_>) {
-        let snap = snapshot_inventory(ctx.inventory());
-        self.bag.send_replace(snap);
+        self.bag.start(ctx.inventory());
         self.report(SessionEvent::Joined);
     }
     fn after_tick(&mut self, view: &ghast_client::TickView<'_>) {
@@ -69,27 +68,19 @@ impl Behavior for Reporter {
         }
         self.driver.tick(ctx, &mut self.pacer);
         let ev = &ctx.events().inventory;
-        if ctx.tick() % 5 == 0
-            || self.driver.screen != self.bag.borrow().screen
+        // Events update immediately. Reconcile once per second even if an event was missed.
+        let dirty = ctx.tick() % 20 == 0
             || ev.player_changed
             || ev.window_changed
             || ev.cursor_changed
             || ev.opened.is_some()
             || ev.closed
-            || !ev.clicks.is_empty()
+            || !ev.clicks.is_empty();
+        if self
+            .bag
+            .refresh(ctx.inventory(), &self.driver.screen, dirty)
         {
-            let mut bag = snapshot_inventory(ctx.inventory());
-            bag.screen = self.driver.screen.clone();
-            if self.bag.send_if_modified(|old| {
-                if *old == bag {
-                    false
-                } else {
-                    *old = bag;
-                    true
-                }
-            }) {
-                (self.wake)();
-            }
+            (self.wake)();
         }
         if ctx.tick() % 20 != 0 {
             return;
@@ -168,7 +159,7 @@ impl Session {
         let scheduled = commands.chat.clone();
         let (chat_out, chat_rx) = mpsc::sync_channel(64);
         let (combat, rules) = tokio::sync::watch::channel((false, true));
-        let (inventory, bag) = tokio::sync::watch::channel(BagSnapshot::default());
+        let (inventory, bag) = crate::inventory::InventoryService::new();
         let (command, automation) = tokio::sync::watch::channel(None);
         let (metrics, readings) = tokio::sync::watch::channel(None);
         let (stop, cancel) = oneshot::channel();

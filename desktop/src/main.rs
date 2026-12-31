@@ -2,6 +2,7 @@
 mod control;
 mod diagnostics;
 mod fleet;
+mod inventory;
 mod inventory_ui;
 mod item_icons;
 mod landscape;
