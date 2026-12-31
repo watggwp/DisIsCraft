@@ -111,9 +111,11 @@ impl Dashboard {
                 ),
                 p,
             );
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 ui.add_enabled_ui(online > 0, |ui| {
-                    if ui.button("เริ่มบอทที่ออนไลน์ใหม่").clicked()
+                    if ui
+                        .add(egui::Button::new("เริ่มบอทที่ออนไลน์ใหม่").wrap())
+                        .clicked()
                     {
                         for s in self.sessions.iter_mut().filter(|s| s.metric() == 1) {
                             s.restart();

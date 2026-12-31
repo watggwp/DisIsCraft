@@ -144,7 +144,7 @@ impl Dashboard {
                     }
                 }
             } else {
-                ui.collapsing("เลือก IP ของเครื่องนี้เอง", |ui| {
+                ui.collapsing("กำหนด IP", |ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.lan_ip)
                         .hint_text("อัตโนมัติ").char_limit(15).desired_width(174.));
                     theme::hint(ui,"ถ้าใช้ VPN หรือมีหลายเครือข่าย ให้กรอก IPv4 ของเครื่องนี้ที่อยู่ในวงเดียวกับมือถือ เว้นว่างเพื่อเลือกอัตโนมัติ",p);

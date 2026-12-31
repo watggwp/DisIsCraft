@@ -32,32 +32,56 @@ fn bot_shortcuts_follow_the_correct_server() {
 fn all_pages_fit_the_window_width() {
     let mut d = sample();
     let mut overflow = vec![];
-    for width in [360., 480., 760., 810., 960., 1120., 1440.] {
-        let ctx = egui::Context::default();
-        configure_fonts(&ctx);
-        for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, pages)| *pages) {
-            for selected in [false, true] {
-                if selected && !matches!(page, Page::Inventory | Page::Manual | Page::Automation) {
-                    continue;
-                }
-                d.view.page = page;
-                d.view.selected_bot =
-                    selected.then(|| (d.sessions[0].address.clone(), d.sessions[0].player.clone()));
-                for _ in 0..2 {
-                    let input = egui::RawInput {
-                        screen_rect: Some(egui::Rect::from_min_size(
-                            egui::Pos2::ZERO,
-                            egui::vec2(width, 650.),
-                        )),
-                        ..Default::default()
-                    };
-                    let _ = ctx.run(input, |ctx| d.render(ctx, [2, 2, 0, 0]));
-                }
-                let (content, available) = ctx
-                    .data(|d| d.get_temp::<(f32, f32)>(egui::Id::new("content-width")))
-                    .unwrap();
-                if content > available + 1. {
-                    overflow.push((width, page, selected, content - available));
+    for (scale, fallback) in [
+        (1.0, false),
+        (1.25, false),
+        (1.5, false),
+        (2.0, false),
+        (1.0, true),
+    ] {
+        for width in [360., 480., 760., 810., 960., 1120., 1440.] {
+            let ctx = egui::Context::default();
+            if !fallback {
+                configure_fonts(&ctx);
+            }
+            for &(page, _, _) in SIDEBAR_SECTIONS.iter().flat_map(|(_, pages)| *pages) {
+                for selected in [false, true] {
+                    if selected
+                        && !matches!(page, Page::Inventory | Page::Manual | Page::Automation)
+                    {
+                        continue;
+                    }
+                    d.view.page = page;
+                    d.view.selected_bot = selected
+                        .then(|| (d.sessions[0].address.clone(), d.sessions[0].player.clone()));
+                    for _ in 0..2 {
+                        let mut input = egui::RawInput {
+                            screen_rect: Some(egui::Rect::from_min_size(
+                                egui::Pos2::ZERO,
+                                egui::vec2(width, 650.),
+                            )),
+                            ..Default::default()
+                        };
+                        input
+                            .viewports
+                            .get_mut(&egui::ViewportId::ROOT)
+                            .unwrap()
+                            .native_pixels_per_point = Some(scale);
+                        let _ = ctx.run(input, |ctx| d.render(ctx, [2, 2, 0, 0]));
+                    }
+                    let (content, available) = ctx
+                        .data(|d| d.get_temp::<(f32, f32)>(egui::Id::new("content-width")))
+                        .unwrap();
+                    if content > available + 1. {
+                        overflow.push((
+                            scale,
+                            fallback,
+                            width,
+                            page,
+                            selected,
+                            content - available,
+                        ));
+                    }
                 }
             }
         }
@@ -153,4 +177,107 @@ fn compact_navigation_opens_and_selects_a_page() {
     click(&mut d, &ctx, 360., "เมนู");
     click(&mut d, &ctx, 360., "ตารางเวลา");
     assert_eq!(d.view.page, Page::Schedule);
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "opens a Windows GUI using only sample sessions"]
+fn windows_screenshots() {
+    use winit::platform::windows::EventLoopBuilderExtWindows;
+    struct Preview {
+        app: Dashboard,
+        index: usize,
+        frames: usize,
+        path: std::path::PathBuf,
+    }
+    const WIDTHS: [f32; 4] = [360., 480., 810., 1440.];
+    const PAGES: [Page; 7] = [
+        Page::Fleet,
+        Page::Manual,
+        Page::Inventory,
+        Page::Automation,
+        Page::Connect,
+        Page::Mobile,
+        Page::Maintenance,
+    ];
+    impl eframe::App for Preview {
+        fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+            if self.index >= WIDTHS.len() * PAGES.len() * 2 {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                return;
+            }
+            let width = WIDTHS[self.index / (PAGES.len() * 2)];
+            let style = self.index / PAGES.len() % 2;
+            let page = PAGES[self.index % PAGES.len()];
+            let preset = &theme::PRESETS[style];
+            self.app.background = preset.bg;
+            self.app.accent = preset.accent;
+            self.app.view.page = page;
+            self.app.motion = false;
+            self.app.view.selected_bot = Some((
+                self.app.sessions[0].address.clone(),
+                self.app.sessions[0].player.clone(),
+            ));
+            if self.frames == 0 {
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, 740.)));
+            }
+            self.app.render(ctx, [2, 2, 0, 0]);
+            self.frames += 1;
+            if self.frames == 5 {
+                assert!(
+                    (ctx.screen_rect().width() - width).abs() <= 1.,
+                    "unexpected width {:?}, target {width}",
+                    ctx.screen_rect()
+                );
+                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+            }
+            let image = ctx.input(|input| {
+                input.events.iter().find_map(|e| match e {
+                    egui::Event::Screenshot { image, .. } => Some(image.clone()),
+                    _ => None,
+                })
+            });
+            if let Some(image) = image {
+                let bytes: Vec<_> = image.pixels.iter().flat_map(|p| p.to_array()).collect();
+                image::save_buffer(
+                    self.path
+                        .join(format!("native-{width}-{}-{page:?}.png", preset.name)),
+                    &bytes,
+                    image.width() as u32,
+                    image.height() as u32,
+                    image::ColorType::Rgba8,
+                )
+                .unwrap();
+                self.index += 1;
+                self.frames = 0;
+            }
+            assert!(self.frames < 120);
+            ctx.request_repaint();
+        }
+    }
+    let path = std::path::PathBuf::from(
+        std::env::var("DISISCRAFT_SCREENSHOTS").unwrap_or("target/screens".into()),
+    );
+    std::fs::create_dir_all(&path).unwrap();
+    eframe::run_native(
+        "DisIsCraft layout fixture",
+        eframe::NativeOptions {
+            event_loop_builder: Some(Box::new(|builder| {
+                builder.with_any_thread(true);
+            })),
+            persist_window: false,
+            viewport: egui::ViewportBuilder::default().with_inner_size([360., 740.]),
+            ..Default::default()
+        },
+        Box::new(|cc| {
+            configure_fonts(&cc.egui_ctx);
+            Ok(Box::new(Preview {
+                app: sample(),
+                index: 0,
+                frames: 0,
+                path,
+            }))
+        }),
+    )
+    .unwrap();
 }

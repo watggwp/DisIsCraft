@@ -20,3 +20,6 @@ md-5 = "0.10"
 
 [target.'cfg(windows)'.build-dependencies]
 tauri-winres = "0.3.7"
+
+[target.'cfg(windows)'.dev-dependencies]
+winit = { version = "0.30", default-features = false }

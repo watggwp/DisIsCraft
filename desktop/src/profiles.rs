@@ -279,7 +279,7 @@ impl BackupUi {
             ui.checkbox(
                 &mut self.secrets,
                 if allow_secret_export {
-                    "รวม/อนุญาตนำเข้ารหัสผ่าน (ไฟล์ JSON ไม่เข้ารหัส)"
+                    "รวมรหัสผ่านในไฟล์ JSON (ไม่เข้ารหัส)"
                 } else {
                     "นำเข้ารหัสผ่าน (ไฟล์สำรองจากเว็บจะไม่รวมรหัส)"
                 },

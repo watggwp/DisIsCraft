@@ -398,7 +398,16 @@ impl Dashboard {
             r.left_center() + vec2(55., if small { 0. } else { -11. }),
             Align2::LEFT_CENTER,
             title,
-            if small { 21. } else { 24. },
+            if small {
+                let w = ui
+                    .painter()
+                    .layout_no_wrap(title.to_owned(), FontId::proportional(21.), p.text)
+                    .size()
+                    .x;
+                21. * ((r.width() - 60.) / w).min(1.)
+            } else {
+                24.
+            },
             p.text,
         );
         if !small {
@@ -462,6 +471,9 @@ impl Dashboard {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 11.;
+                        if ui.available_width() < 420. {
+                            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                        }
                         self.content(ui, ctx, &p, counts);
                         ui.add_space(6.);
                     });

@@ -237,6 +237,9 @@ impl Dashboard {
                                 .desired_width((ui.available_width() - 129.).max(112.)),
                         );
                     });
+                    if ui.max_rect().width() < 340. {
+                        ui.end_row();
+                    }
                     ui.vertical(|ui| {
                         ui.label(RichText::new("พอร์ต").size(13.5).color(pal.muted));
                         ui.add(

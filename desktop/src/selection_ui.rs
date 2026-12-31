@@ -28,11 +28,18 @@ impl Dashboard {
         theme::card(p).inner_margin(10).show(ui, |ui| {
             let width = ui.available_width();
             ui.set_min_width(width);
-            let narrow = width < 520.;
+            let narrow = width < 580.;
             let field = if narrow {
-                width - 88.
+                {
+                    let label = ui.painter().layout_no_wrap(
+                        "เซิร์ฟเวอร์".into(),
+                        egui::FontId::proportional(13.),
+                        p.muted,
+                    );
+                    (width - label.size().x - ui.spacing().item_spacing.x - 4.).max(100.)
+                }
             } else {
-                ((width - 242.) / 2.).clamp(130., 260.)
+                ((width - 320.) / 2.).clamp(130., 260.)
             };
             ui.spacing_mut().interact_size.y = 31.;
             ui.horizontal_wrapped(|ui| {
@@ -98,6 +105,9 @@ impl Dashboard {
                             );
                         }
                     });
+                if narrow {
+                    ui.end_row();
+                }
                 let label = if self.view.page == Page::Manual {
                     "เปิดกระเป๋า"
                 } else {
@@ -226,7 +236,7 @@ impl Dashboard {
                 theme::hint(ui, "เลือกบอทหนึ่งตัวเพื่อดูแชต ล็อกอิน และใช้ชุดคำสั่ง", pal);
             }
             ui.collapsing(
-                "การเก็บข้อความเซิร์ฟเวอร์",
+                "เก็บแชตเซิร์ฟเวอร์",
                 |ui| {
                     ui.label("เก็บในหน่วยความจำเฉพาะบอทที่ติ๊กไว้ ปิดแล้วล้างข้อความเดิมทันที");
                     ui.horizontal_wrapped(|ui| {
