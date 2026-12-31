@@ -100,6 +100,22 @@ Copy-Item desktop/target/release/disiscraft-native.exe DisIsCraft.exe -Force
 
 โลโก้ต้นฉบับอยู่ที่ assets/logo.png สร้างชุดไอคอนใหม่ด้วย `powershell -File assets/Generate-Icons.ps1`
 
+## การตรวจผู้เผยแพร่ใน branch ปรับปรุง
+
+ตัวอัปเดตตรวจ SHA256 และ [Authenticode ของ Windows](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature) ทั้งตอนดาวน์โหลดและก่อนแทนที่ไฟล์ ตรวจชื่อผลิตภัณฑ์และรุ่นตรงกับ tag โดยใช้ค่า SHA256 ของ public key ที่ฝังตอนคอมไพล์ เมื่อไม่มี pin จะยังดูรุ่นได้แต่ติดตั้งจากในแอปไม่ได้
+
+เจ้าของต้องจัดหาใบรับรอง code signing ที่ Windows เชื่อถือ เก็บ private key ในระบบลงนามของเจ้าของเท่านั้น ดึง pin จากไฟล์ใบรับรองสาธารณะ .cer ที่ตรวจแหล่งแล้วก่อน build
+
+~~~powershell
+$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path .\publisher.cer).Path)
+$sha = [Security.Cryptography.SHA256]::Create()
+$env:DISISCRAFT_SIGNER_SHA256 = [BitConverter]::ToString($sha.ComputeHash($cert.GetPublicKey())).Replace('-','')
+$sha.Dispose()
+cargo build --locked --release --manifest-path desktop/Cargo.toml
+~~~
+
+ลงนาม EXE ด้วยบริการของเจ้าของแล้วจึงสร้าง checksum สำหรับไฟล์ที่ลงนาม กำหนด repository variable ชื่อ DISISCRAFT_SIGNER_SHA256 เป็นค่า hex 64 ตัวเดียวกัน ห้ามใส่ private key ใน repo แอปรุ่นเดิมที่ตรวจเพียง checksum ต้องเริ่มจากไฟล์ที่ตรวจลายเซ็นด้วยตนเอง
+
 ## ออก Release เวอร์ชันใหม่
 
 Workflow อยู่ที่ [.github/workflows/release.yml](.github/workflows/release.yml) ออก Release ได้จากหน้า GitHub Actions หรือด้วยการ push tag `v*` เจ้าของโปรเจกต์หรือผู้ที่ได้รับอนุญาตเป็นผู้สั่งเผยแพร่

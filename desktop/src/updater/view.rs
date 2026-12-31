@@ -17,7 +17,7 @@ impl Updater {
         if let Some(task) = &self.pending {
             return match task.job {
                 Job::Check => ("กำลังตรวจสอบรุ่นใหม่…", "กำลังตรวจสอบ", p.sky),
-                Job::Download => ("กำลังดาวน์โหลดและตรวจ SHA256…", "กำลังโหลด", p.sky),
+                Job::Download => ("กำลังตรวจ SHA256 และลายเซ็น…", "กำลังโหลด", p.sky),
             };
         }
         if self.staged.is_some() {

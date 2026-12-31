@@ -18,8 +18,8 @@
 - [x] 1.4 layout ทุกหน้า 360/480/810/1440 points เน้น Control, Inventory, Automation, Connect, LAN, Maintenance ตรวจ Windows และเว็บ
 - [x] 1.5a ตรวจ LAN default off, private bind, authorization, expiry, revocation, replay, input bounds และสิทธิ์ viewer/controller/admin
 - [x] 1.5b ตรวจ credentials, export/import, OS store เมื่อจำเป็น และการแสดงผลข้ามอุปกรณ์
-- [~] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
-- [ ] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
+- [x] 1.6a updater ตรวจ SHA256 และลายเซ็นกับ trusted public key แจ้งวิธีตั้งค่า owner ไม่สร้าง key
+- [~] 1.6b รักษา confirmation, rollback และตรวจแอปใหม่พร้อมก่อนทิ้ง backup
 
 ## P2 • โครงสร้างและประสิทธิภาพ
 - [ ] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
@@ -73,3 +73,6 @@
 - `4508293` Phase 1.5b · ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์ — commit ก่อนหน้า สิทธิ์ LAN และอายุแท็บ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 54 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป ตรวจ secret บนเว็บ ชุดคำสั่งและโปรไฟล์
 - `4508293` Phase 1.5b · ตรวจ credentials — รหัสไม่มีการบันทึกข้ามการเปิดแอป จึงไม่สร้าง credential store ใหม่ จำกัด auth เฉพาะ desktop แยก script draft ตามจอ จำกัด export ตามสิทธิ์และ opt-in เดิม · เริ่มทดสอบ parser, auth ข้ามจอ, input bounds และ export · ต่อไป ตรวจผลแล้วทำ updater
 - `4508293` Phase 1.5b · แยกข้อมูลต่อจอ — session/auth, control, selection_ui, main, pages, mobile/panel จำกัด auth และ export ต้องเลือกเอง ไม่บันทึกรหัสถาวรอัตโนมัติ · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน ตรวจ profile, script parser และขอบเขตข้อความ · ต่อไป เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ
+- `ba9586b` Phase 1.6a · เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ — commit ก่อนหน้า แยกข้อมูลต่อจอ ตรวจ git status หลัง commit · ชุดก่อนผ่าน 54 desktop ข้าม 4 ยังไม่ได้เชื่อมต่อ Minecraft จริง · ต่อไป เพิ่มการตรวจลายเซ็น Windows และ pin จากเจ้าของ
+- `ba9586b` Phase 1.6a · ตรวจลายเซ็น — update_verify.ps1 ฝังตอน compile ตรวจ Windows Authenticode, public key pin, product และรุ่นทั้งก่อนและหลัง staging หยุดเมื่อไม่มี pin ไม่สร้าง key · เริ่ม PowerShell Windows และ full regression ยังไม่มีใบรับรองของเจ้าของ · ต่อไป ทวนผล แล้วเพิ่ม readiness และ rollback
+- `ba9586b` Phase 1.6a · ตรวจลายเซ็นระหว่างอัปเดต — updater.rs และ update_verify/download/install.ps1 ฝัง pin ตอน build ห้าม trust จาก Release และยืนยัน product/version ตาม README · Windows cargo test --locked core 3/3, desktop 54 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน PowerShell ปฏิเสธไฟล์ unsigned และ Node.exe ที่ลงลายเซ็นจริงแต่ pin/product ผิด ทดสอบการดาวน์โหลดแบบ mock ยังไม่มี signed DisIsCraft จริง · ต่อไป ตรวจหน้าต่างใหม่ก่อนลบ backup และทดสอบ rollback

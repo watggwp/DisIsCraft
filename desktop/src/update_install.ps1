@@ -9,6 +9,7 @@ try {
     Wait-Process -Id ([int]$env:DISISCRAFT_PID) -ErrorAction SilentlyContinue
     $hash = (Get-Content -LiteralPath (Join-Path $stageDirectory 'expected.sha256') -Raw).Trim()
     if ($hash -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash -ne $hash) { throw 'SHA256 mismatch' }
+    Assert-ReleaseSignature -Path $stage -Tag $env:DISISCRAFT_RELEASE_TAG
     [IO.File]::Copy($target, $backup, $true)
     try {
         [IO.File]::Copy($stage, $target, $true)
