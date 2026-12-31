@@ -103,6 +103,14 @@ def main(out):
                         device_scale_factor=scale,has_touch=width<810)
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.add_init_script("""
+                        const network=window.fetch;
+                        window.observed=[];
+                        window.fetch=(path,req)=>{
+                          if(path==='/frame') window.observed.push(...JSON.parse(req.body).events);
+                          return network(path,req);
+                        };
+                    """)
                     page.goto(url)
                     page.locator("canvas").wait_for(timeout=15000)
                     page.wait_for_function("document.querySelector('canvas').width === Math.round(innerWidth*devicePixelRatio)")
@@ -110,12 +118,31 @@ def main(out):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('nav').scrollWidth <= innerWidth")
                     page.screenshot(path=out / f"lan-{width}.png", scale="css")
                     if width < 810:
+                        assert page.evaluate("""[...document.querySelectorAll("nav button")].every(
+                              b=>b.offsetHeight>=44&&b.offsetWidth>=44)""")
+                        page.locator("#tip").tap()
+                        page.locator("#actions").wait_for()
+                        page.screenshot(path=out/f"touch-{width}.png",scale="css")
+                        page.locator("#secondary").tap()
+                        page.touchscreen.tap(2,2)
+                        page.wait_for_function("()=>window.observed.some(e=>e.button?.[2]===true && !e.button[3])")
+                        assert page.locator("#tip").get_attribute("aria-pressed")=="false"
                         for key in ["shift", "drag"]:
                             page.locator("#"+key).tap()
                             assert page.locator("#"+key).get_attribute("aria-pressed") == "true"
-                            page.locator("#"+key).tap()
+                        page.mouse.move(2,5)
+                        page.mouse.down()
+                        page.mouse.move(2,92,steps=6)
+                        page.mouse.up()
+                        page.wait_for_function("()=>window.observed.some(e=>e.button?.[3] && (e.button[4]&1))")
+                        page.wait_for_function("()=>window.observed.some(e=>e.move?.[1]===92)")
+                        page.locator("#tip").tap()
+                        page.locator("#reset").tap()
+                        for key in ["shift","drag"]:
+                            assert page.locator("#"+key).get_attribute("aria-pressed")=="false"
                         page.locator("#keyboard").tap()
                         page.keyboard.insert_text("ทดสอบ")
+                        page.wait_for_function("""()=>window.observed.some(e=>e.text==="ทดสอบ")""")
                     page.locator("#leave").click()
                     assert page.locator("#welcome").is_visible()
                     assert not errors,errors

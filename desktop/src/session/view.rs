@@ -220,6 +220,7 @@ impl Session {
         ui.add_space(8.0);
         let mut input = None;
         let wide = ui.available_width() >= 680.0;
+        let touch = crate::mobile::remote(ui.ctx()) && ui.ctx().screen_rect().width() < 810.;
         let controls_panel = |ui: &mut egui::Ui, input: &mut Option<Input>| {
             theme::inner_card(p).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
@@ -227,7 +228,7 @@ impl Session {
                 ui.add_space(4.0);
                 let key_width = ((ui.available_width() - 20.) / 3.).clamp(50., 88.);
                 ui.spacing_mut().button_padding.x = 3.;
-                let btn_size = egui::vec2(key_width, 35.0);
+                let btn_size = egui::vec2(key_width, if touch { 44. } else { 35. });
                 ui.horizontal(|ui| {
                     ui.add_space(key_width + 10.0);
                     if ui
@@ -280,11 +281,15 @@ impl Session {
                         let held = self.bag.borrow().selected_hotbar;
                         ui.spacing_mut().item_spacing.x = 4.;
                         ui.spacing_mut().button_padding.x = 2.;
-                        let w = ((ui.available_width() - 32.) / 9.).clamp(21., 44.).floor();
+                        let w = if touch {
+                            44.
+                        } else {
+                            ((ui.available_width() - 32.) / 9.).clamp(21., 44.).floor()
+                        };
                         for n in 0..9 {
                             if ui
                                 .add_sized(
-                                    egui::vec2(w, 34.0),
+                                    egui::vec2(w, if touch { 44. } else { 34. }),
                                     egui::Button::new(
                                         egui::RichText::new((n + 1).to_string())
                                             .color(if n == held { p.accent_ink } else { p.text }),

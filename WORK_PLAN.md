@@ -36,8 +36,8 @@
 - [x] 3.2 ฟอนต์ไทยพร้อม license ทั้งสองจอ scaling 100/125/150/200%
 - [x] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
 - [x] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
-- [~] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
-- [ ] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
+- [x] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
+- [~] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
 
 ## P4 • หลักฐานก่อนแจก
 - [ ] 4.1 ทดสอบ failure/limits/races, fmt, clippy, locked check/test/build, npm และ Windows x64 CI PR/main
@@ -136,3 +136,8 @@
 - 5b6f7bf · 3.4 · ใช้ Outbound ตาม path ใน server_menu เดิม · compiler E0433 ที่ root ของ ghast_client ตรวจ enum ใน common.rs แล้ว · ต่อไป รันเทสต์ซ้ำ
 - 5b6f7bf · 3.4 · ให้แตะข้อความเพื่อเปิดรายละเอียด วางสถานะบรรทัดเดียวตามเดิมเพื่อไม่ให้ตำแหน่งช่องกระเป๋าเลื่อน · รอบก่อน desktop 70 ผ่าน 1 ล้ม picking_up_an_item พบ grid เลื่อน 140pt เมื่อถือของ · ต่อไป ทวน grid เดิมและผลจาก TCP mock
 - 5b6f7bf · 3.5 · 3.4 session และ legacy นับ outbound ไม่เก็บเนื้อหา control รับ ClickOutcome ใน inventory และป้องกันตำแหน่งช่องเลื่อนด้วย popup · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน TCP mock รับ login และ chat 2 รายการ ทวนตำแหน่ง grid และ Playwright 4 ขนาด 2 แท็บผ่าน · ต่อไป ตรวจ touch keyboard shift และ drag
+- 0457f31 · 3.5 · commit ก่อนหน้าผ่านการตรวจ · session และ legacy นับ outbound ไม่เก็บเนื้อหา control รับ ClickOutcome ใน inventory และป้องกันตำแหน่งช่องเลื่อนด้วย popup · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน TCP mock รับ login และ chat 2 รายการ ทวนตำแหน่ง grid และ Playwright 4 ขนาด 2 แท็บผ่าน · ต่อไป ตรวจ touch keyboard shift และ drag
+- 0457f31 · 3.5 · mobile.html และ JS เพิ่มแผงคำสั่งสัมผัส คลิกขวาครั้งเดียว ปรับ D-pad hotbar และปุ่มเว็บเป็น 44pt ใช้ DOM สำหรับการป้อนและแผงคำสั่ง คงหน้าหลักบน engine เดียว · เริ่ม Playwright จับ events จากเบราว์เซอร์ทดสอบเท่านั้นสำหรับ Shift drag แป้นไทย และคลิกขวา · ต่อไป ตรวจภาพและทวน layout
+- 0457f31 · 3.5 · เปลี่ยนชื่อตัวแปร touchSheet ป้องกันชนกับฟังก์ชันรับเหตุการณ์เว็บ · node --check จับ duplicate identifier ก่อนเปิด browser · ต่อไป ทดสอบซ้ำ
+- 0457f31 · 3.5 · ปรับ Playwright รอ event ด้วย callback ให้เข้ากับ CSP เดิม · core 3 npm และ desktop 71 ผ่าน เว็บปฏิเสธ eval ในตัวทดสอบหลังแตะคลิกขวา · ต่อไป ทวน touch events โดยไม่เปลี่ยน CSP
+- 0457f31 · 3.6 · 3.5 mobile.html, mobile.js, mobile.css และ egui บน LAN ปรับแถบปุ่ม 44pt แผงคลิกขวาครั้งเดียว และ D-pad hotbar รักษา Shift drag และวิธีกดค้าง · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน node --check ผ่าน Playwright ตรวจ 44px บน nav ตรวจ keyboard ไทย shift+drag และ secondary event พร้อมสองแท็บ · ต่อไป เก็บภาพ Windows และ LAN เทียบก่อนหลัง

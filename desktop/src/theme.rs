@@ -254,6 +254,7 @@ impl Palette {
 }
 
 pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
+    let touch = crate::mobile::remote(ctx) && ctx.screen_rect().width() < 810.;
     ctx.style_mut(|s| {
         s.spacing.item_spacing = SPACING;
         s.spacing.icon_width = 17.0;
@@ -269,7 +270,7 @@ pub fn apply_visuals(ctx: &egui::Context, p: &Palette) {
             }
         }
         s.spacing.button_padding = egui::vec2(12.0, 6.0);
-        s.spacing.interact_size.y = 34.0;
+        s.spacing.interact_size.y = if touch { 44.0 } else { 34.0 };
         s.visuals.dark_mode = luminance(p.canvas) < 0.179;
         s.visuals.panel_fill = p.canvas;
         s.visuals.window_fill = p.surface;

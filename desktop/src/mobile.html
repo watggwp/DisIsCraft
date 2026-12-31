@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1819">
+<meta name="theme-color" content="#0c121d">
 <title>DisIsCraft · LAN</title>
 <link rel="stylesheet" href="/mobile.css">
 <script defer src="/mobile.js"></script>
@@ -20,13 +20,13 @@
 </main>
 <div id="app" hidden>
   <canvas tabindex="0" aria-label="หน้าควบคุม DisIsCraft"></canvas>
-  <nav>
+  <nav aria-label="เครื่องมือควบคุม">
     <span id="live">LAN</span>
     <button id="keyboard" class="touch" title="แสดงหรือซ่อนแป้นพิมพ์">พิมพ์</button>
     <button id="shift" class="touch" aria-pressed="false">Shift</button>
     <button id="drag" class="touch" aria-pressed="false">ลาก</button>
-    <button id="tip" class="touch" aria-label="วิธีใช้">?</button>
-    <button id="leave">ตัดการเชื่อมต่อ</button>
+    <button id="tip" class="touch" aria-haspopup="dialog" aria-controls="actions" aria-label="คำสั่งสัมผัสและวิธีใช้">คำสั่ง</button>
+    <button id="leave" aria-label="ตัดการเชื่อมต่อแท็บนี้">ออก</button>
   </nav>
   <textarea id="input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ในช่องที่เลือก"></textarea>
   <input id="file" type="file" hidden accept=".json,application/json">
@@ -35,6 +35,13 @@
     <a id="link" target="_blank" rel="noopener noreferrer" hidden></a>
     <textarea id="copy" readonly hidden></textarea>
     <button id="close">ปิด</button>
+  </dialog>
+  <dialog id="actions" aria-labelledby="action-title">
+    <h1 id="action-title">คำสั่งสัมผัส</h1>
+    <p>แตะช่องเพื่อหยิบหรือวาง ปัดขึ้นลงเพื่อเลื่อนหน้า เปิด Shift เพื่อย้ายของด่วน หรือเปิด “ลาก” เพื่อย้ายระหว่างช่อง</p>
+    <button id="secondary">คลิกขวาในการแตะครั้งถัดไป</button>
+    <button id="reset">กลับไปแตะปกติ</button>
+    <button id="dismiss">ปิด</button>
   </dialog>
 </div>
 </body>

@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector("canvas");
 const dialog = document.querySelector("dialog");
+const touchSheet=$("actions");
 const input = $("input");
 $("address").textContent = location.host;
 
@@ -98,7 +99,7 @@ function renderer() {
 
 let painter, ticket="", epoch=0, seq=0, connected=false, busy=false, timer;
 let events=[], upload, lastEvent=0, mods=0, objectURL;
-let pointer=null, shift=false, drag=false;
+let pointer=null, shift=false, drag=false, secondary=false;
 function viewport(){
   return {
     width:Math.min(4096,Math.max(360,canvas.clientWidth||innerWidth)),
@@ -123,6 +124,8 @@ function stop(reason) {
   upload=undefined;
   pointer=null;
   shift=drag=false;
+  setSecondary(false);
+  touchSheet.close();
   $("shift").setAttribute("aria-pressed","false");
   $("drag").setAttribute("aria-pressed","false");
   mods=0;
@@ -203,7 +206,7 @@ async function poll(){
     const meta=painter.draw(packet,request);
     canvas.style.cursor=meta.cursor;
     if(!meta.editing && document.activeElement===input) input.blur();
-    if(meta.editing && !matchMedia("(pointer:coarse)").matches && !dialog.open) input.focus({preventScroll:true});
+    if(meta.editing && !matchMedia("(pointer:coarse)").matches && !dialog.open && !touchSheet.open) input.focus({preventScroll:true});
     actions(meta);
     delay=document.hidden?3000:performance.now()-lastEvent<450?32:550;
   }catch(e){
@@ -276,7 +279,26 @@ dialog.onclose=()=>{
   $("link").hidden=$("copy").hidden=$("file").hidden=true;
   $("copy").value=$("file").value="";
 };
-$("tip").onclick=()=>show("แตะเพื่อคลิกซ้าย · แตะค้างเพื่อคลิกขวา\nปัดขึ้นลงเพื่อเลื่อนหน้า\nเปิด “ลาก” เพื่อย้ายไอเทมหรือปรับแถบเลื่อน\nเปิด Shift เพื่อย้ายของด่วน\nเลือกช่องข้อความ แล้วกด “พิมพ์”");
+function setSecondary(enabled){
+  secondary=enabled;
+  $("tip").textContent=enabled?"ขวา":"คำสั่ง";
+  $("tip").setAttribute("aria-pressed",String(enabled));
+}
+$("tip").onclick=()=>{
+  if(pointer)cancelPointer();
+  touchSheet.showModal();
+};
+$("secondary").onclick=()=>{
+  setSecondary(true);
+  touchSheet.close();
+};
+$("reset").onclick=()=>{
+  if(shift)$("shift").click();
+  if(drag)$("drag").click();
+  setSecondary(false);
+  touchSheet.close();
+};
+$("dismiss").onclick=()=>touchSheet.close();
 
 // Touch uses scroll by default. Explicit dragging avoids moving an item
 // when the user is simply swiping through a long inventory.
@@ -304,7 +326,7 @@ canvas.onpointerdown=e=>{
   mods=flags(e);
   const xy=coords(e);
   const down=e.pointerType!=="touch"||drag;
-  pointer={xy,start:performance.now(),down,right:e.button===2,scroll:false};
+  pointer={xy,start:performance.now(),down,right:secondary||e.button===2,scroll:false};
   queue({move:xy});
   if(down)queue({button:[...xy,pointer.right,true,mods]});
 };
@@ -324,6 +346,7 @@ canvas.onpointerup=e=>{
   if(!pointer||!e.isPrimary)return;
   const xy=coords(e);
   if(!pointer.scroll) {
+    if(secondary)setSecondary(false);
     const right=pointer.right||(!pointer.down&&performance.now()-pointer.start>460);
     queue({move:xy});
     if(!pointer.down)queue({button:[...xy,right,true,mods]});
@@ -353,7 +376,7 @@ $("keyboard").onclick=()=>{
 };
 const keys=["Backspace","Delete","Enter","Escape","Tab","Home","End","PageUp","PageDown","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"];
 function key(e,down) {
-  if(!connected||dialog.open||e.isComposing)return;
+  if(!connected||dialog.open||touchSheet.open||e.isComposing||e.target.closest?.("button"))return;
   mods=flags(e);
   const command=e.ctrlKey||e.metaKey;
   if(command&&["v","c","x"].includes(e.key.toLowerCase()))return;

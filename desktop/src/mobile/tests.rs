@@ -176,6 +176,10 @@ fn lan_loopback_preview() {
         return;
     };
     let mut app = crate::layout_tests::sample();
+    if std::env::var_os("DISISCRAFT_PREVIEW_LIGHT").is_some() {
+        app.background = crate::theme::PRESETS[1].bg;
+        app.accent = crate::theme::PRESETS[1].accent;
+    }
     let ctx = egui::Context::default();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)

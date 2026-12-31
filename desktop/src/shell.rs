@@ -36,7 +36,9 @@ fn paint_text(ui: &Ui, at: egui::Pos2, align: Align2, text: &str, size: f32, ink
 impl Dashboard {
     fn nav(&mut self, ui: &mut Ui, p: &Palette, mini: bool, popup: bool) {
         ui.spacing_mut().item_spacing.y = 2.;
-        let height = if ui.ctx().screen_rect().height() < 780. {
+        let height = if popup && crate::mobile::remote(ui.ctx()) {
+            44.
+        } else if ui.ctx().screen_rect().height() < 780. {
             32.
         } else {
             38.
