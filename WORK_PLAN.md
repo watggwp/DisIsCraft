@@ -42,7 +42,8 @@
 ## P4 • หลักฐานก่อนแจก
 - [x] 4.1a ตรวจ warning, fmt, clippy, locked check/test/build, npm และ failure/limits/races
 - [x] 4.1b เพิ่ม Windows x64 CI PR/main
-- [~] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets ใช้ LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ครอบคลุมเฉพาะส่วนของเจ้าของ
+- [x] 4.2a LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ตรวจ license metadata และ assets
+- [~] 4.2b ตรวจ RustSec 3 lockfiles และ npm audit สรุปผลจริง
 - [ ] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [ ] 4.4 ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
@@ -155,3 +156,6 @@
 - 8e505a4 · 4.1b · commit ก่อนหน้าผ่านการตรวจ · จัด InventoryView และ type ข้อความ navigation ลดเงื่อนไขซ้ำใน transport, inventory และ auth แก้ warnings 8 จุด · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน core/desktop fmt clippy --all-targets -D warnings และ check --locked ผ่าน build desktop debug ผ่าน npm ci แยก temp พร้อม assets build ผ่าน audit npm 0 · ต่อไป เขียน CI Windows PR/main และทวนโครงสร้าง
 - 8e505a4 · 4.1b · windows-ci.yml PR/main ใช้ x64 MSVC แยกงาน RustSec 3 lockfiles ใช้ read-only · โครงสร้าง YAML ผ่าน ตรวจ steps ในเครื่องซ้ำ ไม่มี push จึงไม่รัน GitHub · ต่อไป ทวน Playwright และ powershell updater ก่อน commit workflow
 - 8e505a4 · 4.2 · 4.1b windows-ci.yml เพิ่ม locked Rust, clippy, npm, browser และ RustSec สำหรับ 3 lockfiles · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวน updater.ps1 Playwright 4 ขนาดกับสองแท็บ และตรวจ YAML ในเครื่องเท่านั้น ยังไม่รัน GitHub Actions · ต่อไป ทำ LICENSE เฉพาะส่วนเจ้าของตามเงื่อนไขล่าสุด ตรวจสิทธิ์และรอ audit
+- 915321a · 4.2 · commit ก่อนหน้าผ่านการตรวจ · windows-ci.yml เพิ่ม locked Rust, clippy, npm, browser และ RustSec สำหรับ 3 lockfiles · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน ทวน updater.ps1 Playwright 4 ขนาดกับสองแท็บ และตรวจ YAML ในเครื่องเท่านั้น ยังไม่รัน GitHub Actions · ต่อไป ทำ LICENSE เฉพาะส่วนเจ้าของตามเงื่อนไขล่าสุด ตรวจสิทธิ์และรอ audit
+- 915321a · 4.2a · เพิ่ม LICENSE ตามคำสั่งล่าสุด อ่าน metadata Windows ของ core desktop src-tauri และ npm และแยกสิทธิ์ฟอนต์กับ asset ใน THIRD_PARTY.md · พบ metadata ภายนอก 291 และ 224 แพ็กเกจ กับ npm 84 รายการ ยังต้องยืนยันโลโก้และ notices ก่อนแจก · ต่อไป ทวน licenses.py และตรวจข้อความใน LICENSE
+- 915321a · 4.2b · 4.2a LICENSE ตามเงื่อนไขเจ้าของ README และ THIRD_PARTY แยกส่วนบุคคลที่สาม · ทวนคำเงื่อนไขครบ python desktop/tests/licenses.py ตรวจ 599 รายการ ไม่มีช่อง license ว่าง ไม่ใช่การรับรองทางกฎหมาย · ต่อไป ตรวจ RustSec จาก Windows และทวน npm audit
