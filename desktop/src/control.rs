@@ -86,7 +86,12 @@ impl Driver {
             self.remaining -= 1;
             return None;
         }
-        if !chat_ready && matches!(self.queue.front(), Some((_, Action::Chat(_)))) {
+        if !chat_ready
+            && matches!(
+                self.queue.front(),
+                Some((_, Action::Chat(_) | Action::ConfirmCommand(true)))
+            )
+        {
             return None;
         }
         let (generation, action) = self.queue.pop_front()?;

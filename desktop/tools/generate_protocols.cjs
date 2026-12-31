@@ -19,7 +19,7 @@ const states = {
     'login_start login_plugin_response login_acknowledged cookie_response'
   ],
   configuration: [
-    'cookie_request disconnect finish_configuration keep_alive ping select_known_packs code_of_conduct resource_pack_send add_resource_pack',
+    'cookie_request disconnect finish_configuration keep_alive ping select_known_packs code_of_conduct registry_data resource_pack_send add_resource_pack',
     'settings cookie_response finish_configuration keep_alive pong select_known_packs resource_pack_receive'
   ],
   play: [

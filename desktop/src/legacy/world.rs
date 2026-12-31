@@ -55,8 +55,8 @@ fn palette(v: u16, b: &mut &[u8], blocks: bool) -> io::Result<Section> {
     }
     let raw = bytes(b, words * 8)?;
     if blocks {
-        for (i, chunk) in raw.chunks_exact(8).enumerate() {
-            let word = u64::from_be_bytes(chunk.try_into().map_err(|_| invalid())?);
+        for (i, chunk) in raw.as_chunks::<8>().0.iter().enumerate() {
+            let word = u64::from_be_bytes(*chunk);
             for j in 0..per_word {
                 let k = i * per_word + j;
                 if k >= 4096 {

@@ -16,8 +16,8 @@
 - [x] A2 รองรับ 26.1.x, 26.3 ด้วย Ghast ตรวจ auto/manual, fallback, profiles, desktop, LAN และรุ่นเดิม
 - [x] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
 - [x] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
-- [~] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
-- [ ] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
+- [x] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
+- [~] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
 - [ ] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
 - [ ] A8 ตรวจ staged diff, sync main, push/tag, GitHub Actions, Release EXE SHA256 และดาวน์โหลดโดยไม่ใช้ token หลังผ่านเท่านั้น
 
@@ -269,3 +269,7 @@
 - bbbfc79 · A5 · อ่านไอเทมชื่อ ดาเมจ lore และช่องว่างต่อกันได้ทุกกลุ่ม ตรวจข้อมูลผิดรูป · cargo test --locked desktop legacy::items ผ่าน 1 ครอบคลุม 12 กลุ่ม · ต่อไป เชื่อม BagSnapshot รับ open_window / window_items / set_slot และหน่วงคิวระหว่างรอผล
 - bbbfc79 · A5 · เพิ่ม windows.rs เชื่อมหน้ากระเป๋ากับช่องจริงและ stateId ป้องกันคลิกซ้ำขณะรอ แยกเมนูเก่าและจำกัดช่อง · เทสต์อ่านไอเทมผ่านแล้ว · ต่อไป ตรวจอัปเดตกระเป๋า shift-click การตอบช้าและปิดหน้าต่าง แล้ว commit
 - bbbfc79 · A5 · เชื่อม BagSnapshot เข้ากับ Windows และ UI ใช้ stateId จากเซิร์ฟเวอร์ คุมขนาดไอเทมและรออัปเดตก่อนคลิกถัดไป · Windows core 4 desktop 76 ข้าม 5 npm build ผ่าน รวมเทสต์ไอเทม NBT, components, chest, shift-click, ข้อมูลหน้าต่างเก่าและ timeout ครบ 12 กลุ่มใน mock · ต่อไป ต่อ Java dialog ของ 771–774 ทดสอบก่อนอนุญาตส่งคำสั่ง
+- bcae3e5 · A5 · commit กระเป๋าและเมนู window แล้ว แยก dialog ออกเพราะมีการส่งคำสั่งตามข้อมูลเซิร์ฟเวอร์ · core 4 desktop 76 ข้าม 5 npm build ผ่าน · ต่อไป ตรวจ registry_data, show_dialog และ custom_click_action ใน 771–774
+- bcae3e5 · A5 · เพิ่ม dialogs.rs อ่าน NBT จำกัดความลึกและจำนวน รองรับ custom action พร้อมปิดกั้น login และให้ยืนยันคำสั่งเมนู ใช้ registry เมื่อมี · ตรวจ minecraft-data play.show_dialog, configuration.registry_data, packet_common_custom_click_action ของ 771–774 · ต่อไป ทดสอบ dialog และ clippy ทั้ง desktop
+- bcae3e5 · A5 · ทดสอบการห้ามคำสั่ง login, ยืนยันคำสั่งและปุ่ม custom แล้ว · core 4 desktop 77 ข้าม 5 npm ผ่าน clippy รายงาน chunks_exact_to_as_chunks ใน world.rs เปลี่ยนเป็น as_chunks · ต่อไป ตรวจ clippy และ tests ซ้ำก่อน commit
+- bcae3e5 · A6 · A5 หน้าต่างและ dialog แบบปุ่มใช้งานได้ใน mock อนุญาตเฉพาะคำสั่งที่ยืนยันและ custom action ปิดปุ่มส่งฟอร์มที่ยังไม่รองรับ · Windows clippy --all-targets -D warnings ผ่านหลังแก้ as_chunks, desktop 77 ข้าม 5 core 4 npm build ผ่าน · ต่อไป ทดสอบการเข้าเล่น 26.x ด้วยข้อมูล replay ของ ghast-protocol ใน localhost จากนั้น Playwright และตรวจคำสั่งด้วย minecraft-protocol

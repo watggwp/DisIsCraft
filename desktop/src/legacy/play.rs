@@ -122,10 +122,18 @@ pub(super) struct Game {
     sequence: u32,
     bag: BagSnapshot,
     windows: windows::Windows,
+    pub dialogs: dialogs::Dialogs,
     dirty: bool,
 }
 
 impl Game {
+    pub fn respawn(&mut self) {
+        self.pose.loaded = false;
+        self.motion = Motion::default();
+        self.world = World::default();
+        self.windows.close(&mut self.bag);
+        self.dirty = true;
+    }
     pub fn teleport(&mut self, v: u16, b: &mut &[u8]) -> io::Result<u32> {
         self.motion = Motion::default();
         self.pose.teleport(v, b)
@@ -133,6 +141,16 @@ impl Game {
 
     pub fn packet(&mut self, v: u16, name: &str, mut b: &[u8]) -> io::Result<()> {
         match name {
+            "show_dialog" | "clear_dialog" => {
+                let screen = &mut self.bag.screen;
+                if name == "clear_dialog" {
+                    screen.change(screen.window, None);
+                } else if self.dialogs.show(screen, b).is_err() {
+                    screen.change(screen.window, None);
+                    screen.notify("อ่านกล่องโต้ตอบไม่ได้ กรุณาเปิดเมนูใหม่");
+                }
+                self.dirty = true;
+            }
             "update_health" => {
                 let hp = f32::from_be_bytes(array(&mut b)?);
                 let food = take(&mut b)?;
@@ -277,6 +295,36 @@ impl Game {
             let screen = &mut driver.screen;
             manual = action.is_some();
             match action {
+                Some(action @ (Action::Answer(_) | Action::ConfirmCommand(_))) => {
+                    let reply = match action {
+                        Action::Answer(choice) => self.dialogs.answer(screen, choice, false),
+                        Action::ConfirmCommand(confirm) => {
+                            screen.confirmation.take().and_then(|(choice, _)| {
+                                if confirm {
+                                    self.dialogs.answer(screen, choice, true)
+                                } else {
+                                    screen.generation = screen.generation.wrapping_add(1);
+                                    screen.notify("ยกเลิกแล้ว ยังไม่ได้ส่งคำสั่ง");
+                                    None
+                                }
+                            })
+                        }
+                        _ => None,
+                    };
+                    match reply {
+                        Some(dialogs::Send::Custom(body)) => {
+                            out.push(("custom_click_action", body))
+                        }
+                        Some(dialogs::Send::Command(line)) => {
+                            p.chat(wire, &line).await?;
+                            events.dispatched();
+                        }
+                        None => {}
+                    }
+                }
+                Some(ref a) if screen.dialog.is_some() && !matches!(a, Action::Chat(_)) => {
+                    screen.notify("กรุณาเลือกหรือปิดเมนูเซิร์ฟเวอร์ก่อน");
+                }
                 Some(Action::Close) => {
                     let body = self.windows.dismiss(p.0, &mut self.bag);
                     out.push(("close_window", body));

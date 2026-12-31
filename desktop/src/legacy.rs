@@ -1,3 +1,4 @@
+mod dialogs;
 mod items;
 mod packets;
 mod play;
@@ -577,7 +578,10 @@ pub(crate) async fn run(
                     joined = true;
                 }
             }
-            "respawn" => game = play::Game::default(),
+            "registry_data" if v >= 771 => {
+                let _ = game.dialogs.registry(b);
+            }
+            "respawn" => game.respawn(),
             "system_chat" | "profileless_chat" | "player_chat" => {
                 let message = if name == "player_chat" {
                     player_message(v, &mut b)
