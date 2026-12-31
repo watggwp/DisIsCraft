@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 11e3287 test: capture and compare Windows and LAN dashboards
-- Phase 4.1b · 4.1a จัด InventoryView และ type ข้อความ navigation ลดเงื่อนไขซ้ำใน transport, inventory และ auth แก้ warnings 8 จุด
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน core/desktop fmt clippy --all-targets -D warnings และ check --locked ผ่าน build desktop debug ผ่าน npm ci แยก temp พร้อม assets build ผ่าน audit npm 0
-- ถัดไป เขียน CI Windows PR/main และทวนโครงสร้าง
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/fleet.rs, desktop/src/inventory_ui.rs, desktop/src/inventory_ui/tests.rs, desktop/src/main.rs, desktop/src/session/auth.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 8e505a4 refactor: clear Windows clippy warnings across all targets
+- Phase 4.2 · 4.1b windows-ci.yml เพิ่ม locked Rust, clippy, npm, browser และ RustSec สำหรับ 3 lockfiles
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวน updater.ps1 Playwright 4 ขนาดกับสองแท็บ และตรวจ YAML ในเครื่องเท่านั้น ยังไม่รัน GitHub Actions
+- ถัดไป ทำ LICENSE เฉพาะส่วนเจ้าของตามเงื่อนไขล่าสุด ตรวจสิทธิ์และรอ audit
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/windows-ci.yml ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 

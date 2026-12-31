@@ -41,8 +41,8 @@
 
 ## P4 • หลักฐานก่อนแจก
 - [x] 4.1a ตรวจ warning, fmt, clippy, locked check/test/build, npm และ failure/limits/races
-- [~] 4.1b เพิ่ม Windows x64 CI PR/main
-- [ ] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets ใช้ LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ครอบคลุมเฉพาะส่วนของเจ้าของ
+- [x] 4.1b เพิ่ม Windows x64 CI PR/main
+- [~] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets ใช้ LICENSE ฟรีเฉพาะไม่ใช่เชิงพาณิชย์ตามคำสั่งล่าสุด ครอบคลุมเฉพาะส่วนของเจ้าของ
 - [ ] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [ ] 4.4 ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
 - [ ] 4.5 README, PROGRESS, WORK_PLAN, CHANGELOG สรุปไฟล์ hashes tests screenshots benchmark ข้อจำกัดและสิ่งค้าง
@@ -152,3 +152,6 @@
 - 11e3287 · 4.1a · แก้ Clippy 8 จุดใน main inventory_ui fleet session รวมข้อมูล InventoryView เฉพาะ UI และแก้เงื่อนไขที่ซ้ำกัน เจ้าของเลือก license ไม่ใช้เชิงพาณิชย์ใน 4.2 · fmt core/desktop ผ่าน clippy เดิม core 0 desktop 8 warnings · ต่อไป ตรวจซ้ำ -D warnings build และ npm ci ใน temp
 - 11e3287 · 4.1a · ทวน npm ci ใน temp ไม่แตะ node_modules เดิม · npm ci 24 packages และ npm audit 0 รอบ temp ขาด assets/interface.css ทำให้ Vite build ไม่ผ่าน · ต่อไป คัดลอก assets ไปยัง temp นั้นและทวน build
 - 11e3287 · 4.1b · 4.1a จัด InventoryView และ type ข้อความ navigation ลดเงื่อนไขซ้ำใน transport, inventory และ auth แก้ warnings 8 จุด · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน core/desktop fmt clippy --all-targets -D warnings และ check --locked ผ่าน build desktop debug ผ่าน npm ci แยก temp พร้อม assets build ผ่าน audit npm 0 · ต่อไป เขียน CI Windows PR/main และทวนโครงสร้าง
+- 8e505a4 · 4.1b · commit ก่อนหน้าผ่านการตรวจ · จัด InventoryView และ type ข้อความ navigation ลดเงื่อนไขซ้ำใน transport, inventory และ auth แก้ warnings 8 จุด · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน core/desktop fmt clippy --all-targets -D warnings และ check --locked ผ่าน build desktop debug ผ่าน npm ci แยก temp พร้อม assets build ผ่าน audit npm 0 · ต่อไป เขียน CI Windows PR/main และทวนโครงสร้าง
+- 8e505a4 · 4.1b · windows-ci.yml PR/main ใช้ x64 MSVC แยกงาน RustSec 3 lockfiles ใช้ read-only · โครงสร้าง YAML ผ่าน ตรวจ steps ในเครื่องซ้ำ ไม่มี push จึงไม่รัน GitHub · ต่อไป ทวน Playwright และ powershell updater ก่อน commit workflow
+- 8e505a4 · 4.2 · 4.1b windows-ci.yml เพิ่ม locked Rust, clippy, npm, browser และ RustSec สำหรับ 3 lockfiles · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวน updater.ps1 Playwright 4 ขนาดกับสองแท็บ และตรวจ YAML ในเครื่องเท่านั้น ยังไม่รัน GitHub Actions · ต่อไป ทำ LICENSE เฉพาะส่วนเจ้าของตามเงื่อนไขล่าสุด ตรวจสิทธิ์และรอ audit
