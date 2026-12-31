@@ -37,10 +37,10 @@
 - [x] 3.3 dashboard แบบตาราง ค้นหา/กรอง multi-select คำสั่งกลุ่มและรายละเอียด HP/food/connection/uptime/reason
 - [x] 3.4 Control จัดกลุ่ม states และ queued/sent/confirmed, inventory คงรูปแบบ feedback ตามเซิร์ฟเวอร์
 - [x] 3.5 มือถือ touch 44pt, action sheet, keyboard/drag/shift/แนวตั้ง ประเมิน DOM
-- [~] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
+- [x] 3.6 ภาพหลังแก้เทียบก่อน Windows และ Playwright LAN 360/480/810/1440 มืด/สว่าง ไทย และ DPI
 
 ## P4 • หลักฐานก่อนแจก
-- [ ] 4.1 ทดสอบ failure/limits/races, fmt, clippy, locked check/test/build, npm และ Windows x64 CI PR/main
+- [~] 4.1 ทดสอบ failure/limits/races, fmt, clippy, locked check/test/build, npm และ Windows x64 CI PR/main
 - [ ] 4.2 ตรวจ audit/deny, lockfiles, licenses dependencies/assets เสนอ MIT/Apache-2.0 รอเจ้าของเลือก
 - [ ] 4.3 benchmark workload เดียว 0/1/5/10 บอท เปิด/ย่อ RSS CPU latency network memory growth (mock ที่ควบคุมเอง)
 - [ ] 4.4 ตรวจ Windows workflow, checksum, ดาวน์โหลดไม่ฝัง token ทดสอบอัปเดตข้ามสองรุ่นและ rollback แยกจำลอง/จริง
@@ -141,3 +141,8 @@
 - 0457f31 · 3.5 · เปลี่ยนชื่อตัวแปร touchSheet ป้องกันชนกับฟังก์ชันรับเหตุการณ์เว็บ · node --check จับ duplicate identifier ก่อนเปิด browser · ต่อไป ทดสอบซ้ำ
 - 0457f31 · 3.5 · ปรับ Playwright รอ event ด้วย callback ให้เข้ากับ CSP เดิม · core 3 npm และ desktop 71 ผ่าน เว็บปฏิเสธ eval ในตัวทดสอบหลังแตะคลิกขวา · ต่อไป ทวน touch events โดยไม่เปลี่ยน CSP
 - 0457f31 · 3.6 · 3.5 mobile.html, mobile.js, mobile.css และ egui บน LAN ปรับแถบปุ่ม 44pt แผงคลิกขวาครั้งเดียว และ D-pad hotbar รักษา Shift drag และวิธีกดค้าง · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน node --check ผ่าน Playwright ตรวจ 44px บน nav ตรวจ keyboard ไทย shift+drag และ secondary event พร้อมสองแท็บ · ต่อไป เก็บภาพ Windows และ LAN เทียบก่อนหลัง
+- 2d05657 · 3.6 · commit ก่อนหน้าผ่านการตรวจ · mobile.html, mobile.js, mobile.css และ egui บน LAN ปรับแถบปุ่ม 44pt แผงคลิกขวาครั้งเดียว และ D-pad hotbar รักษา Shift drag และวิธีกดค้าง · Windows desktop 71 ผ่าน ข้าม 4 core 3 npm build ผ่าน node --check ผ่าน Playwright ตรวจ 44px บน nav ตรวจ keyboard ไทย shift+drag และ secondary event พร้อมสองแท็บ · ต่อไป เก็บภาพ Windows และ LAN เทียบก่อนหลัง
+- 2d05657 · 3.6 · review_windows.ps1 เก็บ 56 ภาพหน้าต่างจริง + LAN Pine และ Cloud ผ่าน Chromium มี mock sessions เท่านั้น · เริ่มรัน matrix แบบ interactive · ต่อไป ตรวจขนาดไฟล์และเปิดดูภาพก่อนและหลัง บันทึกข้อจำกัด DPI
+- 2d05657 · 3.6 · เพิ่ม desktop/tests/review.html เปิดไฟล์ภาพก่อนหลังที่อยู่ใน target โดยตรง ไม่คัดลอก binary ลง Git · กำลังเก็บภาพจาก review_windows.ps1 · ต่อไป ตรวจขนาด PNG เปิดเทียบตัวอย่างและทดสอบตัวเลือกหน้าในรายงาน
+- 2d05657 · 3.6 · Windows ตรวจขนาดจริง 450/600/1013/1800 px เทียบ 360/480/810/1440 pt · พบไฟล์ PNG กำลังถูกเขียนขณะตรวจ ทวนหลังบันทึกเสร็จ · ต่อไป รอ Playwright Pine และ Cloud ก่อนตรวจทุกคู่
+- 2d05657 · 4.1 · 3.6 review_windows.ps1 สร้างหลักฐานใน target/review-after และ review-cloud ใช้ review.html ดูคู่กับ review-before ไม่มีข้อมูลส่วนตัวหรือภาพใน Git · Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวนเฉพาะงานภาพจากชุดก่อน หน้า Windows 7 หน้า Pine Cloud ผ่าน 56 ภาพระบบ 125% 4 ความกว้าง Browser สองธีม 4 สเกลและส่งแชตคู่ผ่าน รายงานโหลด 64 คู่ เปิดดูตัวอย่าง 360/480/810/1440 ก่อนแก้เว็บมีเฉพาะ Pine · ต่อไป ตรวจ fmt clippy และ locked build Windows x64 ร่วมกับ npm จากนั้น CI

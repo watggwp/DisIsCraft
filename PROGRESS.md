@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 0457f31 fix: distinguish queued controls, dispatched chat and inventory outcomes
-- Phase 3.6 · 3.5 mobile.html, mobile.js, mobile.css และ egui บน LAN ปรับแถบปุ่ม 44pt แผงคลิกขวาครั้งเดียว และ D-pad hotbar รักษา Shift drag และวิธีกดค้าง
-- ผลตรวจ Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน node --check ผ่าน Playwright ตรวจ 44px บน nav ตรวจ keyboard ไทย shift+drag และ secondary event พร้อมสองแท็บ
-- ถัดไป เก็บภาพ Windows และ LAN เทียบก่อนหลัง
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/mobile.html, desktop/src/mobile/mobile.css, desktop/src/mobile/mobile.js, desktop/src/mobile/tests.rs, desktop/src/session/view.rs, desktop/src/shell.rs, desktop/src/theme.rs, desktop/tests/lan_layout.py ตรวจ git log และ git status จริงเสมอ
+- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 2d05657 style: add a touch action sheet and larger LAN controls
+- Phase 4.1 · 3.6 review_windows.ps1 สร้างหลักฐานใน target/review-after และ review-cloud ใช้ review.html ดูคู่กับ review-before ไม่มีข้อมูลส่วนตัวหรือภาพใน Git
+- ผลตรวจ Windows cargo test --locked core 3/3 desktop 71 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทวนเฉพาะงานภาพจากชุดก่อน หน้า Windows 7 หน้า Pine Cloud ผ่าน 56 ภาพระบบ 125% 4 ความกว้าง Browser สองธีม 4 สเกลและส่งแชตคู่ผ่าน รายงานโหลด 64 คู่ เปิดดูตัวอย่าง 360/480/810/1440 ก่อนแก้เว็บมีเฉพาะ Pine
+- ถัดไป ตรวจ fmt clippy และ locked build Windows x64 ร่วมกับ npm จากนั้น CI
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/tests/review.html, desktop/tests/review_windows.ps1 ตรวจ git log และ git status จริงเสมอ
 - ฐานล่าสุด Phase 1 คือ e392530 และเอกสาร e3eef7c LAN URL เดียวหลายจอ ไม่มีการอนุมัติหรือ role ห้าม push/tag/publish/bump จนกว่าจะสั่งใหม่ GitHub ยังอยู่ ba9586b คง main เดิม
 - ข้อจำกัด ยังไม่มีคีย์ผู้เผยแพร่ ยังไม่ได้ทดสอบ DisIsCraft ที่เซ็นจริง มือถือข้ามเครื่อง หรือเซิร์ฟเวอร์เกมจริง รายการค้างและหลักฐานแยก mock ดู WORK_PLAN.md
 
