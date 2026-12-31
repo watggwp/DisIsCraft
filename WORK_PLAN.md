@@ -2,10 +2,10 @@
 
 ฐาน main / v2.1.0 `509c3d1ae1ce0a0363660c8546d3b0c3ccc650b2` → `improvement/v2.2` ชื่อ branch ไม่เปลี่ยนเลขแอปหรือ protocol
 [ ] ยังไม่เริ่ม · [~] อยู่ระหว่างทำ/รอหลักฐาน · [x] ตรวจผ่านตามขอบเขต ทำ P0 → P1 → P2 → P3 → P4 ตามลำดับ ตัวเลขย่อยเรียงตาม dependency
-ผู้ใช้สั่ง push สาขา improvement/v2.2 และเปิด [PR #1](https://github.com/watggwp/DisIsCraft/pull/1) เข้า main แล้ว ห้าม merge, tag, publish หรือเปลี่ยนรุ่นเอง
+[PR #1](https://github.com/watggwp/DisIsCraft/pull/1) รวมเข้า main ที่ f97c08c แล้ว เจ้าของเลือกเลขแอป 2.2.0 ให้เหลือเฉพาะ main และอนุมัติ v2.2.0 เป็น Release ปกติแบบ EXE ไม่เซ็นพร้อม SHA256 ให้แอปรุ่นเก่าอัปเดตได้
 คำสั่งก่อนหน้านี้ให้ push และใช้ของล่าสุด จึงรวมเฉพาะชุด LAN เดิมที่เกี่ยวข้องเป็น commit ฐานแยกบน feature branch ใช้ git status และ git log ปัจจุบันเป็นหลัก
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
-ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้าม push, tag, เผยแพร่หรือ bump รุ่น
+ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้ามเปลี่ยนรุ่นนอกเหนือจากที่เจ้าของเลือก รุ่นอื่นต้องตั้งค่าลงนามก่อนปล่อย
 
 ## P0 • เริ่มต่อได้
 - [x] 0.1 ตรวจประวัติ เอกสาร โครงสร้าง baseline และ dirty files แยก branch
@@ -54,6 +54,11 @@
 
 - [x] 4.6 แก้ขั้นตอนตรวจ SHA256 ฟอนต์ที่ล้มเมื่อ Windows PowerShell ไม่มี Get-FileHash และเพิ่ม regression test ใน PR #1
 - [x] 4.7 ตรวจ GitHub Actions ของ PR #1 หลังแก้ แยกจากผล Windows ในเครื่อง
+
+- [x] 4.8 ตรวจ merge ของ #1 และเก็บ main สาขาเดียวทั้ง local และ GitHub
+- [x] 4.9 เตรียม 2.2.0 และ lockfiles ทวน regression และบิลด์ Windows x64 โดยคงเลข protocol เดิม
+- [~] 4.10 เตรียม artifact แบบไม่เซ็นเฉพาะ tag v2.2.0 ตรวจความเข้ากันได้กับตัวอัปเดตเดิมและรักษาการตรวจลายเซ็นสำหรับรุ่นถัดไป
+- [ ] 4.11 ผลัก main และ tag v2.2.0 หลังทดสอบ ตรวจ artifact แล้วเปิด Release ปกติและยืนยันการดาวน์โหลดจริงจากรุ่นก่อน
 
 ## บันทึกการทดสอบและจุดเริ่มต่อ (hash คือ HEAD ตอนบันทึก)
 - `509c3d1` Phase 0 · เตรียม branch และ checkpoint — ตรวจ HEAD/README/AGENTS/โครงสร้าง พบงานเดิม LAN 13 ไฟล์ จึงแยก stage เป็น hunk · git status, git log และ git diff --stat ตรง baseline และ index ว่าง · ต่อไป ตรวจ diff เอกสารและรัน baseline Windows
@@ -217,3 +222,9 @@
 - 64b3af7 · 4.7 · แก้ test กับ Windows PowerShell ที่โหลด Utility อัตโนมัติใน shell หลัก · ยืนยันโค้ดก่อนแก้ไม่ผ่าน และหลังแก้ผ่านทั้ง shell ใหม่และ shell ที่โหลด Get-FileHash ไว้ · ต่อไป ตรวจ GitHub Actions รอบใหม่หลัง push PR #1
 - 64b3af7 · 4.7 · ส่ง 64b3af7 ขึ้น PR #1 แล้ว ตรวจ GitHub Actions 52957416104 · ยืนยัน PR head ตรงกับในเครื่อง main ยังเป็น 509c3d1 · ต่อไป รอผล CI บน Windows หลังแก้การจำลอง Get-FileHash และตรวจสถานะของ PR อีกครั้ง
 - 64b3af7 · 4.4b · 4.6 และ 4.7 ผ่านแล้ว แก้ desktop/build_font.ps1 ที่ 592bcef และทดสอบโดยดักการเรียก Get-FileHash ที่ 64b3af7 ใน [PR #1](https://github.com/watggwp/DisIsCraft/pull/1) · [GitHub Actions 52957416104](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104) ผ่านทั้ง windows และ rustsec บน 64b3af7 รวม Rust checks, build, SHA256 ฟอนต์, updater, packaging, notices และ Playwright · ต่อไป เหลือทดสอบการอัปเดตและ rollback ด้วยไฟล์ DisIsCraft สองรุ่นที่เจ้าของเซ็นจริงบน Windows แยก ตรวจ public key pin ตาม README โดยไม่สร้างกุญแจเอง
+- f97c08c · 4.9 · 4.8 PR #1 รวมที่ f97c08c มี 448f4ac เป็น parent และ tree ตรงกัน ตรวจแล้วอัปเดต main ด้วย fast-forward ลบสาขา improvement/v2.2 ในเครื่องและข้อมูลติดตามเก่า ฝั่ง GitHub ลบไปแล้ว · git ls-remote --heads origin และ git branch ยืนยันเหลือ main และต่างกัน 0 commits รุ่นล่าสุดบน GitHub v2.1.0 ยังไม่มี tag v2.2.0 หรือการตั้งค่า windows-release · ต่อไป ปรับเลขแอปตามที่เจ้าของเลือกและทดสอบ โดยไม่ออก tag
+- f97c08c · 4.9 · เลขแอปและ lockfile ทั้ง core, desktop, src-tauri และ npm ตรงกันที่ 2.2.0 ไม่แตะ dependency หรือ protocol · ตรวจ cargo metadata --locked สำหรับ Windows และ metadata npm/tauri ผ่าน · ต่อไป ทวน cargo fmt, clippy, test, npm build, scripts Windows และ build release ในเครื่อง
+- f97c08c · 4.9 · เตรียม 2.2.0 บน main ตรวจ Windows x64 ในเครื่อง · cargo fmt, clippy --all-targets -D warnings, check, test --locked core 3 และ desktop 71 ข้าม 5 ผ่าน debug build และทดสอบฟอนต์ผ่าน · ต่อไป ตรวจ package และบิลด์โหมด release ต่อ พร้อมอัปเดต README ให้ระบุขั้นตอนลงนามก่อนออก tag
+- f97c08c · 4.9 · บิลด์ Windows 2.2.0 ในเครื่องแล้ว ยังไม่สร้าง tag รอเจ้าของเลือกว่าจะใช้ ZIP สำหรับติดตั้งเองหรือออกแบบลงนาม · cargo build --locked --release ผล EXE disiscraft-native 2.2.0 ยังไม่เซ็น SHA256 276587B525574ED1981C444706624CE1E8C7AD84E2CA992A720C2FAABD87E6CD ตรวจ updater.ps1 release.ps1 และ npm.cmd run build ผ่าน Playwright 4 ขนาด สองแท็บบอทจำลองผ่าน ประกาศ 205 แพ็กเกจและ Noto · ต่อไป เตรียมคู่มือลงนามและคำอธิบายวิธีติดตั้งแยกตามชนิดไฟล์ใน Releases
+- f97c08c · 4.9 4.10 · เจ้าของเลือกปล่อย EXE โดยตรงเป็น Release ปกติแบบไม่เซ็นสำหรับ v2.2.0 และให้ตัวอัปเดตเดิมติดตั้งได้ · อ่าน v2.1.0 ถึง v0.3.0 ตรวจชื่อ DisIsCraft-2.2.0-Windows-x64-Native-Portable.exe และ .sha256 และ endpoint releases/latest ใช้ชื่อเดิมเพื่อรองรับการอัปเดต · ต่อไป ทดสอบ mock download + install โดยใช้สคริปต์จาก tag ก่อนหน้า ปรับหน้ารุ่นกรณียังไม่มี pin ให้เปิด GitHub แทนการเสนอปุ่มติดตั้งที่ใช้ไม่ได้
+- f97c08c · 4.10 · 4.9 เตรียม core, native, React/Tauri และ lockfiles 2.2.0 พร้อม README, CHANGELOG และ release notes ระบุอย่างชัดเจนว่า EXE รุ่นนี้ไม่มีลายเซ็น · Windows core 3/3 desktop 71 ผ่าน ข้าม 5 fmt clippy check debug/release build และ npm ผ่าน อ่าน metadata Windows PE ตรงรุ่น Playwright และสคริปต์ Windows ผ่าน ตรวจลิงก์ในเครื่องและตาราง protocol ตรงเดิม · ต่อไป ตรวจสคริปต์อัปเดตรุ่นเก่าและการจัด artifact สำหรับ tag v2.2.0 เท่านั้น

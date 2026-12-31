@@ -1,11 +1,11 @@
 # CURRENT CHECKPOINT
 
-- Branch improvement/v2.2 · Git HEAD ตอนบันทึก 64b3af7 test: isolate the font hash regression from preloaded PowerShell modules
-- Phase 4.4b · 4.6 และ 4.7 ผ่านแล้ว แก้ desktop/build_font.ps1 ที่ 592bcef และทดสอบโดยดักการเรียก Get-FileHash ที่ 64b3af7 ใน [PR #1](https://github.com/watggwp/DisIsCraft/pull/1)
-- ผลตรวจ [GitHub Actions 52957416104](https://github.com/watggwp/DisIsCraft/actions/runs/52957416104) ผ่านทั้ง windows และ rustsec บน 64b3af7 รวม Rust checks, build, SHA256 ฟอนต์, updater, packaging, notices และ Playwright
-- ถัดไป เหลือทดสอบการอัปเดตและ rollback ด้วยไฟล์ DisIsCraft สองรุ่นที่เจ้าของเซ็นจริงบน Windows แยก ตรวจ public key pin ตาม README โดยไม่สร้างกุญแจเอง
-- ก่อน commit ปิด checkpoint มีเพียง WORK_PLAN.md, PROGRESS.md และ CHANGELOG.md ที่แก้จาก 64b3af7 ตรวจ hash ล่าสุดด้วย `git log -1 --oneline` และสถานะไฟล์ด้วย `git status --short --branch`
-- คง main และเลขแอป 2.1.0 ผู้ใช้สั่ง push และเปิด PR #1 จาก improvement/v2.2 ไว้แล้ว ยังไม่อนุญาต merge, tag หรือเผยแพร่
+- Branch main · Git HEAD ตอนบันทึก f97c08c Merge pull request #1 from watggwp/improvement/v2.2
+- Phase 4.10 · 4.9 เตรียม core, native, React/Tauri และ lockfiles 2.2.0 พร้อม README, CHANGELOG และ release notes ระบุอย่างชัดเจนว่า EXE รุ่นนี้ไม่มีลายเซ็น
+- ผลตรวจ Windows core 3/3 desktop 71 ผ่าน ข้าม 5 fmt clippy check debug/release build และ npm ผ่าน อ่าน metadata Windows PE ตรงรุ่น Playwright และสคริปต์ Windows ผ่าน ตรวจลิงก์ในเครื่องและตาราง protocol ตรงเดิม
+- ถัดไป ตรวจสคริปต์อัปเดตรุ่นเก่าและการจัด artifact สำหรับ tag v2.2.0 เท่านั้น
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, CHANGELOG.md, README.md, core/Cargo.lock, core/Cargo.toml, desktop/Cargo.lock, desktop/Cargo.toml, package-lock.json, package.json, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/tauri.conf.json ตรวจ git log และ git status จริงเสมอ
+- ผู้ใช้อนุมัติเฉพาะ v2.2.0 เป็น Release ปกติแบบ EXE ยังไม่ได้เซ็น พร้อม SHA256 ให้อัปเดตจากรุ่นเก่าได้ คงการตรวจลายเซ็นของแอป 2.2.0 และไม่สร้างกุญแจเอง
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 
 <!-- checkpoint end -->
