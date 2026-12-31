@@ -1,4 +1,4 @@
-// Minecraft Java 1.21.11 packet IDs and fields: PrismarineJS/minecraft-data, data/pc/1.21.11/protocol.json.
+mod packets;
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use std::io::{self, Read, Write};
 use tokio::{
@@ -7,7 +7,7 @@ use tokio::{
 };
 const LIMIT: usize = 8 * 1024 * 1024;
 fn invalid() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "แพ็กเก็ต 1.21.11 ไม่ถูกต้อง")
+    io::Error::new(io::ErrorKind::InvalidData, "แพ็กเก็ต Minecraft ไม่ถูกต้อง")
 }
 fn var(mut n: u32, out: &mut Vec<u8>) {
     while n >= 128 {
@@ -55,7 +55,8 @@ struct PartialFrame {
 }
 impl Wire {
     async fn send(&mut self, id: u8, body: &[u8]) -> io::Result<()> {
-        let mut packet = vec![id];
+        let mut packet = Vec::new();
+        var(u32::from(id), &mut packet);
         packet.extend(body);
         let mut frame = Vec::new();
         if let Some(t) = self.threshold {
@@ -74,7 +75,11 @@ impl Wire {
         let mut length = Vec::new();
         var(frame.len() as u32, &mut length);
         length.extend(frame);
-        self.socket.write_all(&length).await
+        tokio::time::timeout(
+            std::time::Duration::from_secs(8),
+            self.socket.write_all(&length),
+        )
+        .await?
     }
     async fn recv(&mut self) -> io::Result<Vec<u8>> {
         // select! drops this future whenever outgoing chat wins. Each read commits
@@ -124,9 +129,11 @@ impl Wire {
         Ok(buf)
     }
 }
+#[derive(PartialEq, Eq, Clone, Copy)]
 enum Phase {
+    Handshaking,
     Login,
-    Config,
+    Configuration,
     Play,
 }
 fn read_nbt_u16(input: &mut &[u8]) -> Option<u16> {
@@ -172,7 +179,10 @@ fn read_nbt_payload(tag: u8, input: &mut &[u8], out: &mut String, depth: usize) 
             let count =
                 usize::try_from(i32::from_be_bytes(input.get(1..5)?.try_into().ok()?)).ok()?;
             *input = input.get(5..)?;
-            for _ in 0..count.min(256) {
+            if count > 65536 || (elem_tag == 0 && count != 0) {
+                return None;
+            }
+            for _ in 0..count {
                 read_nbt_payload(elem_tag, input, out, depth + 1)?;
             }
         }
@@ -223,163 +233,368 @@ fn read_anon_nbt_text(input: &mut &[u8]) -> Option<String> {
     (!trimmed.is_empty()).then_some(trimmed)
 }
 
-async fn send_chat_or_command(wire: &mut Wire, text: &str) -> io::Result<()> {
-    let clean: String = text.trim().chars().take(256).collect();
-    if clean.is_empty() {
-        return Ok(());
+pub(crate) trait Events {
+    fn joined(&mut self);
+    fn dispatched(&mut self);
+    fn incoming(&mut self, line: String);
+    fn outgoing(&mut self) -> Option<String>;
+}
+
+#[derive(Clone, Copy)]
+struct Protocol(u16);
+
+impl Protocol {
+    fn id(self, phase: Phase, name: &str) -> io::Result<u8> {
+        packets::SEND
+            .iter()
+            .find(|(p, n, _)| *p == phase && *n == name)
+            .map(|(_, _, ids)| ids[usize::from(self.0 - 763)])
+            .filter(|id| *id != packets::ABSENT)
+            .ok_or_else(invalid)
     }
-    let mut body = Vec::new();
-    if let Some(cmd) = clean.strip_prefix('/') {
-        let cmd = cmd.trim_start();
-        if cmd.is_empty() {
-            return Ok(());
+
+    fn name(self, phase: Phase, id: u32) -> &'static str {
+        if id >= u32::from(packets::ABSENT) {
+            return "";
         }
-        // 1.21.11 play.toServer 0x06 = chat_command (command: string)
-        string(cmd, &mut body);
-        wire.send(0x06, &body).await
-    } else {
-        // 1.21.11 play.toServer 0x08 = chat_message
-        let millis = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as i64;
-        string(&clean, &mut body);
-        body.extend(millis.to_be_bytes());
-        body.extend(0i64.to_be_bytes());
-        body.push(0); // signature: None
-        var(0, &mut body); // offset
-        body.extend([0u8; 3]); // acknowledged bitset
-        body.push(1); // checksum for empty LastSeen
-        wire.send(0x08, &body).await
+        packets::RECV
+            .iter()
+            .find(|(p, _, ids)| *p == phase && ids[usize::from(self.0 - 763)] == id as u8)
+            .map_or("", |(_, name, _)| name)
+    }
+
+    async fn settings(self, wire: &mut Wire, phase: Phase) -> io::Result<()> {
+        let mut body = Vec::new();
+        string("en_us", &mut body);
+        body.extend([4, 0, 1, 127, 1, 0, 1]);
+        if self.0 >= 768 {
+            body.push(2);
+        }
+        wire.send(self.id(phase, "settings")?, &body).await
+    }
+
+    async fn chat(self, wire: &mut Wire, text: &str) -> io::Result<()> {
+        let text = text.trim();
+        let command = text.strip_prefix('/').map(str::trim_start);
+        let content = command.unwrap_or(text);
+        if content.is_empty()
+            || text.encode_utf16().count() > 256
+            || text.chars().any(char::is_control)
+        {
+            return Err(invalid());
+        }
+        let mut body = Vec::new();
+        string(content, &mut body);
+        if command.is_none() || self.0 < 766 {
+            let millis = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as i64;
+            body.extend(millis.to_be_bytes());
+            body.extend(0i64.to_be_bytes());
+            // Offline clients have no signatures (or signed arguments), nor last-seen signatures.
+            body.extend([0; 5]);
+            if self.0 >= 770 {
+                body.push(1);
+            }
+        }
+        let name = if command.is_some() {
+            "chat_command"
+        } else {
+            "chat_message"
+        };
+        wire.send(self.id(Phase::Play, name)?, &body).await
     }
 }
 
-pub async fn run(
+fn bytes<'a>(b: &mut &'a [u8], n: usize) -> io::Result<&'a [u8]> {
+    let (head, tail) = b.split_at_checked(n).ok_or_else(invalid)?;
+    *b = tail;
+    Ok(head)
+}
+
+fn array<const N: usize>(b: &mut &[u8]) -> io::Result<[u8; N]> {
+    bytes(b, N)?.try_into().map_err(|_| invalid())
+}
+
+fn json_text(value: &serde_json::Value, out: &mut String) {
+    match value {
+        serde_json::Value::String(s) => out.push_str(s),
+        serde_json::Value::Array(list) => {
+            for element in list {
+                json_text(element, out)
+            }
+        }
+        serde_json::Value::Object(obj) => {
+            for key in ["text", "translate", "with", "extra"] {
+                if let Some(element) = obj.get(key) {
+                    if key == "with" {
+                        out.push(' ');
+                    }
+                    json_text(element, out)
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn component(b: &mut &[u8], json: bool) -> io::Result<String> {
+    if !json {
+        return Ok(read_anon_nbt_text(b).unwrap_or_default());
+    }
+    let raw = read_string(b)?;
+    if raw.len() > 262144 {
+        return Err(invalid());
+    }
+    let Ok(value) = serde_json::from_str(&raw) else {
+        return Ok(raw);
+    };
+    let mut text = String::new();
+    json_text(&value, &mut text);
+    Ok(text)
+}
+
+fn player_message(v: u16, b: &mut &[u8]) -> io::Result<String> {
+    if v >= 770 {
+        take(b)?;
+    }
+    bytes(b, 16)?;
+    take(b)?;
+    if bytes(b, 1)?[0] != 0 {
+        bytes(b, 256)?;
+    }
+    read_string(b)
+}
+
+#[derive(Default)]
+struct Pose {
+    xyz: [f64; 3],
+    angles: [f32; 2],
+    loaded: bool,
+}
+impl Pose {
+    fn teleport(&mut self, v: u16, b: &mut &[u8]) -> io::Result<u32> {
+        let mut id = if v >= 768 { take(b)? } else { 0 };
+        let mut xyz = [0.; 3];
+        for value in &mut xyz {
+            *value = f64::from_be_bytes(array(b)?);
+        }
+        if v >= 768 {
+            bytes(b, 24)?;
+        }
+        let mut angles = [f32::from_be_bytes(array(b)?), f32::from_be_bytes(array(b)?)];
+        let flags = if v >= 768 {
+            u32::from_be_bytes(array(b)?)
+        } else {
+            let flags = bytes(b, 1)?[0];
+            id = take(b)?;
+            u32::from(flags)
+        };
+        for (i, x) in xyz.iter_mut().enumerate() {
+            if flags & (1 << i) != 0 {
+                *x += self.xyz[i];
+            }
+            if !x.is_finite() || x.abs() > 32_000_000. {
+                return Err(invalid());
+            }
+        }
+        for (i, a) in angles.iter_mut().enumerate() {
+            if flags & (8 << i) != 0 {
+                *a += self.angles[i];
+            }
+            if !a.is_finite() {
+                return Err(invalid());
+            }
+        }
+        self.xyz = xyz;
+        self.angles = angles;
+        Ok(id)
+    }
+
+    fn position(&self, ground: bool) -> Vec<u8> {
+        let mut body = Vec::with_capacity(33);
+        for x in self.xyz {
+            body.extend(x.to_be_bytes());
+        }
+        for a in self.angles {
+            body.extend(a.to_be_bytes());
+        }
+        body.push(ground as u8);
+        body
+    }
+}
+
+pub(crate) async fn run(
+    v: u16,
     address: &str,
     player: &str,
-    mut chat_rx: tokio::sync::mpsc::Receiver<String>,
-    mut joined: impl FnMut(),
-    mut dispatched: impl FnMut(),
-    mut on_chat: impl FnMut(String),
+    events: &mut impl Events,
 ) -> io::Result<()> {
+    use tokio::time::{Duration, Instant};
+    if !(763..=774).contains(&v) {
+        return Err(invalid());
+    }
+    let protocol = Protocol(v);
     let (host, port) = address.rsplit_once(':').ok_or_else(invalid)?;
     let port: u16 = port.parse().map_err(|_| invalid())?;
     let host = host.trim_start_matches('[').trim_end_matches(']');
-    let socket = tokio::time::timeout(
-        std::time::Duration::from_secs(8),
-        TcpStream::connect((host, port)),
-    )
-    .await??;
+    let socket =
+        tokio::time::timeout(Duration::from_secs(8), TcpStream::connect((host, port))).await??;
+    socket.set_nodelay(true)?;
     let mut wire = Wire {
         socket,
         threshold: None,
         incoming: Default::default(),
     };
     let mut body = Vec::new();
-    var(774, &mut body);
+    var(u32::from(v), &mut body);
     string(host, &mut body);
     body.extend(port.to_be_bytes());
     body.push(2);
-    wire.send(0, &body).await?;
+    wire.send(protocol.id(Phase::Handshaking, "set_protocol")?, &body)
+        .await?;
     body.clear();
     string(player, &mut body);
-    // Java's offline UUID is MD5 of the name alone, with UUID v3 bits (no namespace).
+    if v == 763 {
+        body.push(1);
+    }
     use md5::{Digest, Md5};
     let digest: [u8; 16] = Md5::digest(format!("OfflinePlayer:{player}").as_bytes()).into();
     body.extend(uuid::Builder::from_md5_bytes(digest).into_uuid().as_bytes());
-    wire.send(0, &body).await?;
+    wire.send(protocol.id(Phase::Login, "login_start")?, &body)
+        .await?;
     let mut phase = Phase::Login;
-    let mut loaded = false;
-    let timeout = std::time::Duration::from_secs(45);
-    let mut deadline = tokio::time::Instant::now() + timeout;
-    let mut outgoing = true;
-    let mut next_chat = tokio::time::Instant::now();
+    let mut pose = Pose::default();
+    let mut joined = false;
+    let timeout = Duration::from_secs(45);
+    let mut deadline = Instant::now() + timeout;
+    let mut timer = tokio::time::interval(Duration::from_millis(50));
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         let frame = tokio::select! {
             res = tokio::time::timeout_at(deadline, wire.recv()) => res??,
-            msg = async { tokio::time::sleep_until(next_chat).await; chat_rx.recv().await }, if outgoing && matches!(phase, Phase::Play) => {
-                if let Some(text) = msg {
-                    tokio::time::timeout_at(deadline, send_chat_or_command(&mut wire, &text)).await??;
-                    dispatched();
-                    next_chat = tokio::time::Instant::now() + crate::session::queue::CHAT_GAP;
-                } else { outgoing = false; }
+            _ = timer.tick(), if joined && phase==Phase::Play => {
+                if let Some(text)=events.outgoing() {
+                    protocol.chat(&mut wire,&text).await?;
+                    events.dispatched();
+                }
+                if pose.loaded && v>=768 {
+                    wire.send(protocol.id(phase,"tick_end")?,&[]).await?;
+                }
                 continue;
             }
         };
-        deadline = tokio::time::Instant::now() + timeout;
+        deadline = Instant::now() + timeout;
         let mut b = frame.as_slice();
-        let id = take(&mut b)?;
-        match (&phase, id) {
-            (Phase::Login, 0) => return Err(io::Error::other(read_string(&mut b)?)),
-            (Phase::Login, 1) => {
-                return Err(io::Error::other(
-                    "เซิร์ฟเวอร์ขอการเข้ารหัส/ยืนยันบัญชี รุ่นนี้รองรับ offline-mode",
-                ))
-            }
-            (Phase::Login, 2) => {
-                wire.send(3, &[]).await?;
-                phase = Phase::Config;
-                wire.send(
-                    0,
-                    &[5, b'e', b'n', b'_', b'u', b's', 4, 0, 1, 127, 1, 0, 1, 2],
-                )
-                .await?;
-            }
-            (Phase::Login, 3) => wire.threshold = Some(take(&mut b)? as usize),
-            (Phase::Login, 4) => {
-                let mut reply = Vec::new();
-                var(take(&mut b)?, &mut reply);
-                reply.push(0);
-                wire.send(2, &reply).await?;
-            }
-            (Phase::Login, 5) | (Phase::Config, 0) => {
-                let mut reply = Vec::new();
-                string(&read_string(&mut b)?, &mut reply);
-                reply.push(0);
-                wire.send(if matches!(phase, Phase::Login) { 4 } else { 1 }, &reply)
-                    .await?;
-            }
-            (Phase::Config, 2) | (Phase::Play, 0x20) => {
+        let name = protocol.name(phase, take(&mut b)?);
+        let id = |n: &str| protocol.id(phase, n);
+        match name {
+            "disconnect" | "kick_disconnect" => {
+                let message = component(&mut b, phase == Phase::Login || v < 765)?;
                 return Err(io::Error::other(format!(
                     "เซิร์ฟเวอร์ตัดการเชื่อมต่อ: {}",
-                    String::from_utf8_lossy(b)
+                    message
                         .chars()
                         .filter(|c| !c.is_control())
                         .take(300)
                         .collect::<String>()
-                )))
+                )));
             }
-            (Phase::Config, 3) => {
-                wire.send(3, &[]).await?;
+            "encryption_begin" => {
+                return Err(io::Error::other(
+                    "เซิร์ฟเวอร์ขอการเข้ารหัส/ยืนยันบัญชี รุ่นนี้รองรับ offline-mode",
+                ))
+            }
+            "success" if v == 763 => phase = Phase::Play,
+            "success" | "start_configuration" => {
+                wire.send(
+                    id(if phase == Phase::Login {
+                        "login_acknowledged"
+                    } else {
+                        "configuration_acknowledged"
+                    })?,
+                    &[],
+                )
+                .await?;
+                phase = Phase::Configuration;
+                pose = Pose::default();
+                protocol.settings(&mut wire, phase).await?;
+            }
+            "compress" => wire.threshold = usize::try_from(take(&mut b)? as i32).ok(),
+            "login_plugin_request" | "cookie_request" => {
+                let mut reply = Vec::new();
+                if name == "cookie_request" {
+                    string(&read_string(&mut b)?, &mut reply);
+                } else {
+                    var(take(&mut b)?, &mut reply);
+                }
+                reply.push(0);
+                wire.send(
+                    id(if name == "cookie_request" {
+                        "cookie_response"
+                    } else {
+                        "login_plugin_response"
+                    })?,
+                    &reply,
+                )
+                .await?;
+            }
+            "finish_configuration" => {
+                wire.send(id("finish_configuration")?, &[]).await?;
                 phase = Phase::Play;
             }
-            (Phase::Config, 4) | (Phase::Config, 5) => wire.send(id as u8, b).await?,
-            (Phase::Config, 0xe) => wire.send(7, &[0]).await?,
-            (Phase::Config, 0x13) => {
+            "keep_alive" => wire.send(id("keep_alive")?, bytes(&mut b, 8)?).await?,
+            "ping" => wire.send(id("pong")?, bytes(&mut b, 4)?).await?,
+            "select_known_packs" => wire.send(id("select_known_packs")?, &[0]).await?,
+            "resource_pack_send" | "add_resource_pack" => {
+                let mut reply = Vec::new();
+                if v >= 765 {
+                    reply.extend(bytes(&mut b, 16)?);
+                }
+                reply.push(1); // decline, never fetch arbitrary server URLs
+                wire.send(id("resource_pack_receive")?, &reply).await?;
+            }
+            "code_of_conduct" => {
                 return Err(io::Error::other("เซิร์ฟเวอร์กำหนดให้ผู้เล่นยอมรับกฎก่อนเข้าเกม"))
             }
-            (Phase::Play, 0x30) => joined(),
-            (Phase::Play, 0x77) | (Phase::Play, 0x21) => {
-                if let Some(msg) = read_anon_nbt_text(&mut b) {
-                    on_chat(msg);
+            "login" => {
+                if v == 763 {
+                    protocol.settings(&mut wire, phase).await?;
+                }
+                if !joined {
+                    events.joined();
+                    joined = true;
                 }
             }
-            (Phase::Play, 0x46) => {
+            "respawn" => pose.loaded = false,
+            "system_chat" | "profileless_chat" | "player_chat" => {
+                let message = if name == "player_chat" {
+                    player_message(v, &mut b)
+                } else {
+                    component(&mut b, v < 765)
+                };
+                if let Ok(line) = message {
+                    if !line.trim().is_empty() {
+                        events.incoming(line);
+                    }
+                }
+            }
+            "position" => {
+                let teleport = pose.teleport(v, &mut b)?;
                 let mut reply = Vec::new();
-                var(take(&mut b)?, &mut reply);
-                wire.send(0, &reply).await?;
-                if !loaded {
-                    wire.send(0x2b, &[]).await?;
-                    loaded = true;
+                var(teleport, &mut reply);
+                wire.send(id("teleport_confirm")?, &reply).await?;
+                wire.send(id("position_look")?, &pose.position(false))
+                    .await?;
+                if !pose.loaded && v >= 769 {
+                    wire.send(id("player_loaded")?, &[]).await?;
                 }
+                pose.loaded = true;
             }
-            (Phase::Play, 0x2b) => wire.send(0x1b, b).await?,
-            (Phase::Play, 0x3b) => wire.send(0x2c, b).await?,
-            (Phase::Play, 0x0b) => wire.send(0x0a, &4f32.to_be_bytes()).await?,
-            (Phase::Play, 0x74) => {
-                wire.send(0x0f, &[]).await?;
-                phase = Phase::Config;
-                loaded = false;
+            "chunk_batch_finished" => {
+                wire.send(id("chunk_batch_received")?, &4f32.to_be_bytes())
+                    .await?
             }
             _ => {}
         }
@@ -387,190 +602,4 @@ pub async fn run(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn exact_version_in_refusal() {
-        use disiscraft::version::requested_protocol;
-        assert_eq!(requested_protocol("กรุณาใช้เวอร์ชั่นเกม 1.21.11"), Some(774));
-        assert_eq!(
-            requested_protocol("เข้า lobby ไม่ได้: เซิร์ฟนี้ใช้เวอร์ชัน 26.2"),
-            Some(776)
-        );
-        assert_eq!(requested_protocol("version 1.21.110"), None);
-        assert_eq!(requested_protocol("Disconnected"), None);
-    }
-
-    async fn tcp_pair() -> (Wire, Wire) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let socket = TcpStream::connect(listener.local_addr().unwrap())
-            .await
-            .unwrap();
-        let peer = listener.accept().await.unwrap().0;
-        let wrap = |socket| Wire {
-            socket,
-            threshold: None,
-            incoming: Default::default(),
-        };
-        (wrap(socket), wrap(peer))
-    }
-
-    #[tokio::test]
-    async fn outgoing_chat_does_not_discard_partial_header_or_body() {
-        let (mut client, mut server) = tcp_pair().await;
-        // 130 bytes, split between the VarInt bytes and again inside the body.
-        for (chunk, header, filled) in [(&[0x82][..], 1, 0), (&[1, 7, 7][..], 0, 2)] {
-            server.socket.write_all(chunk).await.unwrap();
-            tokio::time::timeout(std::time::Duration::from_secs(2), async {
-                loop {
-                    tokio::select! {
-                        biased;
-                        result = client.recv() => panic!("incomplete frame: {result:?}"),
-                        _ = tokio::task::yield_now() => {}
-                    }
-                    if client.incoming.header.len() == header && client.incoming.filled == filled {
-                        break;
-                    }
-                }
-            })
-            .await
-            .unwrap();
-            send_chat_or_command(&mut client, "/help").await.unwrap();
-            assert!(server.recv().await.unwrap().ends_with(b"help"));
-        }
-        server.socket.write_all(&[7; 128]).await.unwrap();
-        server.socket.write_all(&[1, 9]).await.unwrap();
-        assert_eq!(client.recv().await.unwrap(), vec![7; 130]);
-        assert_eq!(client.recv().await.unwrap(), [9]);
-    }
-
-    #[tokio::test]
-    async fn rejects_oversized_and_truncated_frames() {
-        let mut large = vec![];
-        var(LIMIT as u32 + 1, &mut large);
-        for (data, kind) in [
-            (large, io::ErrorKind::InvalidData),
-            (vec![0x80; 5], io::ErrorKind::InvalidData),
-            (vec![0], io::ErrorKind::InvalidData),
-            (vec![3, 1], io::ErrorKind::UnexpectedEof),
-        ] {
-            let (mut client, mut server) = tcp_pair().await;
-            server.socket.write_all(&data).await.unwrap();
-            server.socket.shutdown().await.unwrap();
-            assert_eq!(client.recv().await.unwrap_err().kind(), kind);
-        }
-    }
-
-    #[tokio::test]
-    async fn offline_774_compressed_login_configuration_and_play() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap().to_string();
-        let server = tokio::spawn(async move {
-            let (socket, _) = listener.accept().await.unwrap();
-            let mut wire = Wire {
-                socket,
-                threshold: None,
-                incoming: Default::default(),
-            };
-            let handshake = wire.recv().await.unwrap();
-            let mut h = handshake.as_slice();
-            assert_eq!(take(&mut h).unwrap(), 0);
-            assert_eq!(take(&mut h).unwrap(), 774);
-            let hello = wire.recv().await.unwrap();
-            assert_eq!(&hello[..5], &[0, 3, b'B', b'o', b't']);
-            wire.send(3, &[1]).await.unwrap();
-            wire.threshold = Some(1);
-            let mut success = hello[5..].to_vec();
-            string("Bot", &mut success);
-            success.push(0);
-            wire.send(2, &success).await.unwrap();
-            assert_eq!(wire.recv().await.unwrap(), [3]);
-            assert_eq!(wire.recv().await.unwrap()[0], 0);
-            wire.send(14, &[0]).await.unwrap();
-            assert_eq!(wire.recv().await.unwrap(), [7, 0]);
-            wire.send(3, &[]).await.unwrap();
-            assert_eq!(wire.recv().await.unwrap(), [3]);
-            wire.send(0x30, &[]).await.unwrap();
-            // Send system_chat (0x77): TAG_String ("Please /login pass") + isActionBar=false
-            let mut sys = Vec::new();
-            sys.push(8);
-            sys.extend(18u16.to_be_bytes());
-            sys.extend(b"Please /login pass");
-            sys.push(0);
-            wire.send(0x77, &sys).await.unwrap();
-            // Expect chat_command (0x06) and chat_message (0x08)
-            let cmd = wire.recv().await.unwrap();
-            let mut c = cmd.as_slice();
-            assert_eq!(take(&mut c).unwrap(), 0x06);
-            assert_eq!(read_string(&mut c).unwrap(), "login pass");
-            let chat = wire.recv().await.unwrap();
-            let mut ch = chat.as_slice();
-            assert_eq!(take(&mut ch).unwrap(), 0x08);
-            assert_eq!(read_string(&mut ch).unwrap(), "hello world");
-            wire.send(0x2b, &7i64.to_be_bytes()).await.unwrap();
-            let pong = wire.recv().await.unwrap();
-            assert_eq!(pong[0], 0x1b);
-            assert_eq!(&pong[1..], &7i64.to_be_bytes());
-        });
-        let (chat_tx, chat_rx) = tokio::sync::mpsc::channel(16);
-        let mut joined = false;
-        let mut seen_chat = Vec::new();
-        let mut dispatched = 0;
-        let _ = run(
-            &address,
-            "Bot",
-            chat_rx,
-            || joined = true,
-            || dispatched += 1,
-            |line| {
-                seen_chat.push(line);
-                let _ = chat_tx.try_send("/login pass".into());
-                let _ = chat_tx.try_send("hello world".into());
-            },
-        )
-        .await;
-        server.await.unwrap();
-        assert!(joined);
-        assert_eq!(dispatched, 2);
-        assert_eq!(seen_chat, vec!["Please /login pass"]);
-    }
-    #[test]
-    fn auto_switches_wire_protocol_after_version_refusal() {
-        let rt = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .build()
-            .unwrap();
-        for (requested, refusal) in [
-            (774, "กรุณาใช้เวอร์ชั่นเกม 1.21.11"),
-            (776, "เข้า lobby ไม่ได้: เซิร์ฟนี้ใช้เวอร์ชัน 26.2"),
-        ] {
-            rt.block_on(async {
-                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-                let address = listener.local_addr().unwrap().to_string();
-                let _session = crate::session::Session::connect(
-                    rt.handle(), std::sync::Arc::new(||{}), address, "Bot".into(), 0
-                ).unwrap();
-                for (index, expected) in [779, 779, requested].into_iter().enumerate() {
-                    let (socket, _) = tokio::time::timeout(
-                        std::time::Duration::from_secs(8), listener.accept()
-                    ).await.unwrap().unwrap();
-                    let mut wire = Wire { socket, threshold: None, incoming: Default::default() };
-                    let handshake = wire.recv().await.unwrap();
-                    let mut data = handshake.as_slice();
-                    assert_eq!(take(&mut data).unwrap(), 0);
-                    assert_eq!(take(&mut data).unwrap(), expected);
-                    let _request = wire.recv().await.unwrap();
-                    let message = match index {
-                        0 => serde_json::json!({"version":{"name":"Velocity","protocol":779},"players":{"online":0,"max":10},"description":"mock"}),
-                        1 => serde_json::json!({"text":refusal}),
-                        _ => serde_json::json!({"text":"end of test"}),
-                    };
-                    let mut reply = Vec::new();
-                    string(&message.to_string(), &mut reply);
-                    wire.send(0, &reply).await.unwrap();
-                }
-        });
-        }
-    }
-}
+mod tests;

@@ -22,6 +22,36 @@ impl Reporter {
     }
 }
 
+impl crate::legacy::Events for Reporter {
+    fn joined(&mut self) {
+        self.report(SessionEvent::Joined);
+    }
+
+    fn dispatched(&mut self) {
+        self.pacer.sent(Instant::now());
+        self.report(SessionEvent::ChatDispatched);
+    }
+
+    fn incoming(&mut self, line: String) {
+        if self.capture_chat.load(std::sync::atomic::Ordering::Relaxed)
+            && self
+                .chat_out
+                .try_send(line.chars().take(2048).collect())
+                .is_ok()
+        {
+            (self.wake)();
+        }
+    }
+
+    fn outgoing(&mut self) -> Option<String> {
+        if self.pacer.ready(Instant::now()) {
+            self.chat_in.try_recv().ok()
+        } else {
+            None
+        }
+    }
+}
+
 impl Behavior for Reporter {
     fn interests(&self) -> ghast_client::Interests {
         use ghast_client::Interests;
@@ -172,27 +202,18 @@ impl Session {
         let (metrics, readings) = tokio::sync::watch::channel(None);
         let (stop, cancel) = oneshot::channel();
         let (tx, events) = mpsc::channel();
-        let mut legacy_chat_in = Some(chat_in);
-        let legacy_chat_out = chat_out.clone();
         let capture_chat = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let capture_worker = capture_chat.clone();
         let worker = runtime.spawn(async move {
-            let (dummy_tx, dummy_rx) = tokio::sync::mpsc::channel(1);
-            let reporter_chat_in = if version == 774 {
-                dummy_rx
-            } else {
-                legacy_chat_in.take().unwrap_or(dummy_rx)
-            };
-            drop(dummy_tx);
             let mut reporter = Reporter {
                 events: tx,
                 readings: metrics,
                 command: automation,
-                chat_in: reporter_chat_in,
+                chat_in,
                 scheduled,
                 pacer: Default::default(),
                 chat_out,
-                capture_chat: capture_worker.clone(),
+                capture_chat: capture_worker,
                 bag: inventory,
                 combat: rules,
                 driver: crate::control::Driver::new(manual),
@@ -232,42 +253,8 @@ impl Session {
                 let mut retried = false;
                 loop {
                     active.send_replace(chosen);
-                    let reason = if chosen == 774 {
-                        let events = reporter.events.clone();
-                        let joined = wake.clone();
-                        let chat_ready = wake.clone();
-                        let chat_out = legacy_chat_out.clone();
-                        let capture = capture_worker.clone();
-                        let rx = legacy_chat_in.take().unwrap_or_else(|| {
-                            std::mem::replace(
-                                &mut reporter.chat_in,
-                                tokio::sync::mpsc::channel(1).1,
-                            )
-                        });
-                        let dispatch = events.clone();
-                        let written = wake.clone();
-                        match crate::legacy::run(
-                            &endpoint,
-                            &name,
-                            rx,
-                            move || {
-                                let _ = events.send(SessionEvent::Joined);
-                                joined();
-                            },
-                            move || {
-                                let _ = dispatch.send(SessionEvent::ChatDispatched);
-                                written();
-                            },
-                            move |line| {
-                                if capture.load(std::sync::atomic::Ordering::Relaxed)
-                                    && chat_out.try_send(line.chars().take(2048).collect()).is_ok()
-                                {
-                                    chat_ready();
-                                }
-                            },
-                        )
-                        .await
-                        {
+                    let reason = if (763..=774).contains(&chosen) {
+                        match crate::legacy::run(chosen, &endpoint, &name, &mut reporter).await {
                             Err(e) => e.to_string(),
                             Ok(()) => "สิ้นสุดการเชื่อมต่อ".into(),
                         }

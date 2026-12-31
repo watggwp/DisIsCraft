@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch feature/phase-a · Git HEAD ตอนบันทึก 804289b docs: link the 2.2.0 executable and record the live upgrade check
-- Phase A3 · A1–A2 รวมการเลือกรุ่นใน core/src/version.rs ใช้กับ Auto, LAN, profiles, updater และการต่อใหม่ เพิ่ม 775, 777 ด้วย Ghast
-- ผลตรวจ Windows cargo check และ cargo test --locked core 4 desktop 72 ข้าม 5 npm.cmd run build ผ่าน รวม TCP handshake ปฏิเสธทุกกลุ่ม 26.x และทดสอบ profile round trip ยังไม่ใช่การเล่นบนเซิร์ฟเวอร์จริง
-- ถัดไป ตรวจ packet ID และรูปแบบต่างรุ่นของ 763–774 จาก minecraft-data แล้วต่อ transport เดิม
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, core/src/version.rs, desktop/Cargo.toml, desktop/src/legacy.rs, desktop/src/main.rs, desktop/src/profiles.rs, desktop/src/profiles/repository.rs, desktop/src/session.rs, desktop/src/session/tests.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs, desktop/src/updater/view.rs ตรวจ git log และ git status จริงเสมอ
+- Branch feature/phase-a · Git HEAD ตอนบันทึก 9708608 feat: share Java version selection and enable 26.1.x and 26.3
+- Phase A4 · A3 ผ่านแล้ว อัปเดต registry, legacy.rs, packets.rs, tests.rs, session/transport.rs ใช้คิวเดิมเมื่อ Auto ลองใหม่
+- ผลตรวจ Windows cargo fmt, cargo test --locked core 4 desktop 73 ข้าม 5 และ npm.cmd run build ผ่าน รวม compressed_offline_matrix ของ 763–774 เฉพาะ mock
+- ถัดไป เพิ่มการควบคุมและอ่านค่าโดยใช้ Driver และ Scheduler ร่วมกัน
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, core/src/version.rs, desktop/src/legacy.rs, desktop/src/session.rs, desktop/src/session/transport.rs, desktop/src/session/view.rs, desktop/src/legacy/, desktop/tools/ ตรวจ git log และ git status จริงเสมอ
 - ผู้ใช้อนุมัติ Phase A สำหรับ 1.20.x, 1.21.x และ 26.x เลือก v2.3.0 แบบ EXE ไม่เซ็นพร้อม SHA256 หลังผ่านการทดสอบจึง build, push, tag และเผยแพร่ ไม่แตะ EXE เดิม
 - ข้อจำกัด ยังไม่มีใบรับรองสำหรับทดสอบไฟล์ที่เซ็นโดยเจ้าของ ยังไม่ทดสอบมือถือข้ามเครื่องหรือเซิร์ฟเวอร์เกมจริง รอยืนยันสิทธิ์โลโก้และเอกสารแจก ดู WORK_PLAN.md และ THIRD_PARTY.md
 

@@ -14,8 +14,8 @@
 ฐาน main 804289b (v2.2.0 ที่ 02abddf) สาขา feature/phase-a เจ้าของเลือก v2.3.0 แบบ EXE พร้อม SHA256 ไม่เซ็น และให้ push/tag/ปล่อยหลังทดสอบผ่านเท่านั้น ขอบเขต Windows x64 และ LAN
 - [x] A1 ตรวจ Mojang และ minecraft-data แยกแต่ละ state และกลุ่มโปรโตคอล ออกแบบทะเบียนรุ่นกลาง
 - [x] A2 รองรับ 26.1.x, 26.3 ด้วย Ghast ตรวจ auto/manual, fallback, profiles, desktop, LAN และรุ่นเดิม
-- [~] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
-- [ ] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
+- [x] A3 เชื่อม 1.20.x และ 1.21.x รวม login, config, play, การส่งแชต คำสั่ง keepalive และ compression โดยตรวจ schema ก่อนนำมาใช้
+- [~] A4 ทดสอบ HP, ตำแหน่ง, เคลื่อนที่, ปุ่มเมาส์, hotbar, ชุดคำสั่งและระบบอัตโนมัติ
 - [ ] A5 ทดสอบการรับและส่งกระเป๋า เมนูเซิร์ฟเวอร์ การย้ายของและตรวจ sync
 - [ ] A6 ทดสอบราย protocol กับ mock ในเครื่อง ตรวจผล Windows และ LAN แยกจาก test จริง ทวน limits และ regression
 - [ ] A7 เตรียม v2.3.0 พร้อมเอกสาร ลิขสิทธิ์ build EXE ในโฟลเดอร์โดยไม่ทับ EXE เดิม
@@ -254,3 +254,8 @@
 - 804289b · A1 A2 · ตรวจ 26 รุ่นเต็มใน Mojang launcher manifest ได้กลุ่ม 763–779 รวม 17 กลุ่ม โปรโตคอลเดียวกันใช้รายการร่วมกัน · minecraft-data 3.120.0 มี schema 763–775 รายชื่อถึง 778 ไม่มี schema 776–779 ตรวจ 26.x ผ่านโค้ด Ghast ที่โปรเจกต์ใช้อยู่ ไม่เพิ่ม packet ID เอง · ต่อไป เปิด Ghast 775 และ 777 สร้างทะเบียนรุ่นกลางและทดสอบ desktop + profile และ TCP mock
 - 804289b · A1 A2 · core/src/version.rs รวม protocol, ชื่อย่อและเวอร์ชันที่ใช้ร่วมกัน 26.1, 26.1.1, 26.1.2 เปิด Ghast 775 และ 777 ใช้ทะเบียนเดียวใน desktop, profiles, หน้าอัปเดตและ Auto · cargo check --locked --manifest-path desktop/Cargo.toml ผ่าน · ต่อไป ทดสอบชื่อและ alias, การปฏิเสธ TCP, profiles, layout, npm แล้ว commit
 - 804289b · A3 · A1–A2 รวมการเลือกรุ่นใน core/src/version.rs ใช้กับ Auto, LAN, profiles, updater และการต่อใหม่ เพิ่ม 775, 777 ด้วย Ghast · Windows cargo check และ cargo test --locked core 4 desktop 72 ข้าม 5 npm.cmd run build ผ่าน รวม TCP handshake ปฏิเสธทุกกลุ่ม 26.x และทดสอบ profile round trip ยังไม่ใช่การเล่นบนเซิร์ฟเวอร์จริง · ต่อไป ตรวจ packet ID และรูปแบบต่างรุ่นของ 763–774 จาก minecraft-data แล้วต่อ transport เดิม
+- 9708608 · A3 · รวมรายการรุ่นและเปิด 775/777 ใน Ghast แล้ว · Windows core 4 desktop 72 ข้าม 5 npm build ผ่าน · ต่อไป เพิ่มตาราง wire protocol จาก minecraft-data ให้เชื่อม 763–774 ได้แบบ bounded
+- 9708608 · A3 · เพิ่ม generator ตรวจชื่อ state, direction, packet และ schema ของ 763–774 จาก minecraft-data@3.120.0 แยกแชตของ Reporter ออกจากการเลือก transport เพื่อไม่ให้ Auto ทิ้งคิว · node desktop/tools/generate_protocols.cjs ผ่าน ยังไม่ทดสอบ Rust ระหว่างเปลี่ยน transport · ต่อไป ทดสอบ TCP ทุกกลุ่มรวม compression และการปฏิเสธ
+- 9708608 · A3 · ต่อ Wire จากตาราง 763–774 เข้ากับ Reporter แล้ว รองรับ Login ตรงหรือผ่าน configuration แชต JSON/NBT และตำแหน่งสองแบบ จำกัดเวลาส่ง · ตรวจ schema ของ settings, resource pack, chat, position จาก minecraft-data แล้ว · ต่อไป รัน regression และเขียน mock 12 กลุ่ม
+- 9708608 · A3 · ย้าย legacy tests และเพิ่ม TCP mock สำหรับ 12 โปรโตคอลตรวจ Login Start การบีบอัด การตั้งค่า รูปแบบแชตและตำแหน่งจริงระดับไบต์ · cargo test legacy:: เดิมผ่าน 5 ก่อนเพิ่ม matrix · ต่อไป รันทดสอบทั้งหมด ตรวจ generator แล้ว commit
+- 9708608 · A4 · A3 ผ่านแล้ว อัปเดต registry, legacy.rs, packets.rs, tests.rs, session/transport.rs ใช้คิวเดิมเมื่อ Auto ลองใหม่ · Windows cargo fmt, cargo test --locked core 4 desktop 73 ข้าม 5 และ npm.cmd run build ผ่าน รวม compressed_offline_matrix ของ 763–774 เฉพาะ mock · ต่อไป เพิ่มการควบคุมและอ่านค่าโดยใช้ Driver และ Scheduler ร่วมกัน

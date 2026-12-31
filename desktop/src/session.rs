@@ -96,7 +96,7 @@ pub enum RowAction {
 impl Session {
     pub fn control_action(&self, command: &str) -> bool {
         use crate::control::{Action, Input};
-        if self.metric() != 1 || *self.selected.borrow() == 774 {
+        if self.metric() != 1 || (763..=774).contains(&*self.selected.borrow()) {
             return false;
         }
         let input = match command {

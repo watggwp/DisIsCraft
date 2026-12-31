@@ -193,12 +193,14 @@ impl Session {
             ui.add(egui::Label::new(egui::RichText::new(&self.feedback).color(color)).wrap());
         }
 
-        if *self.selected.borrow() == 774 {
+        if (763..=774).contains(&*self.selected.borrow()) {
             ui.add_space(6.0);
             ui.label(
-                egui::RichText::new("รุ่น 1.21.11 รองรับการเข้าเกม ส่งแชต และ /login ส่วน D-Pad และกระเป๋าใช้กับ 26.2–26.4.1")
-                    .size(12.0)
-                    .color(p.muted),
+                egui::RichText::new(
+                    "รุ่นนี้รองรับการเข้าเกม ส่งแชต และ /login ส่วน D-Pad และกระเป๋าใช้กับ 26.2–26.4.1",
+                )
+                .size(12.0)
+                .color(p.muted),
             );
             return;
         }
@@ -393,11 +395,17 @@ impl Session {
 
     pub fn tools(&mut self, ui: &mut egui::Ui, inventory: bool, p: &crate::theme::Palette) {
         use crate::theme;
-        if *self.selected.borrow() == 774 {
+        if (763..=774).contains(&*self.selected.borrow()) {
             ui.horizontal_wrapped(|ui| {
                 theme::status_dot(ui, if self.metric() == 1 { p.mint } else { p.muted }, false);
                 ui.label(egui::RichText::new(&self.player).strong().size(16.0));
-                theme::pill(ui, "1.21.11", p.violet, p.surface_alt, Some(p.border));
+                theme::pill(
+                    ui,
+                    disiscraft::version::label(*self.selected.borrow()),
+                    p.violet,
+                    p.surface_alt,
+                    Some(p.border),
+                );
                 ui.label(
                     egui::RichText::new("เครื่องมือในเกมรองรับ 26.2, 26.4 และ 26.4.1").color(p.muted),
                 );
