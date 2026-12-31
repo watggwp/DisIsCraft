@@ -666,6 +666,8 @@ dependencies = [
  "flate2",
  "ghast-client",
  "ghast-inventory",
+ "hyper",
+ "hyper-util",
  "image",
  "md-5",
  "serde",

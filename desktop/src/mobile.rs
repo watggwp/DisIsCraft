@@ -41,7 +41,34 @@ fn local(ip: IpAddr) -> bool {
     matches!(ip, IpAddr::V4(v) if v.is_private() || v.is_loopback() || v.is_link_local())
 }
 
+// Smooth bursts of pointer events while bounding render and command work per tab.
+struct Rate {
+    available: f64,
+    last: Instant,
+}
+impl Rate {
+    const BURST: f64 = 12.;
+    fn new() -> Self {
+        Self {
+            available: Self::BURST,
+            last: Instant::now(),
+        }
+    }
+    fn allow(&mut self, now: Instant) -> bool {
+        self.available = (self.available
+            + now.saturating_duration_since(self.last).as_secs_f64() * 45.)
+            .min(Self::BURST);
+        self.last = now;
+        if self.available < 1. {
+            return false;
+        }
+        self.available -= 1.;
+        true
+    }
+}
+
 struct Device {
+    rate: Rate,
     id: Uuid,
     number: u64,
     ip: IpAddr,
@@ -83,6 +110,7 @@ impl Access {
         let id = Uuid::new_v4();
         self.last_number += 1;
         self.devices.push(Device {
+            rate: Rate::new(),
             id,
             number: self.last_number,
             ip,
@@ -132,7 +160,8 @@ async fn guard(
 ) -> Result<Response, StatusCode> {
     {
         let matches = |name: header::HeaderName, expected: &str| {
-            req.headers().get(name).is_some_and(|v| v == expected)
+            let mut values = req.headers().get_all(name).iter();
+            values.next().is_some_and(|v| v == expected) && values.next().is_none()
         };
         if !local(addr.ip())
             || !matches(header::HOST, &s.host)
@@ -182,13 +211,15 @@ async fn render(
     req: Request,
 ) -> Result<Response, StatusCode> {
     let (parts, body) = req.into_parts();
-    let _permit = s
-        .access
-        .lock()
-        .unwrap()
-        .authorize(addr.ip(), &parts.headers)?
-        .slot
-        .clone()
+    let slot = {
+        let mut access = s.access.lock().unwrap();
+        let device = access.authorize(addr.ip(), &parts.headers)?;
+        if !device.rate.allow(Instant::now()) {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
+        device.slot.clone()
+    };
+    let _permit = slot
         .try_acquire_owned()
         .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     let limit = if parts.headers.contains_key("x-lan-import") {
@@ -204,6 +235,10 @@ async fn render(
     let (reply, rx) = oneshot::channel();
     {
         let mut access = s.access.lock().unwrap();
+        access.frames.retain(|f| !f.reply.is_closed());
+        if access.frames.len() >= MAX_CLIENTS {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
         let device = access.authorize(addr.ip(), &parts.headers)?;
         if device.seq.checked_add(1) != Some(input.seq) {
             return Err(StatusCode::CONFLICT);
@@ -297,7 +332,7 @@ impl Mobile {
             ctx,
             access: access.clone(),
         };
-        let app = Router::new()
+        let app: Router = Router::new()
             .route("/", get(|| async { Html(include_str!("mobile.html")) }))
             .route(
                 "/mobile.css",
@@ -323,11 +358,31 @@ impl Mobile {
             .layer(middleware::from_fn_with_state(state.clone(), guard))
             .with_state(state);
         let task = runtime.spawn(async move {
-            let _ = axum::serve(
-                listener,
-                app.into_make_service_with_connect_info::<SocketAddr>(),
-            )
-            .await;
+            // Own the connections as well as the listener. Aborting the parent drops
+            // this JoinSet, including idle keep-alive sockets and unfinished uploads.
+            let mut connections = tokio::task::JoinSet::new();
+            loop {
+                tokio::select! {
+                    _ = connections.join_next(), if !connections.is_empty() => {}
+                    accepted = listener.accept(), if connections.len() < 64 => {
+                        let Ok((socket, addr)) = accepted else {
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                            continue;
+                        };
+                        if !local(addr.ip()) { continue; }
+                        let service = app.clone().layer(axum::Extension(ConnectInfo(addr)));
+                        connections.spawn(async move {
+                            let io = hyper_util::rt::TokioIo::new(socket);
+                            let service = hyper_util::service::TowerToHyperService::new(service);
+                            let _ = hyper::server::conn::http1::Builder::new()
+                                .timer(hyper_util::rt::TokioTimer::new())
+                                .header_read_timeout(Duration::from_secs(10))
+                                .max_buf_size(32 * 1024)
+                                .serve_connection(io, service).await;
+                        });
+                    }
+                }
+            }
         });
         Ok(Self {
             url,

@@ -49,6 +49,18 @@ fn lan_auto_connects_multiple_tabs_and_disconnects_independently() {
         403
     );
     assert_eq!(send("/frame", "unknown", "{}").0, 401);
+    let mut wrong_host = TcpStream::connect(addr).unwrap();
+    wrong_host
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    write!(
+        wrong_host,
+        "GET / HTTP/1.1\r\nHost: wrong.invalid\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut header = [0; 12];
+    wrong_host.read_exact(&mut header).unwrap();
+    assert_eq!(&header, b"HTTP/1.1 403");
 
     let connect = || {
         let (status, token) = send("/connect", "", "");
@@ -214,4 +226,85 @@ fn lan_address_and_session_boundaries() {
     assert_eq!(access.connect(ip), Err(StatusCode::TOO_MANY_REQUESTS));
     access.disconnect(other);
     assert!(access.connect(ip).is_ok());
+}
+
+#[test]
+fn tab_rate_recovers_and_does_not_block_other_tabs() {
+    let mut first = Rate::new();
+    let mut second = Rate::new();
+    let at = Instant::now();
+    for _ in 0..12 {
+        assert!(first.allow(at));
+    }
+    assert!(!first.allow(at));
+    assert!(second.allow(at));
+    assert!(first.allow(at + Duration::from_millis(25)));
+}
+
+#[test]
+fn closing_lan_drops_connections_and_reopening_invalidates_old_tabs() {
+    let ctx = egui::Context::default();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = socket.local_addr().unwrap();
+    let url = format!("http://{address}");
+    let web = Mobile::listen(&rt, ctx.clone(), socket).unwrap();
+    assert_eq!(web.url, url);
+    assert_eq!(
+        TcpListener::bind(address).unwrap_err().kind(),
+        io::ErrorKind::AddrInUse
+    );
+    let connect = || String::from_utf8(request(address, "/connect", &url, "", "").1).unwrap();
+    let first = connect();
+    let second = connect();
+    assert_ne!(first, second);
+    let mut streams: Vec<_> = [&first,&second].into_iter().map(|key|{
+        let mut stream = TcpStream::connect(address).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        write!(stream,"POST /frame HTTP/1.1\r\nHost: {address}\r\nOrigin: {url}\r\nAuthorization: Bearer {key}\r\nContent-Length: 1024\r\n\r\n{{").unwrap();
+        stream
+    }).collect();
+    for _ in 0..100 {
+        if web
+            .access
+            .lock()
+            .unwrap()
+            .devices
+            .iter()
+            .all(|d| d.slot.available_permits() == 0)
+        {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(web
+        .access
+        .lock()
+        .unwrap()
+        .devices
+        .iter()
+        .all(|d| d.slot.available_permits() == 0));
+    drop(web);
+    for stream in &mut streams {
+        let mut b = [0; 1];
+        match stream.read(&mut b) {
+            Ok(0) => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted
+                ) => {}
+            other => panic!("connection still alive {other:?}"),
+        }
+    }
+    drop(streams);
+    assert!(TcpStream::connect_timeout(&address, Duration::from_millis(150)).is_err());
+    let socket = TcpListener::bind(address).unwrap();
+    let reopened = Mobile::listen(&rt, ctx, socket).unwrap();
+    assert_eq!(reopened.url, url);
+    for key in [first, second] {
+        assert_eq!(request(address, "/frame", &url, &key, "{}").0, 401);
+    }
+    let _ = connect();
+    assert_eq!(reopened.clients().len(), 1);
 }

@@ -85,7 +85,7 @@ impl Dashboard {
                     !running,
                     egui::TextEdit::singleline(&mut self.lan_port)
                         .desired_width(76.)
-                        .char_limit(5)
+                        .char_limit(16)
                         .hint_text("8765"),
                 );
                 if running {

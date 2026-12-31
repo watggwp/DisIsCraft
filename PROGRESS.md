@@ -1,12 +1,12 @@
 # CURRENT CHECKPOINT
 
-- Branch `improvement/v2.2` · Git HEAD `648ebbc fix: verify signed Windows updates against a pinned publisher key` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
-- Phase 1.5b · ยกเลิก pairing และ role
-- งานและเหตุผล mobile.rs, mobile/*, pages, profiles, selection_ui และ README ใช้ URL เดียวทุกแท็บ ปิด export รหัสและการตั้งค่า host บนเว็บ ไม่ย้อนงานบั๊กอื่น
-- ทดสอบ Windows cargo test --locked core 3/3 desktop 55 ผ่าน 4 ข้าม npm.cmd run build ผ่าน รวม HTTP loopback 2 แท็บและตรวจหน้าเว็บไม่เสนอ host controls
-- ถัดไป เสริมปิด connection, จำกัดคิวและ rate, ทดสอบหลาย browser จริง
+- Branch `improvement/v2.2` · Git HEAD `99b089d fix: restore direct multi-device LAN access and keep host controls local` ในขณะบันทึก ตรวจ `git log -5 --oneline` อีกครั้งหลัง commit
+- Phase 1.5a · ปิดทุก socket และจำกัดอัตรา LAN
+- งานและเหตุผล mobile.rs, panel, mobile.js, tests และ Cargo ตรวจ private bind, port, Host, Origin, replay, ขนาด, rate, queue และยกเลิก JoinSet ไม่เหลือ keep-alive
+- ทดสอบ Windows cargo test --locked core 3/3, desktop 57 ผ่าน ข้าม 4 รวม mock และ npm.cmd run build ผ่าน Playwright loopback 4 ขนาดผ่าน desktop/target/review-direct, ปิดระหว่าง 2 upload และเปิดพอร์ตเดิมผ่าน
+- ถัดไป ทดสอบ browser สองเครื่องสั่งบอทร่วมแบบจำลองและจำกัดคิวที่ตัวบอท
 - ข้อจำกัด ฐาน LAN เดิม 13 ไฟล์อยู่ใน 57d8b90 ตามคำสั่ง push ล่าสุด ตรวจ git diff และ git diff --cached ก่อน stage เสมอ ห้ามรวมงานเดิมที่ไม่ได้รับอนุญาต
-- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M README.md, M desktop/src/mobile.rs, M desktop/src/mobile/frame.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs, M desktop/src/pages.rs, M desktop/src/profiles.rs, M desktop/src/selection_ui.rs
+- ไฟล์ยังไม่ commit ขณะตรวจ รวม WORK_PLAN.md, PROGRESS.md และ M desktop/Cargo.lock, M desktop/Cargo.toml, M desktop/src/mobile.rs, M desktop/src/mobile/mobile.js, M desktop/src/mobile/panel.rs, M desktop/src/mobile/tests.rs
 - ผลก่อนหน้าและงานค้างดู WORK_PLAN.md ไม่ได้ต่อเซิร์ฟเวอร์จริง ไม่ push/tag/เผยแพร่
 
 <!-- checkpoint end -->

@@ -180,6 +180,15 @@ async function poll(){
     upload=undefined;
     const response=await post("/frame",JSON.stringify(request),ticket,request.upload!==undefined);
     if(run!==epoch)return;
+    // 429 is emitted only before admission. Retain input in order, including
+    // pointer-up, and never replay an accepted or ambiguous request.
+    if(response.status===429) {
+      events.unshift(...list);
+      if(events.length>500) return stop("คิวเต็ม กรุณาเชื่อมต่อใหม่");
+      if(request.upload!==undefined)upload=request.upload;
+      delay=100;
+      return;
+    }
     if(!response.ok)return stop(response.status===401?"สิ้นสุดการเชื่อมต่อแท็บนี้แล้ว":"ขาดการเชื่อมต่อ กรุณาลองอีกครั้ง");
     const packet=await response.arrayBuffer();
     if(run!==epoch)return;
@@ -202,7 +211,7 @@ async function poll(){
   }finally{
     if(run===epoch){
       busy=false;
-      schedule(events.length||upload!==undefined?0:delay);
+      schedule(delay===100?delay:events.length||upload!==undefined?0:delay);
     }
   }
 }
