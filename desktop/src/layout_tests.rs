@@ -11,7 +11,7 @@ pub(super) fn sample() -> Dashboard {
         s.sample_online();
         d.engine.sessions.push(s);
     }
-    d.ops.jobs.push((operations::now() + 2500, false));
+    d.engine.scheduler.jobs.push((session::now() + 2500, false));
     d.engine
         .history
         .push_back("play.example.org:25565  ·  Player0123456789  ·  เข้าเกมแล้ว".into());

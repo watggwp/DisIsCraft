@@ -114,7 +114,7 @@ impl Dashboard {
                     let n = match id {
                         Page::Fleet => self.engine.sessions.len(),
                         Page::Log => self.engine.history.len(),
-                        Page::Schedule => self.ops.jobs.len(),
+                        Page::Schedule => self.engine.scheduler.jobs.len(),
                         _ => 0,
                     };
                     if n > 0 {

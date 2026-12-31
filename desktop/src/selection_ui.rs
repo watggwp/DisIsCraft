@@ -179,7 +179,7 @@ impl Dashboard {
                 if theme::primary_button(ui, "เริ่มที่เลือก", pal).clicked()
                 {
                     for &i in &targets {
-                        self.engine.sessions[i].start(&self.runtime, &crate::engine_wake(ctx));
+                        self.engine.sessions[i].start(self.runtime.handle(), &self.wake);
                     }
                 }
                 if theme::danger_button(ui, "หยุดที่เลือก", pal).clicked() {

@@ -139,7 +139,7 @@ impl Behavior for Reporter {
 
 impl Session {
     pub fn connect(
-        runtime: &Runtime,
+        runtime: &Handle,
         wake: Wake,
         address: String,
         player: String,
@@ -171,7 +171,7 @@ impl Session {
         let legacy_chat_out = chat_out.clone();
         let capture_chat = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let capture_worker = capture_chat.clone();
-        runtime.spawn(async move {
+        let worker = runtime.spawn(async move {
             let (dummy_tx, dummy_rx) = tokio::sync::mpsc::channel(16);
             let reporter_chat_in = if version == 774 {
                 dummy_rx
@@ -222,7 +222,8 @@ impl Session {
                     active.send_replace(chosen);
                     let reason = if chosen == 774 {
                         let events = reporter.events.clone();
-                        let repaint = wake.clone();
+                        let joined = wake.clone();
+                        let chat_ready = wake.clone();
                         let chat_out = legacy_chat_out.clone();
                         let capture = capture_worker.clone();
                         let rx = legacy_chat_in.take().unwrap_or_else(|| {
@@ -237,11 +238,13 @@ impl Session {
                             rx,
                             move || {
                                 let _ = events.send(SessionEvent::Joined);
-                                repaint();
+                                joined();
                             },
                             move |line| {
-                                if capture.load(std::sync::atomic::Ordering::Relaxed) {
-                                    let _ = chat_out.try_send(line.chars().take(2048).collect());
+                                if capture.load(std::sync::atomic::Ordering::Relaxed)
+                                    && chat_out.try_send(line.chars().take(2048).collect()).is_ok()
+                                {
+                                    chat_ready();
                                 }
                             },
                         )
@@ -324,12 +327,13 @@ impl Session {
             redaction: Default::default(),
             login_pass: String::new(),
             auto_login: false,
-            sent_auto_login: false,
+            auto_login_due: false,
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
             inv_notice: 0,
 
+            worker: Some(worker),
             stop: Some(stop),
             events,
             status: "กำลังเข้าสู่ระบบ…".into(),

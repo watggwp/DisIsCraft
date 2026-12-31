@@ -25,8 +25,8 @@
 
 ## P2 • โครงสร้างและประสิทธิภาพ
 - [x] 2.1 แยก BotState, lifecycle enum, SessionManager, event API ออกจาก egui และข้อความแสดงผล
-- [~] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
-- [ ] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
+- [x] 2.2 ย้าย reconnect, auto-login, AutomationScheduler ออกจาก UI loop และ graceful shutdown ใน desktop
+- [~] 2.3 CommandQueue จำกัด chat/action และ rate, backpressure และ feedback
 - [ ] 2.4 แยก InventoryService, inventory_ui, session และ ProfileRepository ให้เหมาะสม รักษาข้อมูลและ migration ย้อนกลับได้
 - [ ] 2.5 ตรวจ Windows dialogs, font, metrics, updater, สถานะ React/Tauri และ regression เดิมทุกโหมด
 
@@ -100,3 +100,7 @@
 - e3eef7c · 2.1 · กลับมาที่ e3eef7c ตรวจ AGENTS, README, WORK_PLAN, PROGRESS, git log และ diff ทั้ง index/working tree ว่าง พบว่า Session::refresh กับ metric ยังใช้ข้อความไทยตัดสินสถานะ · ทวนผล e392530 core 3, desktop 58 ผ่าน 4 ข้าม npm build และ LAN Playwright loopback ผ่าน ไม่ทำงาน Phase 1 ซ้ำ · ต่อไป แยก session lifecycle และ event API ออกจาก UI แล้วตรวจ regression ก่อนย้ายเวลาให้ Tokio
 - e3eef7c · 2.1 · session.rs, session/{transport,manager,view,tests}, main.rs และจุดเรียกแยก BotState, SessionEvent และ SessionManager การแสดงผลอยู่ใน view · เริ่ม regression พร้อมเคสข้อความจาก server เหมือนสถานะ · ต่อไป ตรวจ compiler, tests และสถานะก่อน commit
 - e3eef7c · 2.2 · 2.1 แยก BotState, SessionEvent, SessionManager และ transport, view, tests ออกจาก session.rs ใช้ Wake callback แทน egui ใน engine · Windows cargo test --locked core 3/3 desktop 59 ผ่าน ข้าม 4 npm.cmd run build ผ่าน เทสต์ข้อความเลียนแบบสถานะจากเซิร์ฟเวอร์ผ่าน mock · ต่อไป ย้าย timer และ processing เข้า Tokio พร้อม shutdown และทดสอบโดยไม่วาดเฟรม
+- 040a491 · 2.2 · commit ก่อนหน้าผ่านการตรวจ · แยก BotState, SessionEvent, SessionManager และ transport, view, tests ออกจาก session.rs ใช้ Wake callback แทน egui ใน engine · Windows desktop 59 ผ่าน ข้าม 4 core 3 npm build ผ่าน เทสต์ข้อความเลียนแบบสถานะจากเซิร์ฟเวอร์ผ่าน mock · ต่อไป ย้าย timer และ processing เข้า Tokio พร้อม shutdown และทดสอบโดยไม่วาดเฟรม
+- 040a491 · 2.2 · เพิ่ม Engine และ AutomationScheduler ใน session/manager ย้ายงานตามเวลาและ session events สู่ Tokio แจ้ง UI เมื่อมี event และหยุดงานเมื่อปิดหน้าต่าง · เริ่มทดสอบ auto-login, retry, ตารางเวลา และ shutdown ไม่มี UI tick โดยใช้ mock loopback · ต่อไป ตรวจ compiler และ regression tests
+- 040a491 · 2.2 · กำหนดเวลารอปิดรวม 2 วินาที และให้ auto-login เริ่มเมื่อรับ Joined เท่านั้น ป้องกันส่งรหัสระหว่างพิมพ์ · desktop 61 ผ่าน 4 ข้ามก่อนปรับเงื่อนไขเพิ่มเติม รวมทดสอบ engine ไม่ใช้ frame และ TCP shutdown · ต่อไป รัน suite เต็มและ LAN บน Chromium หลังปรับ
+- 040a491 · 2.3 · 2.2 ย้าย timer, auto-login, retry, AutomationScheduler ออกจาก Dashboard::draw ทำงานตาม event บน Tokio ปิด listener และหยุด worker ก่อนปิดแอป · Windows cargo test --locked core 3/3 desktop 61 ผ่าน ข้าม 4 npm.cmd run build ผ่าน ทดสอบตั้งเวลา ล็อกอิน retry และปิด socket โดยไม่ใช้ frame ผ่าน Playwright LAN 4 ขนาดและสองจอ mock ผ่าน · ต่อไป รวมเพดานและ feedback ของคิวฝั่งบอท และจำกัด rate ระหว่างคำสั่งตามรอบกับแชต

@@ -121,7 +121,7 @@ impl Dashboard {
     pub(super) fn fleet(
         &mut self,
         ui: &mut Ui,
-        ctx: &egui::Context,
+        _ctx: &egui::Context,
         p: &Palette,
         counts: [usize; 4],
     ) {
@@ -218,7 +218,7 @@ impl Dashboard {
                             {
                                 for &i in &indices {
                                     self.engine.sessions[i]
-                                        .start(&self.runtime, &crate::engine_wake(ctx));
+                                        .start(self.runtime.handle(), &self.wake);
                                 }
                             }
                             if theme::danger_button(ui, "หยุดทั้งหมด", p)
@@ -239,7 +239,7 @@ impl Dashboard {
                         ui.separator();
                         let result = ui
                             .push_id(&s.player.clone(), |ui| {
-                                s.row(ui, &self.runtime, p, self.scene)
+                                s.row(ui, self.runtime.handle(), &self.wake, p, self.scene)
                             })
                             .inner;
                         match result {

@@ -14,7 +14,13 @@ impl Dashboard {
             Page::Connect => self.connect_form(ui, ctx, p),
             Page::Manual => self.compact_manual(ui, ctx, p),
             Page::Log => self.log_view(ui, p),
-            Page::Schedule => self.ops.schedule(ui, p),
+            Page::Schedule => {
+                let before = self.engine.scheduler.jobs.len();
+                self.engine.scheduler.schedule(ui, p);
+                if before != self.engine.scheduler.jobs.len() {
+                    (self.wake)();
+                }
+            }
             Page::Version if mobile::remote(ctx) => {
                 ui.label(format!("DisIsCraft {}", env!("CARGO_PKG_VERSION")));
                 theme::hint(ui, "ตรวจและติดตั้งอัปเดตได้ที่เครื่องหลักเท่านั้น", p);
@@ -79,7 +85,7 @@ impl Dashboard {
                         s.tools(ui, bag, p);
                         if s.metric() == 3 && theme::primary_button(ui, "เริ่มบอท", p).clicked()
                         {
-                            s.start(&self.runtime, &crate::engine_wake(ui.ctx()));
+                            s.start(self.runtime.handle(), &self.wake);
                         }
                     });
                 }

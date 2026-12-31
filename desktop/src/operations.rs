@@ -1,21 +1,9 @@
+use crate::session::{now, AutomationScheduler};
 use crate::theme::{self, Palette};
 use eframe::egui::{self, RichText};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
-pub fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs()
-}
-
-#[derive(Default)]
-pub struct Operations {
-    pub jobs: Vec<(u64, bool)>,
-    pub entries: Vec<(String, i64)>,
-}
-
-impl Operations {
+impl AutomationScheduler {
     pub fn schedule(&mut self, ui: &mut egui::Ui, p: &Palette) {
         theme::pair(
             ui,

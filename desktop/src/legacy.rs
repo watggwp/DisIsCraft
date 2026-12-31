@@ -568,7 +568,7 @@ mod tests {
                 let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
                 let address = listener.local_addr().unwrap().to_string();
                 let _session = crate::session::Session::connect(
-                    &rt, std::sync::Arc::new(||{}), address, "Bot".into(), 0
+                    rt.handle(), std::sync::Arc::new(||{}), address, "Bot".into(), 0
                 ).unwrap();
                 for (index, expected) in [779, 779, requested].into_iter().enumerate() {
                     let (socket, _) = tokio::time::timeout(

@@ -122,7 +122,8 @@ struct Dashboard {
     started_at: std::time::Instant,
     motion: bool,
 
-    ops: operations::Operations,
+    changes: std::sync::Arc<tokio::sync::Notify>,
+    wake: session::Wake,
     mobile: Option<mobile::Mobile>,
     mobile_error: String,
     background: [u8; 3],
@@ -134,13 +135,11 @@ struct Dashboard {
     runtime: tokio::runtime::Runtime,
 }
 
-fn engine_wake(ctx: &egui::Context) -> session::Wake {
-    let host = mobile::host(ctx);
-    std::sync::Arc::new(move || host.request_repaint())
-}
-
 impl Dashboard {
     fn new(runtime: tokio::runtime::Runtime) -> Self {
+        let changes = std::sync::Arc::new(tokio::sync::Notify::new());
+        let signal = changes.clone();
+        let wake: session::Wake = std::sync::Arc::new(move || signal.notify_one());
         Self {
             view: View::default(),
             updater: Default::default(),
@@ -150,7 +149,8 @@ impl Dashboard {
             started_at: std::time::Instant::now(),
             motion: true,
 
-            ops: Default::default(),
+            changes,
+            wake,
             mobile: None,
             mobile_error: String::new(),
             runtime,
@@ -400,8 +400,8 @@ impl Dashboard {
                             this.view.login_error = "ชื่อนี้กำลังเชื่อมต่ออยู่".into();
                         } else {
                             match session::Session::connect(
-                                &this.runtime,
-                                engine_wake(ctx),
+                                this.runtime.handle(),
+                                this.wake.clone(),
                                 address,
                                 player.into(),
                                 this.view.version,
@@ -461,7 +461,7 @@ impl Dashboard {
     }
 }
 
-impl eframe::App for Dashboard {
+impl Dashboard {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         if let Some(port) = mobile::port(&self.lan_port) {
             storage.set_string("lan_port", port.to_string());
@@ -496,7 +496,8 @@ impl eframe::App for Dashboard {
         );
         storage.set_string(
             "operations",
-            serde_json::json!([self.ops.jobs, self.ops.entries]).to_string(),
+            serde_json::json!([self.engine.scheduler.jobs, self.engine.scheduler.entries])
+                .to_string(),
         );
         let versions: Vec<_> = self
             .engine
@@ -517,39 +518,61 @@ impl eframe::App for Dashboard {
         );
     }
 
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn draw(&mut self, ctx: &egui::Context) {
         self.resources.tick(ctx);
         self.updater.tick(ctx);
         if self.view.page != Page::Version && self.updater.notification(ctx) {
             self.view.page = Page::Version;
         }
-        if let Some(deadline) = self.engine.refresh(&self.runtime, &engine_wake(ctx)) {
-            ctx.request_repaint_after(
-                deadline.saturating_duration_since(std::time::Instant::now()),
-            );
-        }
-        let now = operations::now();
-        self.ops.jobs.sort_by_key(|(time, _)| *time);
-        self.ops.jobs.retain(|(time, start)| {
-            if *time > now {
-                ctx.request_repaint_after(std::time::Duration::from_secs(time - now));
-                return true;
-            }
-            for s in &mut self.engine.sessions {
-                if *start {
-                    s.start(&self.runtime, &crate::engine_wake(ctx));
-                } else {
-                    s.stop();
-                }
-            }
-            false
-        });
-
         let counts = self.engine.counts();
         self.poll_status();
         self.browser_access(ctx);
         self.render(ctx, counts);
         self.pump_browser(ctx, counts);
+    }
+}
+
+// The window borrows the manager only while rendering or saving. Socket tasks
+// never acquire this lock. Tokio also drives the engine when the window is idle.
+struct Desktop {
+    dashboard: Dashboard,
+    engine: Option<session::Engine>,
+}
+impl Desktop {
+    fn new(mut dashboard: Dashboard, ctx: egui::Context) -> Self {
+        let engine = session::Engine::spawn(
+            dashboard.runtime.handle(),
+            std::mem::take(&mut dashboard.engine),
+            dashboard.changes.clone(),
+            std::sync::Arc::new(move || ctx.request_repaint()),
+        );
+        Self {
+            dashboard,
+            engine: Some(engine),
+        }
+    }
+    fn with_manager(&mut self, render: impl FnOnce(&mut Dashboard)) {
+        let Some(engine) = &self.engine else { return };
+        let mut manager = engine.state.blocking_lock();
+        // Keep the transition local to this call so no observer ever sees the
+        // temporary empty manager. This also covers LAN and persistence frames.
+        std::mem::swap(&mut self.dashboard.engine, &mut manager);
+        render(&mut self.dashboard);
+        std::mem::swap(&mut self.dashboard.engine, &mut manager);
+    }
+}
+impl eframe::App for Desktop {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.with_manager(|app| app.save(storage));
+    }
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.with_manager(|app| app.draw(ctx));
+    }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.dashboard.mobile.take();
+        if let Some(engine) = self.engine.take() {
+            self.dashboard.runtime.block_on(engine.shutdown());
+        }
     }
 }
 
@@ -649,10 +672,7 @@ fn main() -> eframe::Result<()> {
                         .map(|v| v.2)
                         .filter(|v| matches!(v, 0 | 774 | 776 | 778 | 779))
                         .unwrap_or(0);
-                    let mut s = session::Session::saved(address, player, mode);
-                    if auto {
-                        s.start(&app.runtime, &crate::engine_wake(&cc.egui_ctx));
-                    }
+                    let s = session::Session::saved(address, player, mode);
                     app.engine.sessions.push(s);
                 }
             }
@@ -715,18 +735,23 @@ fn main() -> eframe::Result<()> {
                     serde_json::from_str::<(Vec<(u64, bool)>, Vec<(String, i64)>)>(&s).ok()
                 })
             {
-                app.ops.jobs = jobs
+                app.engine.scheduler.jobs = jobs
                     .into_iter()
-                    .filter(|(t, _)| *t > operations::now())
+                    .filter(|(t, _)| *t > session::now())
                     .collect();
-                app.ops.entries = entries;
+                app.engine.scheduler.entries = entries;
             }
             app.motion = cc
                 .storage
                 .and_then(|s| s.get_string("motion"))
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(true);
-            Ok(Box::new(app))
+            if app.auto {
+                for bot in &mut app.engine.sessions {
+                    bot.start(app.runtime.handle(), &app.wake);
+                }
+            }
+            Ok(Box::new(Desktop::new(app, cc.egui_ctx.clone())))
         }),
     )
 }

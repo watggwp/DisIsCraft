@@ -143,7 +143,12 @@ impl Session {
                         Err(e) => self.feedback = e,
                     }
                 }
-                ui.checkbox(&mut self.auto_login, "ส่ง /login อัตโนมัติเมื่อเข้าเกม");
+                if ui
+                    .checkbox(&mut self.auto_login, "ส่ง /login อัตโนมัติเมื่อเข้าเกม")
+                    .changed()
+                {
+                    self.auto_login_due = false;
+                }
             });
         });
     }
@@ -517,7 +522,8 @@ impl Session {
     pub fn row(
         &mut self,
         ui: &mut egui::Ui,
-        runtime: &Runtime,
+        runtime: &Handle,
+        wake: &Wake,
         p: &crate::theme::Palette,
         scene: usize,
     ) -> RowAction {
@@ -618,7 +624,7 @@ impl Session {
             }
             if self.state.idle() && self.retry_at.is_none() {
                 if theme::primary_button(ui, "เริ่มบอท", p).clicked() {
-                    self.start(runtime, &crate::engine_wake(ui.ctx()));
+                    self.start(runtime, wake);
                 }
             } else if ui
                 .add_enabled(

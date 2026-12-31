@@ -3,7 +3,7 @@ use crate::inventory_ui::{BagSnapshot, SlotItem};
 mod manager;
 mod transport;
 mod view;
-pub use manager::SessionManager;
+pub use manager::{now, AutomationScheduler, Engine, SessionManager};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -35,7 +35,7 @@ enum SessionEvent {
 }
 
 use std::sync::mpsc;
-use tokio::{runtime::Runtime, sync::oneshot};
+use tokio::{runtime::Handle, sync::oneshot};
 
 type Reading = (i32, i32, i32, i32, i32);
 fn build_slot_item(inv: &ghast_inventory::Inventory, stack: &ghast_inventory::Stack) -> SlotItem {
@@ -118,7 +118,7 @@ pub struct Session {
     redaction: auth::Redaction,
     login_pass: String,
     auto_login: bool,
-    sent_auto_login: bool,
+    auto_login_due: bool,
     feedback: String,
     combat: tokio::sync::watch::Sender<(bool, bool)>,
     bag: tokio::sync::watch::Receiver<BagSnapshot>,
@@ -130,6 +130,7 @@ pub struct Session {
     pub address: String,
     readings: tokio::sync::watch::Receiver<Option<Reading>>,
     intent: Option<StopIntent>,
+    worker: Option<tokio::task::JoinHandle<()>>,
     stop: Option<oneshot::Sender<()>>,
     events: mpsc::Receiver<SessionEvent>,
     status: String,
@@ -232,13 +233,14 @@ impl Session {
             redaction: Default::default(),
             login_pass: String::new(),
             auto_login: false,
-            sent_auto_login: false,
+            auto_login_due: false,
             feedback: String::new(),
             command,
             inv_feedback: String::new(),
             inv_notice: 0,
 
             readings,
+            worker: None,
             stop: None,
             intent: None,
             reconnect: false,
@@ -261,11 +263,24 @@ impl Session {
         if !trimmed.is_empty() {
             self.login_pass = trimmed;
             self.auto_login = true;
-            self.sent_auto_login = false;
+            self.auto_login_due = false;
         }
     }
 
-    pub fn refresh(&mut self, runtime: &Runtime, wake: &Wake) {
+    fn next_deadline(&self) -> Option<Instant> {
+        if self.state == BotState::Playing {
+            if self.auto_login && self.auto_login_due && !self.login_pass.trim().is_empty() {
+                return Some(Instant::now() + std::time::Duration::from_millis(250));
+            }
+            if self.attempts > 0 {
+                return self
+                    .online_since
+                    .map(|at| at + std::time::Duration::from_secs(60));
+            }
+        }
+        self.retry_at
+    }
+    pub fn refresh(&mut self, runtime: &Handle, wake: &Wake) {
         self.trim_chat();
         while let Ok(line) = self.chat_rx.try_recv() {
             self.push_chat_line(line);
@@ -275,6 +290,7 @@ impl Session {
             match self.events.try_recv() {
                 Ok(SessionEvent::Joined) if self.intent.is_none() => {
                     self.state = BotState::Playing;
+                    self.auto_login_due = self.auto_login && !self.login_pass.trim().is_empty();
                     self.online_since.get_or_insert_with(Instant::now);
                     self.status = "เข้าเกมแล้ว".into();
                 }
@@ -311,7 +327,7 @@ impl Session {
             {
                 self.attempts = 0;
             }
-            if self.auto_login && !self.sent_auto_login {
+            if self.auto_login && self.auto_login_due {
                 let raw = self.login_pass.trim().to_string();
                 if !raw.is_empty() {
                     let cmd = if raw.starts_with('/') {
@@ -320,8 +336,13 @@ impl Session {
                         format!("/login {raw}")
                     };
                     match self.send_auth(&cmd) {
-                        Ok(()) => self.sent_auto_login = true,
-                        Err(message) => self.feedback = message,
+                        Ok(()) => self.auto_login_due = false,
+                        Err(message) => {
+                            self.feedback = message;
+                            if cmd.chars().count() > 256 || cmd.chars().any(char::is_control) {
+                                self.auto_login_due = false;
+                            }
+                        }
                     }
                 }
             }
@@ -376,7 +397,7 @@ impl Session {
         }
     }
 
-    pub fn start(&mut self, runtime: &Runtime, wake: &Wake) {
+    pub fn start(&mut self, runtime: &Handle, wake: &Wake) {
         if !self.state.idle() {
             return;
         }
@@ -384,7 +405,7 @@ impl Session {
         self.retry_at = None;
         self.start_attempt(runtime, wake);
     }
-    fn start_attempt(&mut self, runtime: &Runtime, wake: &Wake) {
+    fn start_attempt(&mut self, runtime: &Handle, wake: &Wake) {
         if !self.state.idle() {
             return;
         }
