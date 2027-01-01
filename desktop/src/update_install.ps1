@@ -5,7 +5,8 @@ $stageDirectory = [IO.Path]::GetDirectoryName($stage)
 $log = Join-Path $stageDirectory 'install.log'
 try {
     Wait-Process -Id ([int]$env:DISISCRAFT_PID) -ErrorAction SilentlyContinue
-    $hash = (Get-Content -LiteralPath (Join-Path $stageDirectory 'expected.sha256') -Raw).Trim()
+    # Use the digest retained by the running app, independent of files in the staging directory.
+    $hash = $env:DISISCRAFT_UPDATE_SHA256
     Install-VerifiedRelease -StagePath $stage -TargetPath $target -Hash $hash -ReleaseTag $env:DISISCRAFT_RELEASE_TAG
 
 } catch {

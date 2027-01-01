@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch fix/in-app-updates · Git HEAD ตอนบันทึก 8e5e133 docs: link the 2.3.0 download and record Windows and upgrade results
-- Phase U2 · U1 เพิ่มกติกาอัปเดตจากในแอปโดยไม่ต้องมีคีย์ในบิลด์ไม่เซ็นไว้บนสุดของ AGENTS.md พร้อมเก็บประวัติเดิม
-- ผลตรวจ ตรวจ AGENTS เดิมยังอยู่ครบ ตรวจ Git สะอาดก่อนเริ่มและเทียบ 2.1.0 กับ 2.3.0 พบ signer_pin บล็อกก่อนดาวน์โหลดและติดตั้ง
-- ถัดไป เพิ่มเทสต์จำลองการอัปเดตแบบไม่เซ็นกับโค้ดจริงก่อนแก้ Rust และ PowerShell
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, AGENTS.md ตรวจ git log และ git status จริงเสมอ
+- Branch fix/in-app-updates · Git HEAD ตอนบันทึก e7d55b0 docs: require in-app update compatibility at every session and release
+- Phase U3 · U2 คืนวิธีอัปเดตผ่านแอปให้บิลด์ไม่มี pin ตรวจ GitHub, digest, SHA256 สองขั้น และ metadata EXE x64 ป้องกันการสลับ sidecar รักษาการยืนยันและการตรวจลายเซ็นในบิลด์ที่มี pin
+- ผลตรวจ Windows core 4 desktop 80 ข้าม 6 clippy และ npm build ผ่าน updater.ps1 และ release.ps1 ผ่าน windows_restart.ps1 หลังแก้การล็อกไฟล์ผ่าน 2 ครั้งเปิดหน้าต่างจริงและ 1 rollback แบบไม่ mock การตรวจสินค้า
+- ถัดไป เพิ่มการทดสอบด้วย EXE กับ GitHub Release จริงแยกจาก CI mock ตรวจซ้ำก่อนบิลด์และปรับเอกสาร
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/update_check.ps1, desktop/src/update_download.ps1, desktop/src/update_install.ps1, desktop/src/update_replace.ps1, desktop/src/update_verify.ps1, desktop/src/updater.rs, desktop/src/updater/view.rs, desktop/tests/updater.ps1, desktop/tests/windows_restart.ps1 ตรวจ git log และ git status จริงเสมอ
 - กติกาถาวร อ่าน AGENTS.md พร้อม checkpoint ทุกครั้ง รักษาการอัปเดตจากในแอปบนเครื่องหลักแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ บิลด์ที่ฝังคีย์ยังต้องตรวจลายเซ็นเสมอ
 - ขอบเขต สาขางานในเครื่อง ฐาน main 8e5e133 รุ่นเผยแพร่ v2.3.0 ที่ 016ef50 มีข้อจำกัดเดิม ผู้ใช้ยังไม่ได้สั่งเปลี่ยนรุ่นหรือเผยแพร่อีกครั้ง
 - เก็บประวัติ Phase A และผลทดสอบเก่าในหัวข้อก่อนหน้าด้านล่าง

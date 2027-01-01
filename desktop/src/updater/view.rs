@@ -1,4 +1,4 @@
-use super::{compare, Failure, Job, Updater, INSTALLED};
+use super::{compare, Failure, Job, UpdatePolicy, Updater, INSTALLED};
 use crate::theme::{self, alpha, mix, Palette};
 use eframe::egui::{self, vec2, Color32, Rect, RichText, Stroke, Ui};
 use std::cmp::Ordering;
@@ -17,7 +17,13 @@ impl Updater {
         if let Some(task) = &self.pending {
             return match task.job {
                 Job::Check => ("กำลังตรวจสอบรุ่นใหม่…", "กำลังตรวจสอบ", p.sky),
-                Job::Download => ("กำลังตรวจ SHA256 และลายเซ็น…", "กำลังโหลด", p.sky),
+                Job::Download => {
+                    let msg = match UpdatePolicy::current() {
+                        Ok(UpdatePolicy::Authenticode(_)) => "กำลังตรวจ SHA256 และลายเซ็น…",
+                        _ => "กำลังดาวน์โหลดและตรวจ SHA256…",
+                    };
+                    (msg, "กำลังโหลด", p.sky)
+                }
             };
         }
         if self.staged.is_some() {
@@ -194,6 +200,16 @@ impl Updater {
             ui.collapsing(RichText::new(label).color(ink(p, p.coral)), |ui| {
                 ui.label(detail);
             });
+        }
+        if self.available().is_some() && UpdatePolicy::current() == Ok(UpdatePolicy::GitHubChecksum)
+        {
+            ui.add(
+                egui::Label::new(
+                    RichText::new("ตรวจ SHA256 จาก GitHub โดยไม่ยืนยันลายเซ็นผู้เผยแพร่")
+                        .color(ink(p, p.gold)),
+                )
+                .wrap(),
+            );
         }
         if self.confirm {
             ui.label(

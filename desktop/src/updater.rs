@@ -19,10 +19,52 @@ const INSTALL: &str = concat!(
     include_str!("update_install.ps1")
 );
 
-fn signer_pin() -> Result<&'static str, String> {
-    option_env!("DISISCRAFT_SIGNER_SHA256")
-        .filter(|v| v.len() == 64 && v.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or_else(|| "รุ่นนี้ยังไม่มีคีย์ผู้เผยแพร่ที่เชื่อถือได้ กรุณาตรวจสอบหน้า Releases".into())
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UpdatePolicy {
+    GitHubChecksum,
+    Authenticode(&'static str),
+}
+
+fn is_sha256(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+impl UpdatePolicy {
+    fn for_build(pin: Option<&'static str>) -> Result<Self, String> {
+        match pin {
+            None | Some("") => Ok(Self::GitHubChecksum),
+            Some(pin) if is_sha256(pin) => Ok(Self::Authenticode(pin)),
+            Some(_) => Err("คีย์ผู้เผยแพร่ในแอปไม่ถูกต้อง จึงหยุดการอัปเดต".into()),
+        }
+    }
+
+    fn current() -> Result<Self, String> {
+        Self::for_build(option_env!("DISISCRAFT_SIGNER_SHA256"))
+    }
+
+    // Both scripts use the policy compiled into the running client. Neither
+    // release JSON nor inherited environment variables can select a different one.
+    fn command(self, script: &str) -> std::process::Command {
+        let mut cmd = powershell(script);
+        match self {
+            Self::GitHubChecksum => {
+                cmd.env("DISISCRAFT_UPDATE_POLICY", "github-sha256")
+                    .env_remove("DISISCRAFT_SIGNER_SHA256");
+            }
+            Self::Authenticode(pin) => {
+                cmd.env("DISISCRAFT_UPDATE_POLICY", "authenticode")
+                    .env("DISISCRAFT_SIGNER_SHA256", pin);
+            }
+        }
+        cmd
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct Staged {
+    path: std::path::PathBuf,
+    sha256: String,
+    tag: String,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -47,7 +89,7 @@ pub struct Updater {
     pending: Option<Pending>,
     // Keep the last valid response even when no download is needed.
     release: Option<serde_json::Value>,
-    staged: Option<std::path::PathBuf>,
+    staged: Option<Staged>,
     error: Option<Failure>,
     confirm: bool,
     next_check: Option<std::time::Instant>,
@@ -112,15 +154,13 @@ impl Updater {
         self.error = None;
         std::thread::spawn(move || {
             let result = (|| {
-                let mut cmd = powershell(if job == Job::Download {
-                    DOWNLOAD
+                let mut cmd = if let Some(r) = release {
+                    let mut download = UpdatePolicy::current()?.command(DOWNLOAD);
+                    download.env("DISISCRAFT_RELEASE", r.to_string());
+                    download
                 } else {
-                    CHECK
-                });
-                if let Some(r) = release {
-                    cmd.env("DISISCRAFT_RELEASE", r.to_string())
-                        .env("DISISCRAFT_SIGNER_SHA256", signer_pin()?);
-                }
+                    powershell(CHECK)
+                };
                 let out = cmd.output().map_err(|e| e.to_string())?;
                 if !out.status.success() {
                     return Err(String::from_utf8_lossy(&out.stderr).trim().to_owned());
@@ -165,7 +205,9 @@ impl Updater {
                 if tag.and_then(compare).is_none() {
                     Some(Failure::Check("ข้อมูลรุ่นจาก GitHub ไม่ถูกต้อง".into()))
                 } else {
-                    if self.latest() != tag {
+                    if self.latest() != tag
+                        || self.release.as_ref().map(|r| &r["assets"]) != Some(&value["assets"])
+                    {
                         self.staged = None;
                         self.confirm = false;
                     }
@@ -174,13 +216,16 @@ impl Updater {
                 }
             }
             (Job::Download, Ok(value)) => {
-                self.staged = value["path"]
-                    .as_str()
-                    .filter(|path| !path.is_empty())
-                    .map(Into::into);
-                self.staged
-                    .is_none()
-                    .then(|| Failure::Download("ไม่พบไฟล์อัปเดต".into()))
+                self.staged = serde_json::from_value::<Staged>(value)
+                    .ok()
+                    .filter(|stage| {
+                        stage.path.is_absolute()
+                            && is_sha256(&stage.sha256)
+                            && self.available() == Some(stage.tag.as_str())
+                    });
+                self.staged.is_none().then(|| {
+                    Failure::Download("ข้อมูลไฟล์ รุ่น หรือ SHA256 ไม่ถูกต้อง กรุณาดาวน์โหลดใหม่".into())
+                })
             }
             (Job::Check, Err(e)) => Some(Failure::Check(e)),
             (Job::Download, Err(e)) => Some(Failure::Download(e)),
@@ -209,18 +254,25 @@ impl Updater {
         });
         open
     }
-    fn install(&self) -> Result<(), String> {
+    fn install_command(&self, exe: &std::path::Path) -> Result<std::process::Command, String> {
+        if !self.confirm || self.pending.is_some() {
+            return Err("กรุณายืนยันการติดตั้ง".into());
+        }
         let staged = self.staged.as_ref().ok_or("ยังไม่ได้ดาวน์โหลด")?;
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let mut cmd = powershell(INSTALL);
-        cmd.env("DISISCRAFT_SIGNER_SHA256", signer_pin()?)
-            .env(
-                "DISISCRAFT_RELEASE_TAG",
-                self.available().ok_or("ไม่มีรุ่นใหม่")?,
-            )
-            .env("DISISCRAFT_STAGE", staged)
+        if self.available() != Some(staged.tag.as_str()) {
+            return Err("รุ่นเปลี่ยนแล้ว กรุณาดาวน์โหลดใหม่".into());
+        }
+        let mut cmd = UpdatePolicy::current()?.command(INSTALL);
+        cmd.env("DISISCRAFT_RELEASE_TAG", &staged.tag)
+            .env("DISISCRAFT_UPDATE_SHA256", &staged.sha256)
+            .env("DISISCRAFT_STAGE", &staged.path)
             .env("DISISCRAFT_TARGET", exe)
             .env("DISISCRAFT_PID", std::process::id().to_string());
+        Ok(cmd)
+    }
+    fn install(&self) -> Result<(), String> {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let mut cmd = self.install_command(&exe)?;
         cmd.spawn().map_err(|e| e.to_string())?;
         Ok(())
     }
@@ -263,7 +315,7 @@ mod tests {
         let mut updater = Updater::default();
         complete(&mut updater, Ok(json!({"tag_name":"v99.0.0","assets":[]})));
         let (tx, rx) = mpsc::channel();
-        tx.send(Ok(json!({"path":"mock-staging.exe"}))).unwrap();
+        tx.send(Ok(json!({"path":std::env::temp_dir().join("mock-staging.exe"),"sha256":"a".repeat(64),"tag":"v99.0.0"}))).unwrap();
         updater.pending = Some(Pending {
             job: Job::Download,
             rx,
@@ -271,7 +323,12 @@ mod tests {
         let _ = egui::Context::default().run(Default::default(), |ctx| updater.tick(ctx));
         let text = page(&mut updater);
         assert!(text.contains("ติดตั้งและเปิดใหม่") && !text.contains("ยืนยันปิดแอป"));
+        let exe = std::env::temp_dir().join("test-only.exe");
+        assert!(updater.install_command(&exe).is_err());
         updater.confirm = true;
+        let cmd = updater.install_command(&exe).unwrap();
+        assert!(cmd.get_envs().any(|(k, v)| k == "DISISCRAFT_UPDATE_SHA256"
+            && v.unwrap() == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
         let confirmation = page(&mut updater);
         assert!(confirmation.contains("ตัดการเชื่อมต่อบอททั้งหมด") && confirmation.contains("ไว้ภายหลัง"));
         complete(&mut updater, Ok(json!({"tag_name":"v99.1.0","assets":[]})));
@@ -457,6 +514,57 @@ mod tests {
         updater.release = Some(serde_json::json!({"tag_name": "v99.1.0"}));
         assert_eq!(updater.notice_version(), Some("v99.1.0"));
     }
+    #[cfg(windows)]
+    #[test]
+    fn unpinned_build_reaches_the_github_asset_check_instead_of_requiring_a_key() {
+        if option_env!("DISISCRAFT_SIGNER_SHA256").is_some_and(|p| !p.is_empty()) {
+            return;
+        }
+        let mut updater = Updater::default();
+        complete(&mut updater, Ok(json!({"tag_name":"v99.0.0","assets":[]})));
+        updater.start(Job::Download);
+        let error = updater
+            .pending
+            .take()
+            .unwrap()
+            .rx
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .unwrap()
+            .unwrap_err();
+        assert!(error.contains("Missing or invalid asset"), "{error}");
+    }
+
+    #[test]
+    fn signing_policy_depends_on_build_only_and_never_falls_back_on_error() {
+        use UpdatePolicy::*;
+        for value in [None, Some("")] {
+            assert_eq!(UpdatePolicy::for_build(value).unwrap(), GitHubChecksum);
+        }
+        for value in ["not-a-key", " ", "abc"] {
+            assert!(UpdatePolicy::for_build(Some(value)).is_err());
+        }
+        const PIN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let signed = UpdatePolicy::for_build(Some(PIN)).unwrap();
+        assert_eq!(signed, Authenticode(PIN));
+        for script in [DOWNLOAD, INSTALL] {
+            for (policy, mode, pin) in [
+                (GitHubChecksum, "github-sha256", None),
+                (signed, "authenticode", Some(PIN)),
+            ] {
+                let cmd = policy.command(script);
+                let env = |key: &str| {
+                    cmd.get_envs()
+                        .find(|(k, _)| *k == key)
+                        .unwrap()
+                        .1
+                        .and_then(|v| v.to_str())
+                };
+                assert_eq!(env("DISISCRAFT_UPDATE_POLICY"), Some(mode));
+                assert_eq!(env("DISISCRAFT_SIGNER_SHA256"), pin);
+            }
+        }
+    }
+
     #[test]
     fn compares_app_versions() {
         assert_eq!(compare("v99.0.0"), Some(Ordering::Greater));

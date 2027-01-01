@@ -13,6 +13,7 @@ function Expect-Rejected {
 }
 $node = (Get-Command node.exe).Source
 $signature = Get-AuthenticodeSignature -LiteralPath $node
+$env:DISISCRAFT_UPDATE_POLICY = 'authenticode'
 $env:DISISCRAFT_SIGNER_SHA256 = ''
 Expect-Rejected { Assert-ReleaseSignature $node 'v99.0.0' } 'Missing trusted'
 $env:DISISCRAFT_SIGNER_SHA256 = '0' * 64
@@ -25,6 +26,18 @@ if ($signature.Status -eq 'Valid' -and $signature.SignatureType -eq 'Authenticod
     Expect-Rejected { Assert-ReleaseSignature $node 'v99.0.0' } 'product or version mismatch'
     Write-Output 'PASS: real signed Node executable rejected for wrong pin and product'
 }
+# An invalid, missing or conflicting policy must not be interpreted as a checksum build.
+$env:DISISCRAFT_UPDATE_POLICY = $null
+Expect-Rejected { Assert-UpdatePackage $node 'v99.0.0' } 'Invalid update policy'
+$env:DISISCRAFT_UPDATE_POLICY = 'github-sha256'
+$env:DISISCRAFT_SIGNER_SHA256 = '1' * 64
+Expect-Rejected { Assert-UpdatePackage $node 'v99.0.0' } 'Invalid update policy'
+$env:DISISCRAFT_SIGNER_SHA256 = $null
+Expect-Rejected { Assert-UpdatePackage $node 'v99.0.0' } 'product or version mismatch'
+$env:DISISCRAFT_UPDATE_POLICY = 'authenticode'
+Expect-Rejected { Assert-UpdatePackage $node 'v99.0.0' } 'Missing trusted'
+$env:DISISCRAFT_SIGNER_SHA256 = '1' * 64
+Expect-Rejected { Assert-UpdatePackage "$root/src/update_download.ps1" 'v99.0.0' } 'Invalid Authenticode'
 # Exercise network, staging and recovery independently from the certificate chain.
 $global:verified = 0
 function Assert-ReleaseSignature {
@@ -53,6 +66,16 @@ if (!(Test-Path -LiteralPath $result.path)) { throw 'Staged file missing' }
 Remove-Item -LiteralPath $result.path
 Remove-Item -LiteralPath (Join-Path (Split-Path $result.path) 'expected.sha256')
 Remove-Item -LiteralPath (Split-Path $result.path)
+$original = $env:DISISCRAFT_RELEASE
+$release = $original | ConvertFrom-Json
+$release.assets[0] | Add-Member NoteProperty digest ('sha256:' + '0' * 64)
+$env:DISISCRAFT_RELEASE = $release | ConvertTo-Json -Depth 5 -Compress
+Expect-Rejected { & "$root/src/update_download.ps1" } 'digest mismatch'
+$release.assets[0].digest = $null
+$release.assets[0].size = 3
+$env:DISISCRAFT_RELEASE = $release | ConvertTo-Json -Depth 5 -Compress
+Expect-Rejected { & "$root/src/update_download.ps1" } 'size mismatch'
+$env:DISISCRAFT_RELEASE = $original
 $global:disiscraftTestCorrupt = $true
 $rejected = $false
 try { & "$root/src/update_download.ps1" | Out-Null } catch { if ($_ -notmatch 'SHA256 mismatch') { throw }; $rejected = $true }
@@ -85,7 +108,15 @@ try {
     [IO.File]::WriteAllText($checksum, (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash)
     $env:DISISCRAFT_TARGET = $renamed
     $env:DISISCRAFT_STAGE = $stage
+    $env:DISISCRAFT_UPDATE_SHA256 = (Get-FileHash -LiteralPath $stage).Hash
     $env:DISISCRAFT_PID = $PID
+    # Replacing both the staged file and the sidecar cannot change the hash held by Rust.
+    [IO.File]::WriteAllText($stage, 'modified')
+    [IO.File]::WriteAllText($checksum, (Get-FileHash -LiteralPath $stage).Hash)
+    Expect-Rejected { Install-VerifiedRelease $stage $renamed $env:DISISCRAFT_UPDATE_SHA256 $env:DISISCRAFT_RELEASE_TAG } 'SHA256 mismatch'
+    if ([IO.File]::ReadAllText($renamed) -cne 'old') { throw 'Changed target after invalid hash' }
+    [IO.File]::WriteAllText($stage, 'new')
+    # Leave the stale sidecar in place. Installation must use the original in-memory hash.
     & "$root/src/update_install.ps1"
     if ([IO.File]::ReadAllText($renamed) -cne 'new') { throw 'Renamed EXE was not updated' }
     $launch = [IO.File]::ReadAllLines($launchRecord)

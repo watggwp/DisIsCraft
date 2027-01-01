@@ -1,11 +1,10 @@
 # Interactive Windows fixture. All writes are confined to new temporary files.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+. "$root/src/update_verify.ps1"
 . "$root/src/update_replace.ps1"
-function Assert-ReleaseSignature {
-    param($Path, $Tag)
-    if ($Tag -notin @('v90.0.1','v90.0.2','v90.0.3')) {throw 'Unexpected fixture version'}
-}
+$env:DISISCRAFT_UPDATE_POLICY = 'github-sha256'
+$env:DISISCRAFT_SIGNER_SHA256 = $null
 $work = Join-Path ([IO.Path]::GetTempPath()) ('DisIsCraft-' + [guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($work) | Out-Null
 $target = Join-Path $work 'sample.exe'
@@ -17,6 +16,8 @@ try {
         $code = @"
 using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyVersion("90.0.$n.0")]
+[assembly: System.Reflection.AssemblyProduct("disiscraft-native")]
+[assembly: System.Reflection.AssemblyInformationalVersion("90.0.$n")]
 class $name {
     [System.STAThread]
     public static void Main() {
@@ -29,7 +30,19 @@ class $name {
     }
 }
 "@
-        Add-Type -TypeDefinition $code -ReferencedAssemblies System.Windows.Forms -OutputAssembly $stage -OutputType WindowsApplication
+        $options = [System.CodeDom.Compiler.CompilerParameters]::new()
+        $options.CompilerOptions = '/platform:x64 /target:winexe'
+        $options.GenerateExecutable = $true
+        $options.OutputAssembly = $stage
+        [void]$options.ReferencedAssemblies.Add('System.dll')
+        [void]$options.ReferencedAssemblies.Add('System.Drawing.dll')
+        [void]$options.ReferencedAssemblies.Add('System.Windows.Forms.dll')
+        # Add-Type loads the assembly and keeps the test EXE locked until PowerShell exits.
+        $compiler = [Microsoft.CSharp.CSharpCodeProvider]::new()
+        try {
+            $result = $compiler.CompileAssemblyFromSource($options, $code)
+            if ($result.Errors.HasErrors) { throw ($result.Errors -join [Environment]::NewLine) }
+        } finally { $compiler.Dispose() }
         $old = (Get-FileHash -LiteralPath $target).Hash
         $hash = (Get-FileHash -LiteralPath $stage).Hash
         try {

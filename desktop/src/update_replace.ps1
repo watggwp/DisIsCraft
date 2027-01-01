@@ -9,7 +9,7 @@ function Install-VerifiedRelease {
     [IO.File]::Copy($StagePath, $candidate, $false)
     try {
         if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash -ne $Hash) { throw 'SHA256 mismatch' }
-        Assert-ReleaseSignature -Path $candidate -Tag $ReleaseTag
+        Assert-UpdatePackage -Path $candidate -Tag $ReleaseTag
         [IO.File]::Replace($candidate, $TargetPath, $backup)
     } finally {
         if ([IO.File]::Exists($candidate)) { [IO.File]::Delete($candidate) }
