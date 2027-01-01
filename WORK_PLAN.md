@@ -7,6 +7,12 @@
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้ามเปลี่ยนรุ่นนอกเหนือจากที่เจ้าของเลือก รุ่นอื่นต้องตั้งค่าลงนามก่อนปล่อย
 
+## เผยแพร่ v2.3.1 • ฐาน f753ad5 / main 8e5e133
+
+- [x] R231a ปรับรุ่นแอป 2.3.1 และเตรียม Windows EXE ไม่เซ็นพร้อม SHA256 ตามคำสั่ง ตรวจเงื่อนไข tag และทดสอบจากรุ่นเดิม
+- [~] R231b ตรวจ staged diff และ commit จากนั้น fast-forward, push main กับ tag ตรวจ Windows CI และ artifact
+- [ ] R231c ยืนยัน EXE และ checksum ทั้งสองชื่อกับ LICENSE, notices เผยแพร่ Release สาธารณะและตรวจดาวน์โหลดจริงก่อนปิด checkpoint
+
 ## อัปเดตผ่านแอปทุกครั้ง • ฐาน 8e5e133
 
 - [x] U1 ระบุกติกาถาวรด้านบน AGENTS.md และจุดเริ่มงานทุก session พร้อมตรวจประวัติ
@@ -320,3 +326,7 @@
 - e3112fe · U4 · U3 เพิ่มการทดสอบ current updater กับ EXE จริงใน Windows CI และ release workflow โดยคงงานเผยแพร่เดิม · เทสต์ local ทั้ง debug และ release ผ่าน live latest v2.3.0 ไม่ใช้ token และตรวจ digest ผ่าน แทนที่สำเนา 2.2.0 โดยจำลองการเปิดใหม่ upgrade_210.ps1 แบบ mock ผ่าน ตรวจ YAML 2 ไฟล์และ job publish เดิมตรงกัน ยังไม่รัน Actions บน GitHub · ต่อไป ตรวจเอกสารแยกข้อจำกัดของไฟล์ที่แจกไปแล้วและปิด checkpoint
 - 4d80255 · U4 · ทดสอบไฟล์จริงและเพิ่ม CI แล้ว เหลือเอกสารกับ checkpoint · Windows CI และ release YAML อ่านผ่าน สคริปต์ใหม่ใช้ได้ทั้ง debug, release และ public GitHub · ต่อไป ตรวจคำสั่งและ SHA256 root แล้ว commit งานเอกสาร
 - 4d80255 · U4 · ตรวจคำสั่ง README และ CHANGELOG แล้ว SHA256 ของ EXE ในรากตรงไฟล์กำกับ บิลด์ 2.3.0 เดิม hash คงเดิม ข้อกำหนดอยู่ด้านบน AGENTS.md ทำ U1–U4 ครบแล้ว ดู commit ปิดงานผ่าน git log -1 -- PROGRESS.md ไม่มีการ publish
+- f753ad5 · R231a · รับคำสั่งเปลี่ยนรุ่น push tag และปล่อยไฟล์ เลือก 2.3.1 สำหรับการแก้ in-app update · ตรวจ AGENTS, checkpoint, README, แผน, git status/diff และ log สาขาสะอาดก่อนเริ่ม มี e3112fe และ 4d80255 ใน HEAD ตรวจ GitHub main ตรง 8e5e133 ล่าสุด v2.3.0 ยังไม่มี v2.3.1 หรือ pin · ต่อไป ปรับ version เฉพาะแอปและทดสอบการบิลด์กับตัวอัปเดต
+- f753ad5 · R231a · ปรับ manifest และ lockfile เฉพาะ disiscraft 2.3.1 และ tag v2.3.1 แบบสร้าง artifact เพิ่มเทสต์ 2.1.0 เป้าหมาย 2.3.1 · ตรวจโปรโตคอลแยกจากเลขรุ่น ไม่เปลี่ยนคีย์หรือข้อบังคับ signed releases สำหรับ tag อื่น · ต่อไป ทดสอบ Windows build release, updater, rollback, cargo และเว็บ
+- f753ad5 · R231a · เขียน release notes และเอกสารการเปลี่ยน EXE จาก 2.2.0/2.3.0 หนึ่งครั้ง เก็บลิงก์ 2.3.0 เดิมจนกว่า 2.3.1 จะเผยแพร่ · ทดสอบเงื่อนไข release 5 กรณีผ่าน รวม tag ถูกต้อง, tag ไม่ตรง, รุ่นอื่นไม่มี pin และ workflow_dispatch ทั้งสองโหมด · ต่อไป รอ Windows tests ตรวจ binary แล้ว commit
+- f753ad5 · R231b · พร้อมปล่อย 2.3.1 ปรับเลขแอปทุก manifest และ lockfile, release.yml, upgrade_210.ps1, README, CHANGELOG และ release notes · Windows cargo fmt, clippy -D warnings, check, test --locked core 4 ผ่าน desktop 80 ผ่าน 6 ข้าม, src-tauri check, npm build/audit, notices, font, release, updater, in_app_update ผ่าน บิลด์ local 88e4af2495c1de1230be5a34dfe7c5c982522c606de9f95a63760e47d5046290 ผ่านทดสอบแทนที่สำเนา EXE ด้วยเครือข่ายและการเปิดใหม่จำลอง Windows fixture จริงเปิด 2 ครั้งและ rollback ผ่าน · ต่อไป ตรวจ staged แล้ว fast-forward main ส่ง tag v2.3.1 และรอ CI

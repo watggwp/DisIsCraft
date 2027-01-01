@@ -1,5 +1,19 @@
 # CURRENT CHECKPOINT
 
+- Branch fix/in-app-updates · Git HEAD ตอนบันทึก f753ad5 docs: explain in-app update checks and the one-time upgrade for older clients
+- Phase R231b · พร้อมปล่อย 2.3.1 ปรับเลขแอปทุก manifest และ lockfile, release.yml, upgrade_210.ps1, README, CHANGELOG และ release notes
+- ผลตรวจ Windows cargo fmt, clippy -D warnings, check, test --locked core 4 ผ่าน desktop 80 ผ่าน 6 ข้าม, src-tauri check, npm build/audit, notices, font, release, updater, in_app_update ผ่าน บิลด์ local 88e4af2495c1de1230be5a34dfe7c5c982522c606de9f95a63760e47d5046290 ผ่านทดสอบแทนที่สำเนา EXE ด้วยเครือข่ายและการเปิดใหม่จำลอง Windows fixture จริงเปิด 2 ครั้งและ rollback ผ่าน
+- ถัดไป ตรวจ staged แล้ว fast-forward main ส่ง tag v2.3.1 และรอ CI
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, .github/workflows/release.yml, CHANGELOG.md, README.md, core/Cargo.lock, core/Cargo.toml, desktop/Cargo.lock, desktop/Cargo.toml, desktop/tests/upgrade_210.ps1, package-lock.json, package.json, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/tauri.conf.json ตรวจ git log และ git status จริงเสมอ
+- กติกาถาวร อ่าน AGENTS.md พร้อม checkpoint ทุกครั้ง รักษาการอัปเดตจากในแอปบนเครื่องหลักแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ บิลด์ที่ฝังคีย์ยังต้องตรวจลายเซ็นเสมอ
+- ผู้ใช้สั่งเปลี่ยนเลขรุ่น push tag และเปิดให้ดาวน์โหลด เลือก patch 2.3.1 แบบ Windows x64 EXE พร้อม SHA256 ตามวิธีเดิม เฉพาะรุ่นนี้ ฐาน main 8e5e133 บวกงานอัปเดต f753ad5 คงโปรโตคอล Minecraft ทั้งหมด
+- เก็บประวัติ U1–U4, Phase A และผลทดสอบเก่าในหัวข้อก่อนหน้าด้านล่าง
+
+<!-- checkpoint end -->
+
+## ประวัติ checkpoint การแก้ตัวอัปเดต U1–U4
+
+
 - **U1–U4 เสร็จในเครื่อง** สาขา fix/in-app-updates แยกจาก main 8e5e133 · HEAD ก่อน commit เอกสารปิดงาน 4d80255 ค้างเฉพาะ README.md, CHANGELOG.md, WORK_PLAN.md, PROGRESS.md ตอนบันทึก ตรวจรหัส commit ปิดงานด้วย `git log -1 --oneline -- PROGRESS.md` และยืนยัน `git status --short --branch` ทุกครั้ง
 - **อ่าน AGENTS.md ก่อนทำงานทุก session** คำสั่งเจ้าของให้คงการอัปเดตจากในแอปโดยวิธีเดิมแบบ 2.1.0 ทั้งรุ่นไม่เซ็น บันทึกข้อกำหนดใน e7d55b0 ห้ามปล่อยรุ่นใหม่จนกว่าจะได้รับคำสั่งเฉพาะ
 - e3112fe แก้ desktop/src/updater.rs, updater/view.rs และ update_*.ps1 เนื่องจาก signer_pin เดิมบังคับใช้กับทุกบิลด์จนดาวน์โหลดไม่ได้ คืนการตรวจ GitHub HTTPS, SHA256, ขนาด, ชื่อ รุ่นและสถาปัตยกรรมของ EXE ทั้งสองขั้นในบิลด์ไม่ฝังคีย์ เก็บ hash ไว้ในโปรเซสจนยืนยันติดตั้ง บิลด์มีคีย์ยังบังคับ Authenticode และไม่ยอมลดระดับเมื่อพบข้อผิดพลาด ยืนยันและติดตั้งที่เครื่องหลักเท่านั้น
@@ -10,7 +24,7 @@
 - ไฟล์ใช้งานในเครื่อง `DisIsCraft-InAppUpdate-Windows-x64-Native-Portable.exe` อยู่ในรากพร้อม .sha256 ตรวจ SHA256 ef310f58472e4ca4aa1343e8231aa240d96a22f65a2c4ac7c43a54272a1de5cc ไม่ทับ EXE เดิม ไม่ใส่ binary ใน Git เลขแอปยังเป็น 2.3.0 จะแสดงปุ่มดาวน์โหลดเมื่อ GitHub มีรุ่นใหม่กว่า
 - ยังไม่ได้ push, tag หรือเผยแพร่ ตัว 2.2.0 และ 2.3.0 ที่แจกไปแล้วต้องเปลี่ยน EXE หนึ่งครั้งเพื่อรับตัวแก้ จากนั้นใช้การอัปเดตในแอปได้ตามเดิม ครั้งถัดไปถ้าเจ้าของสั่งปล่อย ให้ตรวจว่าใช้สาขาที่มี e3112fe และ 4d80255 และทดสอบจากบิลด์นี้ไปยังรุ่นใหม่ก่อนเผยแพร่ ดูวิธีทำใน README
 
-<!-- checkpoint end -->
+
 
 ## ประวัติ checkpoint เมื่อเผยแพร่ Phase A
 
