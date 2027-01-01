@@ -12,8 +12,7 @@
 - [x] U1 ระบุกติกาถาวรด้านบน AGENTS.md และจุดเริ่มงานทุก session พร้อมตรวจประวัติ
 - [x] U2 คืนการอัปเดตไม่เซ็นแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ ตรวจ GitHub, SHA256, ตัวผลิตภัณฑ์, รุ่น, ยืนยัน และ rollback รักษาการบังคับลายเซ็นในบิลด์ที่ฝังคีย์
 - [x] U3 เพิ่ม regression Windows ผ่านโค้ดตัวอัปเดตปัจจุบัน ดูผลจริงแยกจาก mock ตรวจ CI, build และเอกสารการอัปเกรดจากรุ่นที่แจกไปแล้ว
-
-- [~] U4 ตรวจ README, CHANGELOG และ checkpoint ให้แยกซอร์สที่แก้แล้วออกจาก 2.2.0 และ 2.3.0 ที่เผยแพร่ไปแล้ว
+- [x] U4 ตรวจ README, CHANGELOG และ checkpoint ให้แยกซอร์สที่แก้แล้วออกจาก 2.2.0 และ 2.3.0 ที่เผยแพร่ไปแล้ว
 
 ## Phase A • รุ่นเกมทั้งหมดในสาย 1.20.x, 1.21.x และ 26.x
 
@@ -319,3 +318,5 @@
 - e3112fe · U3 · cargo build --release จาก e3112fe ที่ไม่ฝังคีย์สำเร็จเป็น EXE ทดลองใน desktop/target/in-app-updates-e3112fe พร้อม SHA256 แยกจากไฟล์แจก 2.3.0 · SHA256 ef310f58472e4ca4aa1343e8231aa240d96a22f65a2c4ac7c43a54272a1de5cc ชื่อและรุ่นตรงไฟล์ ปรับเทสต์ in_app_update.ps1 ตรวจทั้ง local กับ live · ต่อไป ทดสอบสคริปต์ใหม่กับสำเนา 2.2.0 และ GitHub แล้วติดตั้งเทสต์ใน CI
 - e3112fe · U3 · เพิ่ม desktop/tests/in_app_update.ps1 ตรวจ EXE จริงให้ Windows CI และ release workflow ประกอบไฟล์ทดสอบในรากด้วยชื่อ DisIsCraft-InAppUpdate-Windows-x64-Native-Portable.exe พร้อม .sha256 · สคริปต์ปัจจุบันตรวจ latest ผ่าน GitHub แบบไม่ใช้ token และแทนที่สำเนา 2.2.0 ด้วยไฟล์จริงจาก GitHub ตรง d517f03b และไฟล์ในเครื่อง ef310f58 ทั้งสองครั้งจำลอง restart ต้นฉบับเดิมไม่เปลี่ยน · ต่อไป ตรวจ syntax และรันขั้นตอน CI ทั้ง debug และ release ใน Windows จาก repo ปัจจุบัน
 - e3112fe · U4 · U3 เพิ่มการทดสอบ current updater กับ EXE จริงใน Windows CI และ release workflow โดยคงงานเผยแพร่เดิม · เทสต์ local ทั้ง debug และ release ผ่าน live latest v2.3.0 ไม่ใช้ token และตรวจ digest ผ่าน แทนที่สำเนา 2.2.0 โดยจำลองการเปิดใหม่ upgrade_210.ps1 แบบ mock ผ่าน ตรวจ YAML 2 ไฟล์และ job publish เดิมตรงกัน ยังไม่รัน Actions บน GitHub · ต่อไป ตรวจเอกสารแยกข้อจำกัดของไฟล์ที่แจกไปแล้วและปิด checkpoint
+- 4d80255 · U4 · ทดสอบไฟล์จริงและเพิ่ม CI แล้ว เหลือเอกสารกับ checkpoint · Windows CI และ release YAML อ่านผ่าน สคริปต์ใหม่ใช้ได้ทั้ง debug, release และ public GitHub · ต่อไป ตรวจคำสั่งและ SHA256 root แล้ว commit งานเอกสาร
+- 4d80255 · U4 · ตรวจคำสั่ง README และ CHANGELOG แล้ว SHA256 ของ EXE ในรากตรงไฟล์กำกับ บิลด์ 2.3.0 เดิม hash คงเดิม ข้อกำหนดอยู่ด้านบน AGENTS.md ทำ U1–U4 ครบแล้ว ดู commit ปิดงานผ่าน git log -1 -- PROGRESS.md ไม่มีการ publish

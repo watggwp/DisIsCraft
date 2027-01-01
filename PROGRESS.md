@@ -1,13 +1,14 @@
 # CURRENT CHECKPOINT
 
-- Branch fix/in-app-updates · Git HEAD ตอนบันทึก e3112fe fix: restore in-app SHA256 updates for unpinned Windows builds
-- Phase U4 · U3 เพิ่มการทดสอบ current updater กับ EXE จริงใน Windows CI และ release workflow โดยคงงานเผยแพร่เดิม
-- ผลตรวจ เทสต์ local ทั้ง debug และ release ผ่าน live latest v2.3.0 ไม่ใช้ token และตรวจ digest ผ่าน แทนที่สำเนา 2.2.0 โดยจำลองการเปิดใหม่ upgrade_210.ps1 แบบ mock ผ่าน ตรวจ YAML 2 ไฟล์และ job publish เดิมตรงกัน ยังไม่รัน Actions บน GitHub
-- ถัดไป ตรวจเอกสารแยกข้อจำกัดของไฟล์ที่แจกไปแล้วและปิด checkpoint
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, CHANGELOG.md, README.md, desktop/tests/in_app_update.ps1 ตรวจ git log และ git status จริงเสมอ
-- กติกาถาวร อ่าน AGENTS.md พร้อม checkpoint ทุกครั้ง รักษาการอัปเดตจากในแอปบนเครื่องหลักแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ บิลด์ที่ฝังคีย์ยังต้องตรวจลายเซ็นเสมอ
-- ขอบเขต สาขางานในเครื่อง ฐาน main 8e5e133 รุ่นเผยแพร่ v2.3.0 ที่ 016ef50 มีข้อจำกัดเดิม ผู้ใช้ยังไม่ได้สั่งเปลี่ยนรุ่นหรือเผยแพร่อีกครั้ง
-- เก็บประวัติ Phase A และผลทดสอบเก่าในหัวข้อก่อนหน้าด้านล่าง
+- **U1–U4 เสร็จในเครื่อง** สาขา fix/in-app-updates แยกจาก main 8e5e133 · HEAD ก่อน commit เอกสารปิดงาน 4d80255 ค้างเฉพาะ README.md, CHANGELOG.md, WORK_PLAN.md, PROGRESS.md ตอนบันทึก ตรวจรหัส commit ปิดงานด้วย `git log -1 --oneline -- PROGRESS.md` และยืนยัน `git status --short --branch` ทุกครั้ง
+- **อ่าน AGENTS.md ก่อนทำงานทุก session** คำสั่งเจ้าของให้คงการอัปเดตจากในแอปโดยวิธีเดิมแบบ 2.1.0 ทั้งรุ่นไม่เซ็น บันทึกข้อกำหนดใน e7d55b0 ห้ามปล่อยรุ่นใหม่จนกว่าจะได้รับคำสั่งเฉพาะ
+- e3112fe แก้ desktop/src/updater.rs, updater/view.rs และ update_*.ps1 เนื่องจาก signer_pin เดิมบังคับใช้กับทุกบิลด์จนดาวน์โหลดไม่ได้ คืนการตรวจ GitHub HTTPS, SHA256, ขนาด, ชื่อ รุ่นและสถาปัตยกรรมของ EXE ทั้งสองขั้นในบิลด์ไม่ฝังคีย์ เก็บ hash ไว้ในโปรเซสจนยืนยันติดตั้ง บิลด์มีคีย์ยังบังคับ Authenticode และไม่ยอมลดระดับเมื่อพบข้อผิดพลาด ยืนยันและติดตั้งที่เครื่องหลักเท่านั้น
+- 4d80255 เพิ่ม desktop/tests/in_app_update.ps1 ให้ .github/workflows/windows-ci.yml และ release.yml ตรวจสอบ EXE หลังบิลด์ ทดสอบคำสั่งใน Windows และตรวจ YAML แล้ว ยังไม่ได้รัน Actions บน GitHub ในรอบนี้ งาน publish เดิมคงเดิม
+- ก่อนแก้ `cargo test --locked --manifest-path desktop/Cargo.toml unpinned_build_reaches` ล้มเหลวก่อนตรวจ asset หลังแก้ผ่าน เทสต์ updater 12 ผ่าน ชุดรวม core 4 desktop 80 ข้าม 6, clippy desktop --all-targets -D warnings, cargo fmt, npm.cmd run build และ build Windows debug/release ผ่าน
+- PowerShell updater.ps1, release.ps1 และ upgrade_210.ps1 ผ่านแบบจำลอง Windows จริงรัน windows_restart.ps1 ใช้ EXE ตัวอย่าง x64 ไม่เซ็น เปิดหน้าต่างสำเร็จสองครั้งและกู้ไฟล์เดิมตรงทุกไบต์เมื่อรุ่นที่สามปิดทันที ไม่ใช้ลายเซ็นจำลองในเทสต์เปิดหน้าต่างนี้
+- in_app_update.ps1 ผ่านกับ debug/release จาก GitHub จำลอง และ -Live ผ่านสคริปต์ปัจจุบันด้วย public latest v2.3.0 ตรวจ SHA256 d517f03b… และแทนที่สำเนา EXE 2.2.0 ในที่ชั่วคราว จำลองการสั่งเปิดใหม่ ต้นฉบับไม่เปลี่ยน นี่ทดสอบสคริปต์ใหม่แยกจากแอปเก่าที่แจกไปแล้ว ยังไม่ได้กดปุ่มอัปเดตผ่าน GUI ไปยังรุ่นใหม่กว่าบน GitHub
+- ไฟล์ใช้งานในเครื่อง `DisIsCraft-InAppUpdate-Windows-x64-Native-Portable.exe` อยู่ในรากพร้อม .sha256 ตรวจ SHA256 ef310f58472e4ca4aa1343e8231aa240d96a22f65a2c4ac7c43a54272a1de5cc ไม่ทับ EXE เดิม ไม่ใส่ binary ใน Git เลขแอปยังเป็น 2.3.0 จะแสดงปุ่มดาวน์โหลดเมื่อ GitHub มีรุ่นใหม่กว่า
+- ยังไม่ได้ push, tag หรือเผยแพร่ ตัว 2.2.0 และ 2.3.0 ที่แจกไปแล้วต้องเปลี่ยน EXE หนึ่งครั้งเพื่อรับตัวแก้ จากนั้นใช้การอัปเดตในแอปได้ตามเดิม ครั้งถัดไปถ้าเจ้าของสั่งปล่อย ให้ตรวจว่าใช้สาขาที่มี e3112fe และ 4d80255 และทดสอบจากบิลด์นี้ไปยังรุ่นใหม่ก่อนเผยแพร่ ดูวิธีทำใน README
 
 <!-- checkpoint end -->
 
