@@ -11,7 +11,9 @@
 
 - [x] U1 ระบุกติกาถาวรด้านบน AGENTS.md และจุดเริ่มงานทุก session พร้อมตรวจประวัติ
 - [x] U2 คืนการอัปเดตไม่เซ็นแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ ตรวจ GitHub, SHA256, ตัวผลิตภัณฑ์, รุ่น, ยืนยัน และ rollback รักษาการบังคับลายเซ็นในบิลด์ที่ฝังคีย์
-- [~] U3 เพิ่ม regression Windows ผ่านโค้ดตัวอัปเดตปัจจุบัน ดูผลจริงแยกจาก mock ตรวจ CI, build และเอกสารการอัปเกรดจากรุ่นที่แจกไปแล้ว
+- [x] U3 เพิ่ม regression Windows ผ่านโค้ดตัวอัปเดตปัจจุบัน ดูผลจริงแยกจาก mock ตรวจ CI, build และเอกสารการอัปเกรดจากรุ่นที่แจกไปแล้ว
+
+- [~] U4 ตรวจ README, CHANGELOG และ checkpoint ให้แยกซอร์สที่แก้แล้วออกจาก 2.2.0 และ 2.3.0 ที่เผยแพร่ไปแล้ว
 
 ## Phase A • รุ่นเกมทั้งหมดในสาย 1.20.x, 1.21.x และ 26.x
 
@@ -313,3 +315,7 @@
 - e7d55b0 · U2 · เพิ่มการอ้างอิง System.dll และ Drawing สำหรับ compiler x64 ของ Windows test fixture · updater.ps1 และ release.ps1 ผ่านเคสใหม่แล้ว windows_restart ครั้งแรก compile ไม่ผ่านเพราะไม่ได้อ้างอิง System.dll · ต่อไป ทดสอบซ้ำด้วย Windows Powershell
 - e7d55b0 · U2 · ใช้ CSharpCodeProvider สร้าง EXE ทดสอบบนดิสก์โดยไม่โหลด assembly ใน PowerShell เนื่องจาก Add-Type ล็อกไฟล์ · clippy ผ่าน core 4 desktop 80 ข้าม 6 npm build ผ่าน fixture เดิมล็อกไฟล์ใน process เก็บกวาดเฉพาะไฟล์ fixture สองไฟล์แล้ว · ต่อไป ทดสอบ rollback ซ้ำจากไฟล์ x64 จริง
 - e7d55b0 · U3 · U2 คืนวิธีอัปเดตผ่านแอปให้บิลด์ไม่มี pin ตรวจ GitHub, digest, SHA256 สองขั้น และ metadata EXE x64 ป้องกันการสลับ sidecar รักษาการยืนยันและการตรวจลายเซ็นในบิลด์ที่มี pin · Windows core 4 desktop 80 ข้าม 6 clippy และ npm build ผ่าน updater.ps1 และ release.ps1 ผ่าน windows_restart.ps1 หลังแก้การล็อกไฟล์ผ่าน 2 ครั้งเปิดหน้าต่างจริงและ 1 rollback แบบไม่ mock การตรวจสินค้า · ต่อไป เพิ่มการทดสอบด้วย EXE กับ GitHub Release จริงแยกจาก CI mock ตรวจซ้ำก่อนบิลด์และปรับเอกสาร
+- e3112fe · U3 · บันทึกโค้ดอัปเดตแล้ว เตรียมบิลด์ที่แก้ใน desktop/target แยกจากไฟล์แจก 2.3.0 ไม่แก้ tag หรือรุ่น · Windows 80 ผ่าน ข้าม 6 เทสต์ PowerShell รวม rollback ผ่าน · ต่อไป build --release ทดสอบไฟล์จริงและกำหนด CI ที่ทำซ้ำได้
+- e3112fe · U3 · cargo build --release จาก e3112fe ที่ไม่ฝังคีย์สำเร็จเป็น EXE ทดลองใน desktop/target/in-app-updates-e3112fe พร้อม SHA256 แยกจากไฟล์แจก 2.3.0 · SHA256 ef310f58472e4ca4aa1343e8231aa240d96a22f65a2c4ac7c43a54272a1de5cc ชื่อและรุ่นตรงไฟล์ ปรับเทสต์ in_app_update.ps1 ตรวจทั้ง local กับ live · ต่อไป ทดสอบสคริปต์ใหม่กับสำเนา 2.2.0 และ GitHub แล้วติดตั้งเทสต์ใน CI
+- e3112fe · U3 · เพิ่ม desktop/tests/in_app_update.ps1 ตรวจ EXE จริงให้ Windows CI และ release workflow ประกอบไฟล์ทดสอบในรากด้วยชื่อ DisIsCraft-InAppUpdate-Windows-x64-Native-Portable.exe พร้อม .sha256 · สคริปต์ปัจจุบันตรวจ latest ผ่าน GitHub แบบไม่ใช้ token และแทนที่สำเนา 2.2.0 ด้วยไฟล์จริงจาก GitHub ตรง d517f03b และไฟล์ในเครื่อง ef310f58 ทั้งสองครั้งจำลอง restart ต้นฉบับเดิมไม่เปลี่ยน · ต่อไป ตรวจ syntax และรันขั้นตอน CI ทั้ง debug และ release ใน Windows จาก repo ปัจจุบัน
+- e3112fe · U4 · U3 เพิ่มการทดสอบ current updater กับ EXE จริงใน Windows CI และ release workflow โดยคงงานเผยแพร่เดิม · เทสต์ local ทั้ง debug และ release ผ่าน live latest v2.3.0 ไม่ใช้ token และตรวจ digest ผ่าน แทนที่สำเนา 2.2.0 โดยจำลองการเปิดใหม่ upgrade_210.ps1 แบบ mock ผ่าน ตรวจ YAML 2 ไฟล์และ job publish เดิมตรงกัน ยังไม่รัน Actions บน GitHub · ต่อไป ตรวจเอกสารแยกข้อจำกัดของไฟล์ที่แจกไปแล้วและปิด checkpoint

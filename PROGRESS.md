@@ -1,10 +1,10 @@
 # CURRENT CHECKPOINT
 
-- Branch fix/in-app-updates · Git HEAD ตอนบันทึก e7d55b0 docs: require in-app update compatibility at every session and release
-- Phase U3 · U2 คืนวิธีอัปเดตผ่านแอปให้บิลด์ไม่มี pin ตรวจ GitHub, digest, SHA256 สองขั้น และ metadata EXE x64 ป้องกันการสลับ sidecar รักษาการยืนยันและการตรวจลายเซ็นในบิลด์ที่มี pin
-- ผลตรวจ Windows core 4 desktop 80 ข้าม 6 clippy และ npm build ผ่าน updater.ps1 และ release.ps1 ผ่าน windows_restart.ps1 หลังแก้การล็อกไฟล์ผ่าน 2 ครั้งเปิดหน้าต่างจริงและ 1 rollback แบบไม่ mock การตรวจสินค้า
-- ถัดไป เพิ่มการทดสอบด้วย EXE กับ GitHub Release จริงแยกจาก CI mock ตรวจซ้ำก่อนบิลด์และปรับเอกสาร
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, desktop/src/update_check.ps1, desktop/src/update_download.ps1, desktop/src/update_install.ps1, desktop/src/update_replace.ps1, desktop/src/update_verify.ps1, desktop/src/updater.rs, desktop/src/updater/view.rs, desktop/tests/updater.ps1, desktop/tests/windows_restart.ps1 ตรวจ git log และ git status จริงเสมอ
+- Branch fix/in-app-updates · Git HEAD ตอนบันทึก e3112fe fix: restore in-app SHA256 updates for unpinned Windows builds
+- Phase U4 · U3 เพิ่มการทดสอบ current updater กับ EXE จริงใน Windows CI และ release workflow โดยคงงานเผยแพร่เดิม
+- ผลตรวจ เทสต์ local ทั้ง debug และ release ผ่าน live latest v2.3.0 ไม่ใช้ token และตรวจ digest ผ่าน แทนที่สำเนา 2.2.0 โดยจำลองการเปิดใหม่ upgrade_210.ps1 แบบ mock ผ่าน ตรวจ YAML 2 ไฟล์และ job publish เดิมตรงกัน ยังไม่รัน Actions บน GitHub
+- ถัดไป ตรวจเอกสารแยกข้อจำกัดของไฟล์ที่แจกไปแล้วและปิด checkpoint
+- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/workflows/release.yml, .github/workflows/windows-ci.yml, CHANGELOG.md, README.md, desktop/tests/in_app_update.ps1 ตรวจ git log และ git status จริงเสมอ
 - กติกาถาวร อ่าน AGENTS.md พร้อม checkpoint ทุกครั้ง รักษาการอัปเดตจากในแอปบนเครื่องหลักแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ บิลด์ที่ฝังคีย์ยังต้องตรวจลายเซ็นเสมอ
 - ขอบเขต สาขางานในเครื่อง ฐาน main 8e5e133 รุ่นเผยแพร่ v2.3.0 ที่ 016ef50 มีข้อจำกัดเดิม ผู้ใช้ยังไม่ได้สั่งเปลี่ยนรุ่นหรือเผยแพร่อีกครั้ง
 - เก็บประวัติ Phase A และผลทดสอบเก่าในหัวข้อก่อนหน้าด้านล่าง

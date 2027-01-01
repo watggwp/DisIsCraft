@@ -55,6 +55,9 @@ jobs:
         shell: powershell
         run: ./desktop/tests/updater.ps1
       - run: cargo build --locked --release --manifest-path desktop/Cargo.toml
+      - name: Check in-app compatibility with the actual release EXE
+        shell: powershell
+        run: ./desktop/tests/in_app_update.ps1 -Source desktop/target/release/disiscraft-native.exe
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

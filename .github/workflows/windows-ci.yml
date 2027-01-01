@@ -58,6 +58,9 @@ jobs:
         run: |
           ./desktop/tests/updater.ps1
           ./desktop/tests/release.ps1
+      - name: Exercise checksum updates with the built Windows EXE
+        shell: powershell
+        run: ./desktop/tests/in_app_update.ps1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
