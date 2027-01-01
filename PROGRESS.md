@@ -1,13 +1,13 @@
 # CURRENT CHECKPOINT
 
-- Branch fix/in-app-updates · Git HEAD ตอนบันทึก f753ad5 docs: explain in-app update checks and the one-time upgrade for older clients
-- Phase R231b · พร้อมปล่อย 2.3.1 ปรับเลขแอปทุก manifest และ lockfile, release.yml, upgrade_210.ps1, README, CHANGELOG และ release notes
-- ผลตรวจ Windows cargo fmt, clippy -D warnings, check, test --locked core 4 ผ่าน desktop 80 ผ่าน 6 ข้าม, src-tauri check, npm build/audit, notices, font, release, updater, in_app_update ผ่าน บิลด์ local 88e4af2495c1de1230be5a34dfe7c5c982522c606de9f95a63760e47d5046290 ผ่านทดสอบแทนที่สำเนา EXE ด้วยเครือข่ายและการเปิดใหม่จำลอง Windows fixture จริงเปิด 2 ครั้งและ rollback ผ่าน
-- ถัดไป ตรวจ staged แล้ว fast-forward main ส่ง tag v2.3.1 และรอ CI
-- ค้างก่อนบันทึก WORK_PLAN.md, PROGRESS.md, .github/release-notes.md, .github/workflows/release.yml, CHANGELOG.md, README.md, core/Cargo.lock, core/Cargo.toml, desktop/Cargo.lock, desktop/Cargo.toml, desktop/tests/upgrade_210.ps1, package-lock.json, package.json, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/tauri.conf.json ตรวจ git log และ git status จริงเสมอ
-- กติกาถาวร อ่าน AGENTS.md พร้อม checkpoint ทุกครั้ง รักษาการอัปเดตจากในแอปบนเครื่องหลักแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ บิลด์ที่ฝังคีย์ยังต้องตรวจลายเซ็นเสมอ
-- ผู้ใช้สั่งเปลี่ยนเลขรุ่น push tag และเปิดให้ดาวน์โหลด เลือก patch 2.3.1 แบบ Windows x64 EXE พร้อม SHA256 ตามวิธีเดิม เฉพาะรุ่นนี้ ฐาน main 8e5e133 บวกงานอัปเดต f753ad5 คงโปรโตคอล Minecraft ทั้งหมด
-- เก็บประวัติ U1–U4, Phase A และผลทดสอบเก่าในหัวข้อก่อนหน้าด้านล่าง
+- Phase R231a–c เสร็จแล้ว · [v2.3.1](https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.1) เผยแพร่เป็น Latest เมื่อ 1 ม.ค. 2027 เวลา 15:15 น. ไทย แบบ Windows x64 portable EXE ไม่เซ็น Authenticode พร้อม SHA256 ตามวิธีเดิม เลือก patch สำหรับตัวแก้อัปเดต คงเลขโปรโตคอลเกม
+- main · Git HEAD ตอนบันทึกและ tag ตรงกันที่ f1473619ebadc0ab3b02f29daa7299641039a9b5 หลัง push แบบ atomic จาก 8e5e133 เหลือ main สาขาเดียว ก่อน commit เอกสารมี README.md, PROGRESS.md, WORK_PLAN.md เท่านั้น ดู commit เอกสารหลังเผยแพร่ด้วย `git log -1 --oneline -- PROGRESS.md` แล้วตรวจ `git status --short --branch`
+- e7d55b0 กติกา AGENTS.md · e3112fe นโยบายอัปเดตใน desktop/src/updater.rs, view และ PowerShell · 4d80255 เทสต์ in_app_update และ CI · f753ad5 เอกสาร · f147361 ปรับ manifest, lockfile, release.yml, upgrade_210.ps1, release notes และ CHANGELOG
+- [EXE จริงจาก GitHub](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.1/DisIsCraft-2.3.1-Windows-x64-Native-Portable.exe) 26,159,104 ไบต์ SHA256 `997a6a03587377e925aec6b4ebe6c15dd45941f14e917d331daa85672fed1903` ยืนยันทั้ง 6 assets และตรวจสคริปต์ที่ฝัง 5 ไฟล์ตรง tag · บิลด์ local ในโฟลเดอร์โปรเจกต์มี SHA256 `88e4af2495c1de1230be5a34dfe7c5c982522c606de9f95a63760e47d5046290` แยกจากไฟล์แจก
+- Windows x64 ในเครื่อง cargo fmt, clippy -D warnings, check, test --locked ผ่าน core 4 และ desktop 80 ข้าม 6, src-tauri check, npm.cmd run build, audit, notices, build_font, updater, release ผ่าน [Windows CI](https://github.com/watggwp/DisIsCraft/actions/runs/53110551478) รวม Playwright LAN และ RustSec พร้อม [งานสร้าง EXE](https://github.com/watggwp/DisIsCraft/actions/runs/53110551582) ผ่านที่ tag
+- ผลจริงบน Windows · upgrade_210.ps1 เรียกสคริปต์ของ 509c3d1 และ in_app_update.ps1 แบบ -Live ดาวน์โหลดสาธารณะ ตรวจ SHA256 และแทนที่สำเนา EXE ผ่านทั้งคู่ จำลองการสั่งเปิด DisIsCraft ใหม่ ไม่ได้คลิกอัปเดตผ่าน GUI จริง windows_restart.ps1 ใช้โปรแกรมตัวอย่างเปิดหน้าต่างจริงสองรุ่นและกู้ไฟล์เดิมเมื่อรุ่นที่สามออกก่อนกำหนดผ่าน
+- ข้อจำกัด · EXE สาธารณะรุ่น 2.2.0 และ 2.3.0 ต้องเปลี่ยนไฟล์เองหนึ่งครั้ง อ่าน AGENTS.md ทุก session รักษาการอัปเดตในแอปที่เครื่องหลักสำหรับรุ่นไม่ฝังคีย์ บิลด์มี pin ต้องตรวจลายเซ็นต่อไป
+- ไม่มี blocker หรืองานเผยแพร่ v2.3.1 ค้าง ขั้นถัดไปตรวจ main และ CI เอกสารหลัง push เมื่อต้องทำงานต่ออ่าน WORK_PLAN.md และ Git จริง ห้ามปล่อยซ้ำหรือเปลี่ยนเลขรุ่นใหม่เอง
 
 <!-- checkpoint end -->
 

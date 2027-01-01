@@ -10,9 +10,9 @@
 
 ดูรุ่นที่เปิดให้ดาวน์โหลดจริงใน [GitHub Releases](https://github.com/watggwp/DisIsCraft/releases) เลขรุ่นในซอร์สอาจใหม่กว่าชุดที่เผยแพร่แล้ว
 
-**[ดาวน์โหลด DisIsCraft 2.3.0 สำหรับ Windows x64 (.exe)](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.0/DisIsCraft-2.3.0-Windows-x64-Native-Portable.exe)** · [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.0/DisIsCraft-2.3.0-Windows-x64-Native-Portable.exe.sha256) · [หน้า Release](https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.0)
+**[ดาวน์โหลด DisIsCraft 2.3.1 สำหรับ Windows x64 (.exe)](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.1/DisIsCraft-2.3.1-Windows-x64-Native-Portable.exe)** · [SHA256](https://github.com/watggwp/DisIsCraft/releases/download/v2.3.1/DisIsCraft-2.3.1-Windows-x64-Native-Portable.exe.sha256) · [หน้า Release](https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.1)
 
-SHA256 ของไฟล์ EXE คือ `d517f03b904782d90032be01a5918af3ed687fa0c14522d29fa1b17267a43602`
+SHA256 ของไฟล์ EXE คือ `997a6a03587377e925aec6b4ebe6c15dd45941f14e917d331daa85672fed1903`
 
 รุ่นนี้ยังไม่มีลายเซ็น Authenticode จึงอาจมีคำเตือนจาก Windows ตรวจแหล่งดาวน์โหลดและ checksum ก่อนเปิด ดู [วิธีตรวจไฟล์](.github/release-notes.md)
 
@@ -218,6 +218,10 @@ cargo build --locked --release --manifest-path desktop/Cargo.toml
 Windows CI ใช้ EXE จาก build debug และ workflow ออก Release ใช้ EXE จาก build release เพื่อทดสอบวิธีตรวจ SHA256 จากซอร์สปัจจุบันด้วย GitHub จำลอง รันเองหลังบิลด์ได้ด้วย `powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/tests/in_app_update.ps1 -Source desktop/target/release/disiscraft-native.exe` ทดสอบดาวน์โหลดสาธารณะโดยแทน `-Source ...` ด้วย `-Live -ExpectedSha256 <SHA256 ที่ตรวจแล้ว>` ตัวเลือก `-Previous <ไฟล์เดิม>` จะคัดลอก EXE ไปยังโฟลเดอร์ชั่วคราว ทดสอบแทนที่สำเนาและจำลองการสั่งเปิดใหม่ ทดสอบเปิดหน้าต่างและกู้คืนแยกด้วย windows_restart.ps1
 
 ## ขอบเขตผลทดสอบ
+
+**2.3.1** ที่ [f147361](https://github.com/watggwp/DisIsCraft/commit/f1473619ebadc0ab3b02f29daa7299641039a9b5) ผ่าน [Windows CI](https://github.com/watggwp/DisIsCraft/actions/runs/53110551478) และ [งานสร้าง EXE](https://github.com/watggwp/DisIsCraft/actions/runs/53110551582) บน Windows x64 ในเครื่องผ่าน core 4 และ desktop 80 ข้าม 6 รายการ
+
+ทดสอบสคริปต์ของ 2.1.0 และสคริปต์ปัจจุบันกับ GitHub Releases จริงแบบไม่ล็อกอิน ทั้งคู่ดาวน์โหลด 2.3.1 ตรวจ SHA256 และแทนที่สำเนา EXE ในโฟลเดอร์ทดสอบได้ จำลองขั้นตอนเปิด DisIsCraft ใหม่ ส่วนการเปิดหน้าต่างและการคืนไฟล์เดิมทดสอบด้วยโปรแกรมตัวอย่างบน Windows แยกต่างหาก
 
 บน Windows x64 ที่ [016ef50](https://github.com/watggwp/DisIsCraft/commit/016ef5057f6216bb2f88c245ffda2b10c605e564) ชุดปกติผ่าน core 4 และ desktop 78 ข้าม 6 รันเพิ่มแยกสำหรับ replay ของ 26.x ภาพ native 56 ภาพ และ Playwright ที่ 360, 480, 810, 1440 รวมสองแท็บควบคุมบอทจำลองตัวเดียวกัน ตรวจ 108 แพ็กเก็ตด้วย minecraft-protocol ดู [Windows CI](https://github.com/watggwp/DisIsCraft/actions/runs/53040665427) และ [งานสร้างไฟล์แจก](https://github.com/watggwp/DisIsCraft/actions/runs/53040665082)
 

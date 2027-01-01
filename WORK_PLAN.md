@@ -10,8 +10,8 @@
 ## เผยแพร่ v2.3.1 • ฐาน f753ad5 / main 8e5e133
 
 - [x] R231a ปรับรุ่นแอป 2.3.1 และเตรียม Windows EXE ไม่เซ็นพร้อม SHA256 ตามคำสั่ง ตรวจเงื่อนไข tag และทดสอบจากรุ่นเดิม
-- [~] R231b ตรวจ staged diff และ commit จากนั้น fast-forward, push main กับ tag ตรวจ Windows CI และ artifact
-- [ ] R231c ยืนยัน EXE และ checksum ทั้งสองชื่อกับ LICENSE, notices เผยแพร่ Release สาธารณะและตรวจดาวน์โหลดจริงก่อนปิด checkpoint
+- [x] R231b ตรวจ staged diff และ commit จากนั้น fast-forward, push main กับ tag ตรวจ Windows CI และ artifact
+- [x] R231c ยืนยัน EXE และ checksum ทั้งสองชื่อกับ LICENSE, notices เผยแพร่ Release สาธารณะและตรวจดาวน์โหลดจริงก่อนปิด checkpoint
 
 ## อัปเดตผ่านแอปทุกครั้ง • ฐาน 8e5e133
 
@@ -330,3 +330,12 @@
 - f753ad5 · R231a · ปรับ manifest และ lockfile เฉพาะ disiscraft 2.3.1 และ tag v2.3.1 แบบสร้าง artifact เพิ่มเทสต์ 2.1.0 เป้าหมาย 2.3.1 · ตรวจโปรโตคอลแยกจากเลขรุ่น ไม่เปลี่ยนคีย์หรือข้อบังคับ signed releases สำหรับ tag อื่น · ต่อไป ทดสอบ Windows build release, updater, rollback, cargo และเว็บ
 - f753ad5 · R231a · เขียน release notes และเอกสารการเปลี่ยน EXE จาก 2.2.0/2.3.0 หนึ่งครั้ง เก็บลิงก์ 2.3.0 เดิมจนกว่า 2.3.1 จะเผยแพร่ · ทดสอบเงื่อนไข release 5 กรณีผ่าน รวม tag ถูกต้อง, tag ไม่ตรง, รุ่นอื่นไม่มี pin และ workflow_dispatch ทั้งสองโหมด · ต่อไป รอ Windows tests ตรวจ binary แล้ว commit
 - f753ad5 · R231b · พร้อมปล่อย 2.3.1 ปรับเลขแอปทุก manifest และ lockfile, release.yml, upgrade_210.ps1, README, CHANGELOG และ release notes · Windows cargo fmt, clippy -D warnings, check, test --locked core 4 ผ่าน desktop 80 ผ่าน 6 ข้าม, src-tauri check, npm build/audit, notices, font, release, updater, in_app_update ผ่าน บิลด์ local 88e4af2495c1de1230be5a34dfe7c5c982522c606de9f95a63760e47d5046290 ผ่านทดสอบแทนที่สำเนา EXE ด้วยเครือข่ายและการเปิดใหม่จำลอง Windows fixture จริงเปิด 2 ครั้งและ rollback ผ่าน · ต่อไป ตรวจ staged แล้ว fast-forward main ส่ง tag v2.3.1 และรอ CI
+- f147361 · R231b · รวม e7d55b0, e3112fe, 4d80255, f753ad5 และ commit เปลี่ยนเลขแอปเข้า main แบบ fast-forward · Windows local ผ่านตาม R231a ตรวจ staged และ diff จาก 8e5e133 ไม่มี binary หรือ key · ต่อไป push main และ tag v2.3.1 แบบ atomic แล้วตรวจทั้งสอง workflows
+- f147361 · R231b · push main และ annotated tag v2.3.1 สำเร็จ ตรวจ git ls-remote ตรงกับ f147361 งานเข้า main ครบแล้ว ลบเฉพาะ branch งานในเครื่องที่รวมแล้ว · GitHub Actions release 53110551582 และ Windows x64 checks 53110551478 เริ่มที่ commit ตรงกัน · ต่อไป รอ CI แล้วตรวจ SHA256, EXE, ใบอนุญาต และทดสอบแทนที่ก่อนเผยแพร่
+- f147361 · R231b · ตรวจสคริปต์ที่ฝังใน EXE local สำหรับอัปเดตจากในแอป · ตรวจ SHA256 ของตัวอย่าง 2.1.0 และบิลด์ทดสอบ e3112fe ตรงเดิม ตรวจ byte ของ check, verify, download, replace, install ตรง tag v2.3.1 ทั้งห้าชุดใน EXE local แล้ว GitHub rustsec ผ่าน · ต่อไป รอ CI Windows กับงาน build บน GitHub แล้วตรวจ 5 สคริปต์ซ้ำใน EXE ที่จะปล่อยจริง
+- f147361 · R231b · Windows x64 checks 53110551478 และ DisIsCraft 53110551582 ผ่านที่ f147361 · RustSec, Rust checks, npm, updater, Playwright LAN และงาน build บน Windows สำเร็จ publish อัตโนมัติข้ามตามเงื่อนไข EXE ไม่เซ็นของ v2.3.1 · ต่อไป ดึง artifact ด้วย run id ตรวจ digest และทดสอบ EXE ก่อนปล่อย
+- f147361 · R231c · ตรวจ artifact 18390880774 จาก GitHub Actions แล้ว ได้ Windows x64 portable 2.3.1 ไม่เซ็น 26,159,104 ไบต์ SHA256 997a6a03587377e925aec6b4ebe6c15dd45941f14e917d331daa85672fed1903 · digest ZIP ตรง GitHub, EXE และ SHA256 ทั้งสองชื่อ, ProductVersion, ชนิด PE x64, LICENSE, notices และ 5 scripts ในไบนารีตรง tag ก่อนเผยแพร่ ทั้ง upgrade_210.ps1 และ in_app_update.ps1 แทนที่สำเนาสำเร็จแบบจำลอง GitHub และเปิดใหม่ · ต่อไป สร้าง draft ตรวจ 6 assets เปิดเป็น Latest ทดสอบดาวน์โหลดและอัปเดตจริง
+- f147361 · R231c · อัปโหลดไฟล์ครบ 6 รายการใน draft 506263485 · GitHub ยืนยันขนาดและ SHA256 ทั้ง 6 ตรงกับ artifact รวมชื่อ EXE และ .sha256 ทั้ง 2 แบบ · ต่อไป เปิดเป็น Latest จากนั้นตรวจเส้นทางดาวน์โหลดสาธารณะแบบไม่ส่งข้อมูลรับรอง
+- f147361 · R231c · เผยแพร่ DisIsCraft v2.3.1 แบบปกติ https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.1 · GitHub id 506263485 published 2027-01-01T08:15:18Z ตรวจ draft=false prerelease=false และ 6 digests ผ่าน · ต่อไป ทดสอบดาวน์โหลดจาก public latest และใช้สคริปต์อัปเดต 2.1.0 กับปัจจุบันบนสำเนา EXE
+- f147361 · R231c · อัปเดต README ลิงก์ดาวน์โหลด SHA256 และผลทดสอบของไฟล์แจกจริง · ดาวน์โหลดสาธารณะสำเร็จทั้งชื่อระบุรุ่นและ DisIsCraft.exe ตรวจ hash ตรงไฟล์แจก ตัวอัปเดต 2.1.0 และโค้ดปัจจุบันผ่าน -Live จำลองเฉพาะการเปิดใหม่ · ต่อไป เทียบ URL เอกสารกับ public API ตรวจ staged แล้ว commit และส่งเฉพาะ main
+- f147361 · R231c ผ่าน · Latest v2.3.1 ตรวจ README กับ API สาธารณะ ลิงก์และ SHA256 ตรงทั้งชื่อระบุรุ่นและชื่อเดิม git diff --check ผ่าน ประวัติ commit เอกสารดูด้วย git log -1 --oneline -- PROGRESS.md ไม่ต้องสร้าง tag หรือ Release นี้ซ้ำ
