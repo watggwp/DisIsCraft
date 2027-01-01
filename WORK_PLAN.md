@@ -7,6 +7,12 @@
 ก่อนเริ่มมี diff ของเจ้าของใน .gitignore, PROGRESS.md (ท้าย), README.md (LAN), desktop/src/{mobile.html,mobile.rs,mobile/{frame.rs,mobile.js,panel.rs,tests.rs},operations.rs,pages.rs,profiles.rs,session.rs} ครอบคลุม LAN หลายแท็บโดยไม่อนุมัติและ draft แยกจอ ห้าม stage ทั้งไฟล์ ตรวจ staged patch กับ HEAD และ working tree แยกกัน ภาพต้นฉบับ local อยู่ .git/disiscraft/original บนเครื่องนี้เท่านั้น
 ย้อนงานโดยตรวจ dependency แล้วเสนอ git revert <hash> ไม่ reset หรือแก้ประวัติ ห้ามเปลี่ยนรุ่นนอกเหนือจากที่เจ้าของเลือก รุ่นอื่นต้องตั้งค่าลงนามก่อนปล่อย
 
+## อัปเดตผ่านแอปทุกครั้ง • ฐาน 8e5e133
+
+- [x] U1 ระบุกติกาถาวรด้านบน AGENTS.md และจุดเริ่มงานทุก session พร้อมตรวจประวัติ
+- [~] U2 คืนการอัปเดตไม่เซ็นแบบ 2.1.0 สำหรับบิลด์ไม่ฝังคีย์ ตรวจ GitHub, SHA256, ตัวผลิตภัณฑ์, รุ่น, ยืนยัน และ rollback รักษาการบังคับลายเซ็นในบิลด์ที่ฝังคีย์
+- [ ] U3 เพิ่ม regression Windows ผ่านโค้ดตัวอัปเดตปัจจุบัน ดูผลจริงแยกจาก mock ตรวจ CI, build และเอกสารการอัปเกรดจากรุ่นที่แจกไปแล้ว
+
 ## Phase A • รุ่นเกมทั้งหมดในสาย 1.20.x, 1.21.x และ 26.x
 
 ทุกงานที่ทดสอบผ่านให้แยก commit ตามหน้าที่ รวมเอกสารและ checkpoint เก็บเฉพาะไฟล์ที่เกี่ยวข้อง
@@ -297,3 +303,4 @@
 - 016ef50 · A8 · เผยแพร่ DisIsCraft v2.3.0 เป็น Release ปกติจาก tag 016ef50 แล้ว https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.0 · ตรวจ digest ที่ GitHub กับไฟล์แนบ 6 รายการตรงกัน EXE SHA256 d517f03b904782d90032be01a5918af3ed687fa0c14522d29fa1b17267a43602 · ต่อไป ตรวจดาวน์โหลดสาธารณะและทดสอบ 2.1.0 จากไฟล์จริงในพื้นที่ชั่วคราว ปรับ README และ commit เอกสารผลจริง
 - 016ef50 · A8 · ตรวจ Release สาธารณะ v2.3.0 ครบทั้ง 6 ไฟล์และอัปเดต README ให้ตรงกับไฟล์ GitHub แล้ว · Public latest v2.3.0 ดาวน์โหลดโดยไม่ใช้ token สคริปต์ 2.1.0 ผ่าน check, download, checksum, replace กับสำเนา EXE จริง ใช้ mock เฉพาะ restart · ต่อไป ตรวจลิงก์และ hash ซ้ำ แล้ว commit เอกสารปิดงาน
 - 016ef50 · จบ Phase A · [Release v2.3.0](https://github.com/watggwp/DisIsCraft/releases/tag/v2.3.0) ปกติบน main ผ่าน Windows CI และงาน build ตรวจดาวน์โหลดสาธารณะครบ 6 ไฟล์ อัปเดตจาก 2.1.0 ได้ในพื้นที่ทดสอบที่จำลองการเปิดใหม่ ยืนยันลิงก์และ SHA256 ใน README จากการดาวน์โหลดซ้ำ รหัส commit เอกสารสุดท้ายตรวจจาก git log -1 -- README.md โดย tag คงที่
+- 8e5e133 · U2 · U1 เพิ่มกติกาอัปเดตจากในแอปโดยไม่ต้องมีคีย์ในบิลด์ไม่เซ็นไว้บนสุดของ AGENTS.md พร้อมเก็บประวัติเดิม · ตรวจ AGENTS เดิมยังอยู่ครบ ตรวจ Git สะอาดก่อนเริ่มและเทียบ 2.1.0 กับ 2.3.0 พบ signer_pin บล็อกก่อนดาวน์โหลดและติดตั้ง · ต่อไป เพิ่มเทสต์จำลองการอัปเดตแบบไม่เซ็นกับโค้ดจริงก่อนแก้ Rust และ PowerShell
